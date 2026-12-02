@@ -14,7 +14,8 @@
 | `campus_local.json` | 같은 데이터를 **로컬 미터 좌표**로 바꾼 것으로, Unity `JsonUtility`로 바로 읽을 수 있는 형태입니다(점은 모두 `{x, z}` 객체이고 중첩 배열이 없음)<br>• `buildings`: B01~B11, `code` 순서. 외곽선, 면적, 중심, OBB, 공식 마커, 층수, 층고, 높이, 지붕, 외장 메모, 1층 바닥 해발·Y, 출입구. 값마다 `*_conf`(확정/OSM/관측/추정)가 붙음<br>• 보강 필드: `footprint_corrected`(VWorld 보정 외곽선, 원본 OSM `footprint`는 보존), `roof_main_elev_m`, `roof_top_elev_m`, `height_top_above_ground_floor_m`, `lowest_exposed_floor/elev_m/y`, `blocks[]`(P1 생성기 규격의 매스 단위, 아래 표), `osm_parts`(통합된 OSM way), `gis_building_info`(A6), `prev_estimate`(1차 추정값), `vworld_basis`. 출입구에는 `ground_elev_m`, `ground_y`<br>• `unidentified_buildings`: 현재 비어 있음(구 U01은 B06에 통합, 구 U02는 B11)<br>• `surrounding_buildings`: 주변 블록. OSM 층수·높이 숫자 필드<br>• `areas`, `lines`, `points` |
 | `campus_plan.svg` | 로컬 좌표 평면도(50 m 격자). OSM 외곽선(파랑)과 VWorld 보정 외곽선(빨강 점선) |
 | `vworld_measurements.json` | **VWorld 3D 측정 결과**(A1)<br>• 건물별 지붕고·1층 레벨·층고 근거(`basis`)<br>• 보정 외곽선, 지붕 블록<br>• 아파트 보정(A2), 주요 지점 표고, 단면<br>• 밀집 격자 원자료는 약관상 저장하지 않음 |
-| `facades.md` | 건물별·면별 입면 관측(A3): 층 구성, 창 배열, 재질·색, 출입구 |
+| `facades.json` | **입면 생성기 입력(P3)**. 건물 코드·4방위 면별로 보이는 층, 베이 수, 창 형식, 커튼월, 재질·색 메모, 출입구. 값마다 `*_conf`와 출처. 숫자 −1과 빈 문자열은 **미확보** |
+| `facades.md` | 같은 내용의 읽는 문서. 둘 다 `tools/build_facades.py`가 생성 |
 | `buildings.md` | 건물별 표: 층수, 높이, 지붕, 외장, 출처, 신뢰도, 외곽선 식별 근거, 실내 자료 링크 |
 | `terrain.md` | 고도(VWorld 관측), 단(테라스), 옹벽 위치, 더 나은 DEM 확보 방법 |
 | `terrain_dem30m.json` | SRTM/ASTER 30 m DEM을 10 m 격자로 샘플링한 값 + 주요 지점 표고. **1차 자료, 참고용**. VWorld보다 4~9 m 높게 나옴 |
