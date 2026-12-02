@@ -93,8 +93,15 @@ namespace MakeSchool.EditorTools.Validation
                 if (!t.extent.Contains(p)) continue; // 지형을 만들지 않는 범위 밖
                 // 단 경계 1.5 m 안은 1 m 격자 절토면·덮개 모서리라 모델과 다를 수 있음 → 따로 센다
                 bool nearEdge = ground > -1000 && t.platforms.Any(q => Polygon2D.DistanceToEdges(q.poly, p) < 1.5f);
-                if (ground < y - 0.3f && nearEdge) edge++;
-                else if (ground < y - 0.3f)
+                // 급경사에서 1 m 격자 메시는 모델 곡면보다 낮을 수 있으므로, 단 밖에서는 둘러싼 격자 꼭짓점 4개의 최저값을 기준으로 본다
+                float limit = y - 0.3f;
+                if (!t.TryPlatform(p, out _))
+                {
+                    float gx = Mathf.Floor(p.x), gz = Mathf.Floor(p.y);
+                    limit = Mathf.Min(limit, Mathf.Min(Mathf.Min(t.Height(gx, gz), t.Height(gx + 1, gz)), Mathf.Min(t.Height(gx, gz + 1), t.Height(gx + 1, gz + 1))) - 0.1f);
+                }
+                if (ground < limit && nearEdge) edge++;
+                else if (ground < limit)
                 {
                     holes++;
                     if (holeAt.Count < 8) holeAt.Add($"({p.x:0.0}, {p.y:0.0})");

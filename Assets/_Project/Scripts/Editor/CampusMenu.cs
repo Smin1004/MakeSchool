@@ -16,7 +16,7 @@ namespace MakeSchool.EditorTools
     /// </summary>
     public static class CampusMenu
     {
-        static readonly string[] DataFiles = { "campus_local.json", "vworld_measurements.json", "terrain_dem30m.json" };
+        static readonly string[] DataFiles = { "campus_local.json", "vworld_measurements.json", "terrain_dem30m.json", "environment.json" };
         const string BranchPref = "MakeSchool.P0Branch";
         public static string LastLog = "";
 
@@ -156,7 +156,7 @@ namespace MakeSchool.EditorTools
         {
             string c = Read(ProjectPaths.CampusJson);
             if (c == null) throw new FileNotFoundException("campus_local.json 없음. 메뉴 '1 데이터 가져오기'를 먼저 실행하세요.", ProjectPaths.CampusJson);
-            return CampusDataLoader.Load(c, Read(ProjectPaths.VWorldJson), Read(ProjectPaths.DemJson));
+            return CampusDataLoader.Load(c, Read(ProjectPaths.VWorldJson), Read(ProjectPaths.DemJson), Read(ProjectPaths.EnvironmentJson));
         }
 
         public static TerrainModel LoadTerrain(CampusModel m) => TerrainModel.Build(m, Read(ProjectPaths.PlatformsJson));

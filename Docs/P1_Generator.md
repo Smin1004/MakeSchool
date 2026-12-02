@@ -6,7 +6,7 @@
 
 Unity 메뉴 **`MakeSchool/전체 재생성`**
 
-1. `Reference/`의 `campus_local.json`, `vworld_measurements.json`, `terrain_dem30m.json`을 `Assets/_Project/Data/`로 복사
+1. `Reference/`의 `campus_local.json`, `vworld_measurements.json`, `terrain_dem30m.json`, `environment.json`을 `Assets/_Project/Data/`로 복사
 2. 지형(메시) + 옹벽 + 주변 블록 생성
 3. 건물 11개 외관 프리팹 생성 (`Buildings/<코드>/Prefabs/<코드>_Exterior.prefab`)
 4. `Scenes/Campus_Main.unity` 조립 (생성기가 관리하는 루트만 다시 만듦)
@@ -35,8 +35,9 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 | `campus_local.json` `buildings[].blocks[]` | 건물 매스. 필드: `block_id`, `kind`, `shape`(prism/cylinder), `footprint`(CCW), `center`+`radius_m`, `ground_floor_y`, `floors_above/below`, `floor_height_m`, `basement_floor_height_m`, `parapet_m`, `top_y`, `lowest_ground_y` |
 | `campus_local.json` `entrances`, `surrounding_buildings`, `areas` | 출입구 마커·지형 제어점, 주변 블록(OSM `height_m` 있는 것만), 운동장 면 |
 | `vworld_measurements.json` `spot_elevations`, `profiles` | 지형 제어점 (관측) |
+| `environment.json` `roads`, `paths`, `stairs`, `slope_edges` | 지형 제어점: OSM 점 위치에서 읽은 관측 지형 Y, 급경사 점의 위·아래 Y(건물이 덮은 단차 제외) |
 | `terrain_dem30m.json` (SRTM) | 관측 제어점에서 20 m 이상 떨어진 원경만. VWorld와의 중앙값 편차를 보정해 사용 |
-| `Assets/_Project/Data/terrain_platforms.json` | 평탄 단(운동장 C단, 해발 52.0)과 옹벽 판정. `terrain.md` 2절 값을 옮긴 것 |
+| `Assets/_Project/Data/terrain_platforms.json` | 운동장 단(해발 52.0)의 외곽선 참조와 구간별 처리, 세종관 제어점 |
 
 로더(`CampusDataLoader`)는 필드 이름 별칭을 허용하고, `meta.elevation_datum_m`이 40.0이 아니면 Y를 보정합니다. 해발(`*_elev_m`) 필드가 있으면 그것을 우선합니다.
 
@@ -62,12 +63,14 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - Unity Terrain(높이맵)은 셀 사이를 보간해 **수직 옹벽을 만들 수 없음**. 운동장 북쪽 11.6 m 단차(옹벽 #1), 서쪽 7 m(#2)가 경사면으로 뭉개짐.
 - 메시는 관측 제어점을 **정확히 통과**하는 TIN을 쓰고, 단 경계에서 수직 옹벽 면을 따로 만들 수 있음.
 - 1 m 격자, 40 m 청크 → 이후 LOD·스트리밍 단위로 사용 가능. 청크마다 MeshCollider.
-- 단은 다각형 전체를 덮개 메시로 덮고 지형 메시는 그 아래로 내림. 바깥 관측 지형과의 차가 1 m 미만이면 경계를 매끈하게 잇고, 이상이면 옹벽(낙차면/절토면)을 만듦.
-- `terrain_platforms.json`의 "추정" 표시(운동장 단 동쪽 경계 X 55, OSM 운동장 북쪽 호의 지지)는 관측이 아니므로 더 좋은 자료가 오면 교체.
+- 단은 다각형 전체를 덮개 메시로 덮고 지형 메시는 그 아래로 내림. 외곽선은 좌표를 베끼지 않고 `outline`에서 건물 블록 외곽선과 OSM 선을 참조(`along`)하므로 데이터가 바뀌면 따라감.
+- 단 경계 구간마다 처리를 지정: `wall`(관측과 안내도로 설명되는 옹벽만), `slope`(바깥 관측점까지 사면), `building`(건물 벽에 맞닿음). 높이차만 보고 벽을 만들지 않음.
+- 옹벽 바깥 5 m 안에 단 높이에 가까운 관측점이 있으면 옹벽 선이 관측과 안 맞는다고 경고함.
+- 단 외곽선과 옹벽 선의 평면 위치는 모두 **추정**(`conf`, `basis`에 근거). 해발 52.0은 관측.
 
 ## 데이터 가져오기와 출처
 
-`Reference/`가 없는 브랜치에서는 P0 커밋을 지정해 꺼낸다. 세 파일을 같은 커밋에서 꺼내고 해시를 `Assets/_Project/Data/data_source.json`에 적으며, 보고서 첫머리에도 나온다.
+`Reference/`가 없는 브랜치에서는 P0 커밋을 지정해 꺼낸다. 네 파일을 같은 커밋에서 꺼내고 해시를 `Assets/_Project/Data/data_source.json`에 적으며, 보고서 첫머리에도 나온다.
 
 ```powershell
 & "C:/Program Files/Unity/Hub/Editor/6000.0.66f2/Editor/Unity.exe" -batchmode -quit -projectPath <프로젝트 경로> -executeMethod MakeSchool.EditorTools.CampusMenu.ImportFromCommitArg -p0commit <해시> -logFile import.log

@@ -20,6 +20,8 @@ namespace MakeSchool.Data
         public List<LineSpec> lines = new();
         public List<SpotElevation> spots = new();      // VWorld 주요 지점 표고
         public List<SpotElevation> profilePoints = new(); // VWorld 단면 점
+        /// <summary>environment.json의 관측 지형점: 도로·보도·계단의 OSM 점 위치에서 읽은 지형 Y, 급경사 점의 위·아래 Y.</summary>
+        public List<SpotElevation> envPoints = new();
         public DemGrid dem;                             // 30 m DEM (보조)
         public List<string> warnings = new();
 

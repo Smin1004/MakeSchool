@@ -58,7 +58,7 @@ namespace MakeSchool.EditorTools.Generation
             {
                 var mb = new MeshBuilder(2);
                 if (!mb.Cap(0, pl.poly, pl.y, up: true)) log.Add($"경고: 단 {pl.id} 덮개 삼각분할 면적 불일치");
-                int walls = BuildWalls(mb, t, pl, out float maxDrop, out float maxRise);
+                int walls = BuildWalls(mb, t, pl, out float maxDrop, out float maxGap);
                 var mesh = mb.ToMesh("Platform_" + pl.id);
                 meshes.Add(mesh);
                 var go = new GameObject("Platform_" + pl.id);
@@ -67,7 +67,7 @@ namespace MakeSchool.EditorTools.Generation
                 go.AddComponent<MeshRenderer>().sharedMaterials = new[] { ground, GreyboxMaterials.RetainingWall };
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
-                log.Add($"단 {pl.id}: Y {pl.y:0.0}(해발 {CampusGeo.YToElev(pl.y):0.0}), 옹벽 구간 {walls} m, 최대 낙차 {maxDrop:0.0} m, 최대 절토 {maxRise:0.0} m");
+                log.Add($"단 {pl.id}: Y {pl.y:0.0}(해발 {CampusGeo.YToElev(pl.y):0.0}), 옹벽 구간 약 {walls} m(위치 추정), 옹벽 최대 낙차 {maxDrop:0.0} m, 사면 구간 경계 틈 최대 {maxGap:0.00} m");
             }
 
             // 운동장 등 면 표시 (OSM pitch)
@@ -130,39 +130,28 @@ namespace MakeSchool.EditorTools.Generation
             return m;
         }
 
-        /// <summary>단 경계를 1 m 간격으로 따라가며 바깥 관측 지형과의 높이차가 있으면 수직 옹벽 면을 만든다.</summary>
-        static int BuildWalls(MeshBuilder mb, TerrainModel t, TerrainModel.Platform pl, out float maxDrop, out float maxRise)
+        /// <summary>단 경계의 수직면. Wall 구간은 옹벽, Slope 구간은 이어 붙인 경계의 작은 틈막이(지면 아래로 들어감)만.</summary>
+        static int BuildWalls(MeshBuilder mb, TerrainModel t, TerrainModel.Platform pl, out float maxDrop, out float maxGap)
         {
-            maxDrop = 0; maxRise = 0; int count = 0;
-            var poly = pl.poly;
-            for (int i = 0; i < poly.Count; i++)
+            maxDrop = 0; maxGap = 0; int count = 0;
+            for (int i = 0; i < pl.poly.Count; i++)
             {
-                Vector2 a = poly[i], b = poly[(i + 1) % poly.Count];
+                if (pl.edges[i] == TerrainModel.Edge.Building) continue;
+                Vector2 a = pl.poly[i], b = pl.poly[(i + 1) % pl.poly.Count];
                 Vector2 on = Polygon2D.OutwardNormal(a, b);
-                Vector3 nOut = new Vector3(on.x, 0, on.y);
                 int segs = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / 1f));
+                bool wall = pl.edges[i] == TerrainModel.Edge.Wall;
                 for (int s = 0; s < segs; s++)
                 {
                     Vector2 p0 = Vector2.Lerp(a, b, (float)s / segs), p1 = Vector2.Lerp(a, b, (float)(s + 1) / segs);
-                    Vector2 mid = (p0 + p1) * 0.5f + on * 0.6f;
-                    if (t.platforms.Exists(q => q != pl && q.y >= pl.y - 0.01f && Polygon2D.Contains(q.poly, mid))) continue; // 옆 단과 이어짐
-                    float o0 = t.BaseHeight(p0.x + on.x * 0.6f, p0.y + on.y * 0.6f);
-                    float o1 = t.BaseHeight(p1.x + on.x * 0.6f, p1.y + on.y * 0.6f);
-                    float y = pl.y;
-                    if (Mathf.Min(o0, o1) < y - 0.02f) // 이어 붙인 경계의 작은 틈까지 막는다
-                    {
-                        float l0 = Mathf.Min(o0, y) - 0.5f, l1 = Mathf.Min(o1, y) - 0.5f;
-                        mb.Quad(1, V(p0, l0), V(p1, l1), V(p1, y), V(p0, y), nOut,
-                            new Vector2(0, l0), new Vector2(1, l1), new Vector2(1, y), new Vector2(0, y));
-                        maxDrop = Mathf.Max(maxDrop, y - Mathf.Min(o0, o1)); if (y - Mathf.Min(o0, o1) >= pl.wallMinDiff) count++;
-                    }
-                    else if (Mathf.Max(o0, o1) > y + pl.wallMinDiff)
-                    {
-                        float u0 = Mathf.Max(o0, y) + 0.3f, u1 = Mathf.Max(o1, y) + 0.3f;
-                        mb.Quad(1, V(p0, y), V(p1, y), V(p1, u1), V(p0, u0), -nOut,
-                            new Vector2(0, y), new Vector2(1, y), new Vector2(1, u1), new Vector2(0, u0));
-                        maxRise = Mathf.Max(maxRise, Mathf.Max(o0, o1) - y); count++;
-                    }
+                    float at = wall ? 0.6f : 0f; // 사면 구간은 경계선 바로 위의 지형과 비교
+                    float o0 = t.BaseHeight(p0.x + on.x * at, p0.y + on.y * at), o1 = t.BaseHeight(p1.x + on.x * at, p1.y + on.y * at);
+                    float y = pl.y, low = Mathf.Min(o0, o1);
+                    float l0 = Mathf.Min(o0, y) - 0.5f, l1 = Mathf.Min(o1, y) - 0.5f;
+                    mb.Quad(1, V(p0, l0), V(p1, l1), V(p1, y), V(p0, y), new Vector3(on.x, 0, on.y),
+                        new Vector2(0, l0), new Vector2(1, l1), new Vector2(1, y), new Vector2(0, y));
+                    if (wall) { maxDrop = Mathf.Max(maxDrop, y - low); count++; }
+                    else maxGap = Mathf.Max(maxGap, y - low);
                 }
             }
             return count;

@@ -34,6 +34,8 @@ namespace MakeSchool.EditorTools.Validation
             sb.AppendLine($"- 건물 {m.buildings.Count}개, 블록 {m.buildings.Sum(b => b.blocks.Count)}개, 주변 건물 {m.surroundings.Count}개 (높이 있는 것 {m.surroundings.Count(s => !float.IsNaN(s.heightM))}개)");
             sb.AppendLine();
 
+            sb.AppendLine("@@SUMMARY@@");
+            var osmMax = new List<(string code, float max)>();
             // ---------------------------------------------------------------- 높이
             sb.AppendLine("## 1. 블록 높이: 생성 메시 vs 데이터");
             sb.AppendLine();
@@ -109,6 +111,7 @@ namespace MakeSchool.EditorTools.Validation
                     return (ds.Average(), ds.Max());
                 }
                 var dc = Dist(b.footprintCorrected); var dosm = Dist(b.footprintOsm);
+                if (!float.IsNaN(dosm.max) && b.code != "B11_Kindergarten") osmMax.Add((b.code, dosm.max)); // B11은 OSM 외곽선이 없음
                 float cdiff = b.footprintCorrected.Count >= 3 && b.footprintOsm.Count >= 3
                     ? (Polygon2D.Centroid(b.footprintCorrected) - Polygon2D.Centroid(b.footprintOsm)).magnitude : float.NaN;
                 sb.AppendLine($"| {b.code} | {F(area, "0")} | {F(b.footprintCorrected.Count >= 3 ? Polygon2D.Area(b.footprintCorrected) : float.NaN, "0")} | {F(b.footprintOsm.Count >= 3 ? Polygon2D.Area(b.footprintOsm) : float.NaN, "0")} | {F(dc.mean)} / {F(dc.max)} | {F(dosm.mean)} / {F(dosm.max)} | {F(cdiff)} |");
@@ -120,8 +123,8 @@ namespace MakeSchool.EditorTools.Validation
             sb.AppendLine();
             sb.AppendLine("출입구: 지형 표면 Y(생성) vs 관측 지면 Y, 그리고 가장 가까운 층 바닥과의 차 (계단·경사로가 필요한 높이). 출입구 지면 표고는 지형 제어점이기도 하므로, 단 밖에서 Δ≈0은 구성상 당연하며 독립 검증이 아니다.");
             sb.AppendLine();
-            sb.AppendLine("| 건물 | 출입구 (x, z) | 관측 지면 Y | 생성 지형 Y | Δ | 가장 가까운 층 | 층 바닥 Y | 층과의 차 |");
-            sb.AppendLine("|---|---|---|---|---|---|---|---|");
+            sb.AppendLine("| 건물 | 출입구 (x, z) | 관측 지면 Y | 생성 지형 Y | Δ | 가장 가까운 층 | 층 바닥 Y | 층과의 차 | 상태 |");
+            sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
             foreach (var b in m.buildings)
                 foreach (var e in b.entrances)
                 {
@@ -136,8 +139,10 @@ namespace MakeSchool.EditorTools.Validation
                         fy = lv[bi]; int idx = bi - main.floorsBelow;
                         fl = idx >= 0 ? $"{idx + 1}F" : $"B{-idx}";
                     }
-                    sb.AppendLine($"| {b.code} | ({e.pos.x:0.0}, {e.pos.y:0.0}) | {F(e.groundY)} | {F(ty)} | {F(ty - e.groundY, "+0.00;-0.00")} | {fl} | {F(fy)} | {F(ty - fy, "+0.00;-0.00")} |");
+                    sb.AppendLine($"| {b.code} | ({e.pos.x:0.0}, {e.pos.y:0.0}) | {F(e.groundY)} | {F(ty)} | {F(ty - e.groundY, "+0.00;-0.00")} | {fl} | {F(fy)} | {F(ty - fy, "+0.00;-0.00")} | {(Mathf.Abs(ty - fy) <= 0.35f ? "한 단 이내" : "**확인 필요**")} |");
                 }
+            sb.AppendLine();
+            sb.AppendLine("\"확인 필요\"는 지면과 가장 가까운 층 바닥이 0.35 m 넘게 다른 곳입니다. 계단·경사로가 있는지, 출입구 위치나 층 레벨이 틀렸는지 알 수 없어 값을 맞추지 않고 남겨 둡니다.");
             sb.AppendLine();
             sb.AppendLine("외곽선을 따라 1 m 간격 지형 표면: 1층 바닥 대비 최저/최고 (음수 = 지형이 1층보다 낮음 → 지하층 노출 또는 계단).");
             sb.AppendLine();
@@ -194,6 +199,16 @@ namespace MakeSchool.EditorTools.Validation
             sb.AppendLine("```");
             foreach (var l in log) sb.AppendLine(l);
             sb.AppendLine("```");
+
+            osmMax.Sort((x, y) => y.max.CompareTo(x.max));
+            var sum = new StringBuilder();
+            sum.AppendLine("## 0. 요약: 이 수치가 말하는 것과 말하지 않는 것");
+            sum.AppendLine();
+            sum.AppendLine($"- 높이 차 {worstH:0.00} m, 평면 오차 {worstPlan:0.000} m는 **생성 메시가 입력 블록 데이터와 같다는 뜻일 뿐, 현실과의 오차가 아닙니다.**");
+            sum.AppendLine("- 현실과의 오차는 이 보고서로 알 수 없습니다. 블록 데이터는 VWorld 3D에서 뽑은 1.5 m 격자 외곽선(높이 ±2 m)이고, 벽의 톱니 모양도 그 격자에서 온 것이라 생성기에서 펴지 않았습니다.");
+            sum.AppendLine("- 독립 자료인 OSM 외곽선과의 차이(OSM 꼭짓점에서 블록 외곽선까지 최대 거리): " + string.Join(", ", osmMax.Select(o => $"{o.code} {o.max:0.0} m")) + ". 어느 쪽이 맞는지는 이 수치로 판단할 수 없습니다.");
+            sum.AppendLine("- 위성사진·로드뷰와의 대조는 아직 하지 않았습니다.");
+            sb.Replace("@@SUMMARY@@", sum.ToString());
 
             Directory.CreateDirectory(ProjectPaths.DocsP1);
             string path = Path.Combine(ProjectPaths.DocsP1, "validation_report.md");

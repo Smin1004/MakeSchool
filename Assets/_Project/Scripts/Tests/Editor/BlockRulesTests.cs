@@ -70,6 +70,17 @@ namespace MakeSchool.Tests
         }
 
         [Test]
+        public void AlongFollowsTheSideNearVia()
+        {
+            var ring = new[] { new Vector2(0, 0), new Vector2(10, 0), new Vector2(10, 10), new Vector2(0, 10) };
+            Vector2 a = new Vector2(5, -1), b = new Vector2(5, 11);
+            var right = TerrainModel.Along(ring, a, b, new Vector2(12, 5));
+            var left = TerrainModel.Along(ring, a, b, new Vector2(-2, 5));
+            CollectionAssert.AreEqual(new[] { new Vector2(5, 0), new Vector2(10, 0), new Vector2(10, 10), new Vector2(5, 10) }, right);
+            CollectionAssert.AreEqual(new[] { new Vector2(5, 0), new Vector2(0, 0), new Vector2(0, 10), new Vector2(5, 10) }, left);
+        }
+
+        [Test]
         public void GeneratedPrefabFollowsData()
         {
             string dir = MakeSchool.EditorTools.ProjectPaths.Buildings + "/T99_Test";

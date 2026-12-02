@@ -18,16 +18,13 @@ namespace MakeSchool.EditorTools.Generation
     {
         public class Platform
         {
-            public string id, basis; public float y; public List<Vector2> poly;
-            public float wallMinDiff = 1.0f;
-            /// <summary>옹벽이 아니라 계단·경사로 수준으로 관측된 경계 구간 (그 구간만 옹벽 판정 기준을 높임).</summary>
-            public List<(Rect zone, float minDiff)> rampZones = new();
-            public float WallMinDiffAt(Vector2 p)
-            {
-                foreach (var (zone, d) in rampZones) if (zone.Contains(p)) return d;
-                return wallMinDiff;
-            }
+            public string id, basis; public float y; public List<Vector2> poly = new();
+            /// <summary>edges[i] = poly[i] → poly[i+1] 구간의 처리.</summary>
+            public List<Edge> edges = new();
         }
+
+        /// <summary>Wall: 관측으로 설명되는 옹벽(수직). Slope: 바깥 관측 지형까지 사면. Building: 건물 벽에 맞닿음(벽·사면 없음).</summary>
+        public enum Edge { Wall, Slope, Building }
 
         public readonly List<Vector3> controls = new();     // x, y, z (관측)
         public readonly List<string> controlSources = new();
@@ -51,17 +48,8 @@ namespace MakeSchool.EditorTools.Generation
                 var root = JObject.Parse(platformsJson);
                 foreach (JObject p in (root["platforms"] as JArray) ?? new JArray())
                 {
-                    var pl = new Platform
-                    {
-                        id = (string)p["id"], basis = (string)p["basis"],
-                        y = CampusGeo.ElevToY(p["elev_m"].Value<float>()),
-                        poly = Polygon2D.Clean(p["osm_area"] != null
-                            ? m.areas.Find(a => a.id == (string)p["osm_area"])?.footprint ?? new List<Vector2>()
-                            : CampusDataLoader.Pts(p["polygon"])),
-                    };
-                    if (p["wall_min_diff_m"] != null) pl.wallMinDiff = p["wall_min_diff_m"].Value<float>();
-                    foreach (JObject z in (p["ramp_zones"] as JArray) ?? new JArray())
-                        pl.rampZones.Add((Rect.MinMaxRect(z["x_min"].Value<float>(), z["z_min"].Value<float>(), z["x_max"].Value<float>(), z["z_max"].Value<float>()), z["wall_min_diff_m"].Value<float>()));
+                    var pl = new Platform { id = (string)p["id"], basis = (string)p["basis"], y = CampusGeo.ElevToY(p["elev_m"].Value<float>()) };
+                    BuildOutline(m, (JArray)p["outline"], pl);
                     if (pl.poly.Count < 3) { t.log.Add($"경고: 단 {pl.id} 외곽선 없음 → 생략"); continue; }
                     t.platforms.Add(pl);
                 }
@@ -76,6 +64,10 @@ namespace MakeSchool.EditorTools.Generation
             }
             foreach (var s in m.spots) Add(s.pos, s.y, "VWorld spot: " + s.name);
             foreach (var s in m.profilePoints) Add(s.pos, s.y, "VWorld profile: " + s.name);
+            int env0 = t.controls.Count;
+            foreach (var s in m.envPoints)
+                if (!m.buildings.Any(b => b.blocks.Any(k => !Validation.SupportCheck.IsElevated(b, k) && Polygon2D.Contains(k.Outline(), s.pos)))) Add(s.pos, s.y, "environment: " + s.name);
+            t.log.Add($"environment.json 지형점 {m.envPoints.Count}개 중 {t.controls.Count - env0}개 사용 (단·건물 안, 0.5 m 안 중복 제외)");
             foreach (var b in m.buildings)
                 foreach (var e in b.entrances) Add(e.pos, e.groundY, $"entrance {b.code} ({e.source})");
             if (!string.IsNullOrEmpty(platformsJson))
@@ -115,6 +107,12 @@ namespace MakeSchool.EditorTools.Generation
             }
 
             t._tin = new Delaunay(t.controls.Select(c => new Vector2(c.x, c.z)).ToList());
+            foreach (var pl in t.platforms)
+                for (int i = 0; i < pl.poly.Count; i++)
+                    if (pl.edges[i] == Edge.Wall)
+                        for (int c = 0; c < observed; c++)
+                            if (t.controls[c].y > pl.y - 3f && Polygon2D.DistanceToSegment(new Vector2(t.controls[c].x, t.controls[c].z), pl.poly[i], pl.poly[(i + 1) % pl.poly.Count]) < 5f)
+                                t.log.Add($"경고: 단 {pl.id} 옹벽 바깥 5 m 안에 단 높이에 가까운 관측점 ({t.controls[c].x:0.0}, {t.controls[c].z:0.0}) Y {t.controls[c].y:0.0} — 옹벽 선 위치가 관측과 안 맞음 [{t.controlSources[c]}]");
             t.TiePlatformEdges();
             t.log.Add($"제어점: 관측 {observed}개 + SRTM {t.demPointsUsed}개 (VWorld 제어점에서 {demFarDistance} m 이상 떨어진 곳만, 편차 {t.demBias:+0.0;-0.0} m 보정)");
             t.log.Add($"TIN 삼각형 {t._tin.TriangleCount}개, 단 {t.platforms.Count}개");
@@ -130,27 +128,86 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         /// <summary>
-        /// 단 경계 처리. 바깥 관측 지형과의 차가 wallMinDiff 미만이면 경계에 단 높이 제어점을 넣어 바깥 지형을 매끈하게 잇고,
-        /// 그 이상이면 현재 높이를 고정해 옹벽 단차를 유지한다.
+        /// 단 외곽선을 데이터 참조로 만든다. 항목:
+        ///  {"along": "B09_Club" | "way/…", "from", "to", "via", "edge"} — 건물 main 블록 외곽선이나 OSM 선을 from에서 to까지(via를 지나는 방향) 따라감
+        ///  {"point": {x, z}, "edge"} — 점 하나
+        /// edge는 그 항목 안의 구간, "next_edge"는 다음 항목으로 이어지는 구간의 처리.
         /// </summary>
+        static void BuildOutline(CampusModel m, JArray items, Platform pl)
+        {
+            var pts = new List<(Vector2 p, Edge e)>();
+            Vector2 P(JToken t) => new Vector2(t["x"].Value<float>(), t["z"].Value<float>());
+            Edge E(JToken t) => (Edge)System.Enum.Parse(typeof(Edge), (string)t, true);
+            foreach (JObject it in items)
+            {
+                var next = E(it["next_edge"]);
+                if (it["point"] != null) { pts.Add((P(it["point"]), next)); continue; }
+                string id = (string)it["along"];
+                var line = m.lines.Find(l => l.id == id);
+                var src = line != null ? line.points : m.Find(id)?.blocks.Find(k => k.kind == "main")?.Outline();
+                if (src == null) throw new System.InvalidOperationException($"단 {pl.id}: along 대상 {id} 없음");
+                var path = Along(src, P(it["from"]), P(it["to"]), P(it["via"]));
+                for (int i = 0; i < path.Count; i++) pts.Add((path[i], i < path.Count - 1 ? E(it["edge"]) : next));
+            }
+            for (int i = pts.Count - 1; i >= 0; i--) // 겹치는 점 제거
+                if ((pts[i].p - pts[(i + 1) % pts.Count].p).magnitude < 0.05f) pts.RemoveAt(i);
+            if (Polygon2D.SignedArea(pts.Select(q => q.p).ToList()) <= 0) throw new System.InvalidOperationException($"단 {pl.id}: outline은 위에서 볼 때 반시계여야 함");
+            pl.poly = pts.Select(q => q.p).ToList();
+            pl.edges = pts.Select(q => q.e).ToList();
+        }
+
+        /// <summary>닫힌 선 위에서 from→to 경로. 두 방향 중 via에 더 가까이 지나는 쪽. 끝점은 선 위 가장 가까운 점.</summary>
+        public static List<Vector2> Along(IList<Vector2> ring0, Vector2 from, Vector2 to, Vector2 via)
+        {
+            var ring = new List<Vector2>(ring0);
+            if ((ring[0] - ring[ring.Count - 1]).magnitude < 0.05f) ring.RemoveAt(ring.Count - 1);
+            (int seg, Vector2 p) Snap(Vector2 q)
+            {
+                int bi = 0; float best = float.MaxValue; Vector2 bp = q;
+                for (int i = 0; i < ring.Count; i++)
+                {
+                    Vector2 a = ring[i], d = ring[(i + 1) % ring.Count] - a;
+                    Vector2 c = a + d * Mathf.Clamp01(Vector2.Dot(q - a, d) / Mathf.Max(d.sqrMagnitude, 1e-9f));
+                    if ((c - q).magnitude < best) { best = (c - q).magnitude; bi = i; bp = c; }
+                }
+                return (bi, bp);
+            }
+            var f = Snap(from); var t = Snap(to); int n = ring.Count;
+            List<Vector2> Forward((int seg, Vector2 p) s, (int seg, Vector2 p) e)
+            {
+                var r = new List<Vector2> { s.p };
+                bool sameAhead = s.seg == e.seg && (e.p - ring[s.seg]).magnitude >= (s.p - ring[s.seg]).magnitude;
+                if (!sameAhead)
+                {
+                    int i = s.seg;
+                    do { i = (i + 1) % n; r.Add(ring[i]); } while (i != e.seg);
+                }
+                r.Add(e.p);
+                return r;
+            }
+            var fw = Forward(f, t);
+            var bw = Forward(t, f); bw.Reverse();
+            float D(List<Vector2> path) { float b = float.MaxValue; for (int i = 0; i + 1 < path.Count; i++) b = Mathf.Min(b, Polygon2D.DistanceToSegment(via, path[i], path[i + 1])); return b; }
+            return D(fw) <= D(bw) ? fw : bw;
+        }
+
+        /// <summary>단 경계 제어점. Slope는 단 높이를 고정해 바깥 관측점까지 사면이 되고, Wall은 바깥 지형 높이를 고정해 수직 단차가 남는다.</summary>
         void TiePlatformEdges()
         {
             var add = new List<Vector3>();
             foreach (var pl in platforms)
                 for (int i = 0; i < pl.poly.Count; i++)
                 {
+                    if (pl.edges[i] == Edge.Building) continue;
                     Vector2 a = pl.poly[i], b = pl.poly[(i + 1) % pl.poly.Count];
                     Vector2 on = Polygon2D.OutwardNormal(a, b);
                     int n = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / 2f));
-                    for (int s = 0; s < n; s++)
+                    for (int s = 0; s <= n; s++)
                     {
                         Vector2 p = Vector2.Lerp(a, b, (float)s / n), o = p + on * 0.6f;
-                        if (platforms.Any(q => q != pl && Polygon2D.Contains(q.poly, o))) continue;
                         bool Near(Vector3 c) => (new Vector2(c.x, c.z) - p).sqrMagnitude < 0.25f;
-                        if (controls.Any(Near) || add.Any(Near)) continue;
-                        float outside = BaseHeight(o.x, o.y);
-                        bool tie = Mathf.Abs(outside - pl.y) < pl.WallMinDiffAt(p);
-                        add.Add(new Vector3(p.x, tie ? pl.y : outside, p.y));
+                        if (add.Any(Near)) continue;
+                        add.Add(new Vector3(p.x, pl.edges[i] == Edge.Slope ? pl.y : Mathf.Min(BaseHeight(o.x, o.y), pl.y), p.y));
                     }
                 }
             foreach (var c in add) { controls.Add(c); controlSources.Add("platform edge"); }

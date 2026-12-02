@@ -14,7 +14,7 @@ namespace MakeSchool.Data
     /// </summary>
     public static class CampusDataLoader
     {
-        public static CampusModel Load(string campusJson, string vworldJson = null, string demJson = null)
+        public static CampusModel Load(string campusJson, string vworldJson = null, string demJson = null, string environmentJson = null)
         {
             var m = new CampusModel();
             var root = JObject.Parse(campusJson);
@@ -49,6 +49,7 @@ namespace MakeSchool.Data
 
             if (!string.IsNullOrEmpty(vworldJson)) ParseVWorld(JObject.Parse(vworldJson), m);
             if (!string.IsNullOrEmpty(demJson)) ParseDem(JObject.Parse(demJson), m);
+            if (!string.IsNullOrEmpty(environmentJson)) ParseEnvironment(JObject.Parse(environmentJson), m);
             return m;
         }
 
@@ -236,6 +237,31 @@ namespace MakeSchool.Data
                         });
                     }
                 }
+        }
+
+        static void ParseEnvironment(JObject e, CampusModel m)
+        {
+            float datum = F(e["meta"] as JObject, "elevation_datum_m");
+            if (float.IsNaN(datum)) { m.warnings.Add("environment.json: 기준고도 없음 → 지형점을 쓰지 않음"); return; }
+            float corr = datum - CampusGeo.DatumM;
+            foreach (string group in new[] { "roads", "paths", "stairs" })
+                foreach (JObject l in Arr(e, group))
+                {
+                    // 관측이 아닌 높이는 지형 제어점으로 쓰지 않는다
+                    if (!(S(l, "y_conf") ?? "").StartsWith("관측")) continue;
+                    string id = S(l, "osm_id", "id");
+                    foreach (JObject p in Arr(l, "points"))
+                        m.envPoints.Add(new SpotElevation { name = $"{group} {id}", pos = new Vector2(F(p, "x"), F(p, "z")), y = F(p, "y") + corr });
+                }
+            // 급경사 점: low_y/high_y는 경사 방향 앞뒤 4.5 m 지점의 지형 Y (environment.json slope_edges_note). 건물이 덮은 단차는 제외.
+            foreach (JObject s in Arr(e, "slope_edges"))
+            {
+                if (S(s, "under_building") != null) continue;
+                float az = F(s, "downhill_azimuth_deg") * Mathf.Deg2Rad;
+                Vector2 c = new Vector2(F(s, "x"), F(s, "z")), d = new Vector2(Mathf.Sin(az), Mathf.Cos(az)) * 4.5f;
+                m.envPoints.Add(new SpotElevation { name = "slope_edge 아래", pos = c + d, y = F(s, "low_y") + corr });
+                m.envPoints.Add(new SpotElevation { name = "slope_edge 위", pos = c - d, y = F(s, "high_y") + corr });
+            }
         }
 
         static void ParseDem(JObject d, CampusModel m)
