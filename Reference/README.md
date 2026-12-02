@@ -17,6 +17,7 @@
 | `facades.json` | **입면 생성기 입력(P3)**. 건물 코드·4방위 면별로 보이는 층, 베이 수, 창 형식, 커튼월, 재질·색 메모, 출입구. 값마다 `*_conf`와 출처. 숫자 −1과 빈 문자열은 **미확보** |
 | `facades.md` | 같은 내용의 읽는 문서. 둘 다 `tools/build_facades.py`가 생성 |
 | `buildings.md` | 건물별 표: 층수, 높이, 지붕, 외장, 출처, 신뢰도, 외곽선 식별 근거, 실내 자료 링크 |
+| `environment.json`, `environment.md` | **외부 환경(P4) 입력**. 운동장, 차도, 보도, 계단, 급경사, 게이트, 주차, 구조물. 위치·Y와 신뢰도 |
 | `terrain.md` | 고도(VWorld 관측), 단(테라스), 옹벽 위치, 더 나은 DEM 확보 방법 |
 | `terrain_dem30m.json` | SRTM/ASTER 30 m DEM을 10 m 격자로 샘플링한 값 + 주요 지점 표고. **1차 자료, 참고용**. VWorld보다 4~9 m 높게 나옴 |
 | `official_campus_map.json` | 학교 공식 캠퍼스맵 데이터: 마커 좌표, 층별 시설 안내 원문, 건물 사진 경로 |
