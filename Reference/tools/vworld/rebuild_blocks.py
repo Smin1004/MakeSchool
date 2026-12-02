@@ -29,6 +29,12 @@ PARAPET = 1.2
 
 # Masses next to a building that the first block selection missed (segment id -> building).
 ADD_WING = {279: 'B02_Hocheon', 324: 'B02_Hocheon', 311: 'B02_Hocheon', 290: 'B02_Hocheon', 141: 'B06_Nuri'}
+# Blocks kept in the data but not to be extruded (brain decision 2026-12-03).
+HOLD = {
+    'B02_Hocheon#279': '건물 날개가 아니라 호천관 동쪽 외부 계단·연결 다리일 가능성(추정, 공식 사진)',
+    'B07_Library#53': '원통을 가로지르는 폭 약 3 m, 주 지붕보다 12.3 m 높은 띠. 공식 사진에 보이지 않아 모형 오류일 수 있음(정체 미확인)',
+}
+FRAME_REASON = '지붕 둘레의 개방형 골조(공식 사진: 기둥 위에 얹힘). 속이 찬 매스가 아님. 골조로 따로 모델링할 대상'
 # Low structures (about 4 m above terrain) whose nature is unknown: not modelled, listed in buildings.md.
 LEAVE = {37, 137}
 
@@ -66,6 +72,32 @@ for k0 in range(NX * NZ):
                 lab[n] = len(seg)
                 st.append(n)
     seg.append(c)
+
+seg = dict(enumerate(seg))
+# Hocheon #284 is two things of similar height: a compact rooftop room (84.4 / 85.1 m) and a 1-2 cell wide rim (exactly 84.7 m)
+room = [k for k in seg[284] if D[k] != 84.7]
+rim284 = {k for k in seg[284] if D[k] == 84.7}
+frames = []
+while rim284:
+    st = [rim284.pop()]
+    c = list(st)
+    while st:
+        for n in nb(st.pop()):
+            if n in rim284:
+                rim284.discard(n)
+                st.append(n)
+                c.append(n)
+    frames.append(c)
+frames.sort(key=len, reverse=True)
+seg['284p'] = room
+FRAME_IDS = []
+for n, c in enumerate(frames):
+    i = 284 if n == 0 else f'284{"bcdefgh"[n - 1]}'
+    seg[i] = c
+    FRAME_IDS.append(i)
+for i in ['284p'] + FRAME_IDS:
+    for k in seg[i]:
+        lab[k] = i
 
 
 def trace(cells):
@@ -134,11 +166,23 @@ def in_poly(x, z, r):
     return c
 
 
-owned = {i for ids in SEL.values() for i in ids}
+owned = {i for ids in SEL.values() for i in ids} | {'284p'} | set(FRAME_IDS)
 OFFICIAL_FLOORS = {'B02_Hocheon': 11, 'B06_Nuri': 7}
 for code, ids in SEL.items():
     b = vw['buildings'][code]
-    blocks = {int(q['block_id'].split('#')[1]): q for q in b['blocks']}
+    key = [q['block_id'].split('#')[1] for q in b['blocks']]
+    blocks = {int(i) if i.isdigit() else i: q for i, q in zip(key, b['blocks'])}
+    if code == 'B02_Hocheon':
+        for i in ['284p'] + FRAME_IDS:
+            c = seg[i]
+            q = dict(blocks[284], block_id=f'{code}#{i}', role='rooftop', roof_elev_m=med([D[k] for k in c]), roof_max_elev_m=max(D[k] for k in c),
+                     center=dict(x=round(sum(map(X, c)) / len(c), 1), z=round(sum(map(Z, c)) / len(c), 1)),
+                     note='옛 #284에서 분리한 안쪽 옥탑 (84.4 m, 일부 85.1 m)' if i == '284p' else '옛 #284에서 분리한 지붕 둘레 골조 (모든 셀 84.7 m, 폭 1~2셀)')
+            q['footprint'], q['area_m2'] = outline(c)[:2]
+            blocks[i] = q
+    for i, q in blocks.items():
+        q['hold_reason'] = FRAME_REASON if i in FRAME_IDS and code == 'B02_Hocheon' else HOLD.get(q['block_id'], '')
+        q['mass_status'] = 'hold' if q['hold_reason'] else 'include'
     g0, fh = b['ground_floor_elev_m'], b['floor_height_m']
     for i, c in ADD_WING.items():
         if c == code and i not in blocks:
@@ -149,7 +193,7 @@ for code, ids in SEL.items():
                 base_elev_m=min(g0, round(sorted(T[k] for k in seg[i])[len(seg[i]) // 10], 1)),
                 floors_from_1f_est=min(OFFICIAL_FLOORS[code], max(1, round((roof - g0 - PARAPET) / fh))),
                 added_2026_12_03=True, note='1차 블록 선정에서 빠졌던 매스. 높이는 관측, 이 건물 소속이라는 판단과 용도는 추정')
-    ground = {i: set(seg[i]) for i, q in blocks.items() if q['role'] != 'rooftop'}
+    ground = {i: set(seg[i]) for i, q in blocks.items() if q['role'] != 'rooftop' and q['mass_status'] == 'include'}
     roof = {i: q['roof_elev_m'] for i, q in blocks.items()}
     home = {k: i for i, c in ground.items() for k in c}
 
@@ -157,6 +201,8 @@ for code, ids in SEL.items():
     for i, q in blocks.items():
         if q['role'] != 'rooftop':
             q['supported_by'] = ''
+            if q['mass_status'] == 'hold':  # measured cells only, not merged with anything
+                q['footprint'], q['area_m2'] = outline(set(seg[i]))[:2]
             continue
         reach = Counter()
         seen, todo = set(seg[i]), deque((k, 0) for k in seg[i])

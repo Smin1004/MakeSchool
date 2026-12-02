@@ -49,18 +49,19 @@ python -I -X utf8 Reference/tools/dem.py Reference/campus_local.json Reference
 | `supported_by`, `supported_by_conf` | 옥탑(`rooftop`, prism `stair_core`)을 받치는 지상 블록의 `block_id`. 지상 블록과 원통은 빈 문자열 |
 | `shape` | `prism`(외곽선 압출) 또는 `cylinder`. 원통은 `center` {x,z} + `radius_m`을 쓰고 `footprint`는 빈 배열. 현재 원통은 도서관 원통 계단 타워 하나 |
 | `footprint` | [{x,z}…]. 위에서 볼 때 반시계, 닫는 점 반복 없음. VWorld 1.5 m 격자 경계라 ±1 m |
-| `ground_floor_y` | 블록 1층 바닥 Y. `rooftop`·`stair_core`(prism)는 `supported_by` 블록의 `top_y` |
+| `ground_floor_y` | 블록 1층 바닥 Y. `rooftop`·`stair_core`(prism)는 `supported_by` 블록의 지붕 슬래브 Y(`top_y − parapet_m`) |
 | `floors_above`, `floors_below` | 지상/지하 층수. 옥탑은 1/0 |
 | `floor_height_m`, `basement_floor_height_m` | 층고 |
-| `parapet_m` | 파라펫. 옥탑은 0 |
-| `top_y` | 블록 최상단 Y (VWorld 지붕고 중앙값). `top_y = ground_floor_y + floors_above × floor_height_m + parapet_m`이 되도록 `floor_height_m`을 블록별로 계산 |
+| `parapet_m` | 파라펫. 지상 블록 1.2(**추정**), 옥탑은 0 |
+| `mass_status`, `hold_reason` | `include` 또는 `hold`. **`hold` 블록은 압출하지 않음**(이유는 `hold_reason`). 보정 외곽선과 검증의 합집합에서도 빠짐 |
+| `top_y` | 블록 최상단 Y = 지붕 슬래브 Y(VWorld 지붕고 중앙값) + `parapet_m` = `ground_floor_y + floors_above × floor_height_m + parapet_m`. 슬래브 Y는 `top_y − parapet_m`이고 `floor_height_m = (슬래브 Y − ground_floor_y) / floors_above`. `top_max_y`는 측정 최고점이라 추정 파라펫이 더해진 `top_y`보다 낮을 수 있음 |
 | `top_max_y` | 블록 안 최고점 |
 | `lowest_ground_y` | 블록 아래 가장 낮은 지면 |
 | `area_m2`, `center`, `note` | 면적, 중심, 메모 |
 | `*_conf` | 각 수치의 신뢰도 |
 
 - **겹침 규칙**: 지상 블록 외곽선은 옥탑 아래까지 포함합니다. 낮은 블록은 높은 이웃 밑으로 1.5 m 들어가 겹칩니다. 그래서 `area_m2`를 그냥 더하면 건물 면적보다 커집니다.
-- **검증**: 블록을 바꾸면 아래 명령을 돌립니다. 실패하면 종료 코드 1입니다. 검사 항목은 옥탑 지지 면적 95% 이상, `supported_by`, 자기교차·방향, `top_y` 식, 지상 블록 합집합과 보정 외곽선의 차이 5% 이내입니다.
+- **검증**: 블록을 바꾸면 아래 명령을 돌립니다. 실패하면 종료 코드 1입니다. 검사 항목은 옥탑 지지 면적 95% 이상, `supported_by`, 옥탑 바닥이 받침 슬래브와 같은지, `mass_status`, 자기교차·방향, `top_y` 식, 지상 블록 합집합과 보정 외곽선의 차이 5% 이내입니다.
 
 ```powershell
 python -I -X utf8 Reference/tools/check_blocks.py Reference/campus_local.json
@@ -148,7 +149,7 @@ Unity 사용:
 - 정문: 차단기 게이트 **관측**. 경비 부스 유무는 **미확인**(2026-12-03 정정)
 - 지덕관·호천관 외곽선 보정안: **관측**
 
-**남은 공백** (블록 면적 차이, 지덕관 OSM 과대, 층고·파라펫 문제는 `buildings.md` 5-1절)
+**남은 공백** (블록 면적 차이, 지덕관 OSM 과대, 층수를 다시 볼 블록은 `buildings.md` 5-1절)
 
 | # | 항목 | 상태 |
 |---|---|---|

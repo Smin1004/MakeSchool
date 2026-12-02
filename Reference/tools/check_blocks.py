@@ -3,7 +3,9 @@
 usage (from repo root): python -I -X utf8 Reference/tools/check_blocks.py Reference/campus_local.json
 
 Fails on: rooftop support < 95 %, rooftop more than 15 m above its support, missing/unknown supported_by, self-intersecting or clockwise footprint,
-top_y not matching the formula, ground-block union differing from footprint_corrected by more than 5 %.
+top_y not matching the formula, rooftop base not on the supporter's roof slab,
+mass_status missing or hold without reason, ground-block union differing from footprint_corrected by more than 5 %.
+Blocks with mass_status 'hold' are left out of the union and listed separately.
 OSM and GIS areas are printed for comparison only (they are different sources, not targets).
 """
 import sys, json
@@ -54,6 +56,7 @@ def crosses(r):
 A = STEP * STEP
 print('| 옥탑 블록 | supported_by | 면적 ㎡ | 지지 면적 (지정 블록) | 지지 면적 (지상 블록 전체) |\n|---|---|---|---|---|')
 summary = []
+holds = []
 for b in d['buildings']:
     bl = b.get('blocks', [])
     if not bl:
@@ -70,16 +73,22 @@ for b in d['buildings']:
                 fails.append(f'{n}: footprint not counter-clockwise')
             ras[n] = raster(r)
         calc = k['ground_floor_y'] + k['floors_above'] * k['floor_height_m'] + k['parapet_m']
-        if abs(calc - k['top_y']) > 0.15:
+        if k.get('mass_status') not in ('include', 'hold') or (k['mass_status'] == 'hold') != bool(k.get('hold_reason')):
+            fails.append(f'{n}: mass_status/hold_reason inconsistent')
+        if abs(calc - k['top_y']) > 0.07:
             fails.append(f'{n}: top_y {k["top_y"]} but formula gives {calc:.2f}')
     on_roof = [k for k in bl if k.get('supported_by')]
     for k in bl:
         if k['kind'] in ('rooftop', 'stair_core') and k['shape'] == 'prism' and not k.get('supported_by'):
             fails.append(f'{k["block_id"]}: rooftop without supported_by')
-    ground = set().union(*(ras[k['block_id']] for k in bl if k['shape'] == 'prism' and not k.get('supported_by')))
+    ground = set().union(*(ras[k['block_id']] for k in bl if k['shape'] == 'prism' and not k.get('supported_by') and k.get('mass_status') != 'hold'))
+    for k in bl:
+        if k.get('mass_status') == 'hold':
+            r = ras[k['block_id']]
+            holds.append((k['block_id'], k['kind'], len(r) * A, len(r - ground) * A, k['top_y'], k['hold_reason']))
     for k in on_roof:
         n, s = k['block_id'], k['supported_by']
-        if s not in ids or ids[s].get('supported_by'):
+        if s not in ids or ids[s].get('supported_by') or ids[s].get('mass_status') == 'hold':
             fails.append(f'{n}: supported_by {s} is not a ground block')
             continue
         own = len(ras[n] & ras[s]) / len(ras[n])
@@ -89,8 +98,8 @@ for b in d['buildings']:
             fails.append(f'{n}: only {own:.0%} of the rooftop lies on {s}')
         if k['top_y'] - ids[s]['top_y'] > 15 or k['top_y'] <= ids[s]['top_y']:
             fails.append(f'{n}: stands {k["top_y"] - ids[s]["top_y"]:.1f} m above {s} (implausible support)')
-        if abs(k['ground_floor_y'] - ids[s]['top_y']) > 0.05:
-            fails.append(f'{n}: ground_floor_y differs from top_y of {s}')
+        if abs(k['ground_floor_y'] - (ids[s]['top_y'] - ids[s]['parapet_m'])) > 0.05:
+            fails.append(f'{n}: ground_floor_y is not the roof slab of {s}')
     fc = raster(ring(b['footprint_corrected'])) if b.get('footprint_corrected') else set()
     diff = (len(ground) - len(fc)) / max(1, len(fc))
     osm = raster(ring(b['footprint'])) if b.get('osm_id') else set()
@@ -104,6 +113,9 @@ for b in d['buildings']:
 print('\n| 건물 | 지상 블록 합집합 ㎡ | footprint_corrected ㎡ | 차이 | 보정 외곽선 안 빈틈 ㎡ | 외곽선 밖 블록 ㎡ | OSM ㎡ | OSM에만 ㎡ | 블록에만 ㎡ | GIS 건축면적 ㎡ |\n|---|---|---|---|---|---|---|---|---|---|')
 for c, gr, f, df, gap, over, o, oo, go, gi in summary:
     print(f'| {c} | {gr:.0f} | {f:.0f} | {df:+.1%} | {gap:.0f} | {over:.0f} | {o:.0f} | {oo:.0f} | {go:.0f} | {gi or "–"} |')
+print('\n| 보류(hold) 블록 | 종류 | 면적 ㎡ | 지상 include 블록 밖 ㎡ | top_y | 이유 |\n|---|---|---|---|---|---|')
+for n, kd, a, o, t, why in holds:
+    print(f'| {n} | {kd} | {a:.0f} | {o:.0f} | {t} | {why} |')
 print()
 print('FAIL' if fails else 'PASS', len(fails))
 for f in fails:
