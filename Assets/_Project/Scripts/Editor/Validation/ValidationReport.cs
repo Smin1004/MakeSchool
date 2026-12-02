@@ -211,7 +211,8 @@ namespace MakeSchool.EditorTools.Validation
             sb.AppendLine();
 
             SceneCheck.Append(sb, m, t);
-            sb.AppendLine("## 6. 생성 로그");
+            TerrainReport.Append(sb, m, t);
+            sb.AppendLine("## 7. 생성 로그");
             sb.AppendLine();
             sb.AppendLine("```");
             foreach (var l in log) sb.AppendLine(l);

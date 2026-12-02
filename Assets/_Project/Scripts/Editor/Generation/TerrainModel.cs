@@ -10,7 +10,7 @@ namespace MakeSchool.EditorTools.Generation
     /// <summary>
     /// 관측 기반 지형 높이 함수.
     ///  1) 제어점: VWorld 주요 지점 표고 + VWorld 단면(10 m) + 건물 출입구 지면 표고 (모두 관측)
-    ///  2) 그 밖(VWorld 제어점에서 먼 곳)은 30 m DEM(SRTM)을 VWorld와의 중앙값 편차만큼 보정해 채움 (원경용)
+    ///  2) 캠퍼스 밖 원경은 30 m DEM(SRTM)을 부드럽게 만든 뒤, 가까운 관측과의 편차를 이어받아 채움 (추정, FarHeight)
     ///  3) 제어점으로 들로네 TIN을 만들고 선형 보간 → 측정값을 정확히 통과
     ///  4) 평탄 단(platform, terrain_platforms.json)은 다각형 안을 고정 높이로 덮어씀 → 옹벽 위치에서 수직 단차
     /// </summary>
@@ -29,20 +29,32 @@ namespace MakeSchool.EditorTools.Generation
         public readonly List<Vector3> controls = new();     // x, y, z (관측)
         public readonly List<string> controlSources = new();
         public readonly List<Platform> platforms = new();
-        public float demBias = float.NaN;                     // VWorld − SRTM 중앙값
+        public float demBias = float.NaN;                     // VWorld − SRTM 중앙값 (비교 표시용)
         public int demPointsUsed;
+        /// <summary>controls의 앞 observedCount개가 관측점.</summary>
+        public int observedCount;
+
+        /// <summary>캠퍼스 경계 +30 m 안에서 이전 규칙(관측에서 20 m 이상, 편차 하나로 보정)이 쓰던 SRTM 점과 관측만의 보간값 비교.</summary>
+        public class SrtmRow { public Vector2 p; public float oldY, obsY = float.NaN, farY, nearest; public bool used; }
+        public readonly List<SrtmRow> srtmRows = new();
+
+        // 원경(SRTM) 규칙. 관측만의 보간을 우선하고 SRTM은 관측이 없는 바깥에만 쓴다.
+        public const float SmoothSigma = 30f;    // SRTM 평활 (m). 원자료 해상도 30 m, 값은 1 m 단위라 그대로 쓰면 계단이 생김
+        public const float NearInHull = 40f;     // 관측점들의 볼록 범위 안에서는 관측에서 이 거리 이상만 SRTM 사용
+        public const float NearOutside = 20f;    // 볼록 범위 밖
+        const float ResidualL = 20f, ResidualPow = 8f; // 편차 보간: 가장 가까운 관측의 편차를 거의 그대로 이어받음
+        DemGrid _far; readonly List<Vector3> _residual = new(); // x, 관측 − 평활 SRTM, z
         public Rect extent;
         public readonly List<string> log = new();
 
         Delaunay _tin;
-        DemGrid _dem;
 
         /// <summary>단 덮개 아래로 지형 메시를 내리는 깊이 (z-fighting 방지).</summary>
         public const float UnderCap = 0.05f;
 
-        public static TerrainModel Build(CampusModel m, string platformsJson, float demFarDistance = 20f)
+        public static TerrainModel Build(CampusModel m, string platformsJson)
         {
-            var t = new TerrainModel { _dem = m.dem };
+            var t = new TerrainModel();
             if (!string.IsNullOrEmpty(platformsJson))
             {
                 var root = JObject.Parse(platformsJson);
@@ -73,30 +85,38 @@ namespace MakeSchool.EditorTools.Generation
             if (!string.IsNullOrEmpty(platformsJson))
                 foreach (JObject c in (JObject.Parse(platformsJson)["control_points"] as JArray) ?? new JArray())
                     Add(new Vector2(c["x"].Value<float>(), c["z"].Value<float>()), CampusGeo.ElevToY(c["elev_m"].Value<float>()), (string)c["basis"]);
-            int observed = t.controls.Count;
+            int observed = t.observedCount = t.controls.Count;
 
             // DEM 편차 보정 + 원경 채움
             if (m.dem != null)
             {
                 var diffs = new List<float>();
+                t._far = m.dem.Smoothed(SmoothSigma);
                 for (int i = 0; i < observed; i++)
                 {
                     var c = t.controls[i];
-                    if (m.dem.Covers(c.x, c.z)) diffs.Add(c.y - m.dem.Sample(c.x, c.z));
+                    if (!m.dem.Covers(c.x, c.z)) continue;
+                    diffs.Add(c.y - m.dem.Sample(c.x, c.z));
+                    t._residual.Add(new Vector3(c.x, c.y - t._far.Sample(c.x, c.z), c.z));
                 }
+                var obsTin = new Delaunay(t.controls.Select(c => new Vector2(c.x, c.z)).ToList());
+                var campus = m.areas.Find(a => a.role == "campus_boundary");
                 diffs.Sort();
                 t.demBias = diffs.Count > 0 ? diffs[diffs.Count / 2] : 0f;
                 for (int iz = 0; iz < m.dem.nz; iz++)
                     for (int ix = 0; ix < m.dem.nx; ix++)
                     {
                         var p = new Vector2(m.dem.x0 + ix * m.dem.step, m.dem.z0 + iz * m.dem.step);
-                        bool near = false;
-                        for (int i = 0; i < observed && !near; i++)
-                            near = (new Vector2(t.controls[i].x, t.controls[i].z) - p).sqrMagnitude < demFarDistance * demFarDistance;
-                        if (near) continue;
+                        float near = float.MaxValue;
+                        for (int i = 0; i < observed; i++) near = Mathf.Min(near, (new Vector2(t.controls[i].x, t.controls[i].z) - p).magnitude);
+                        bool inHull = obsTin.TrySample(p, t.controls, out float obsY);
+                        bool inCampus = campus != null && Polygon2D.Contains(campus.footprint, p);
                         int before = t.controls.Count;
-                        Add(p, m.dem.y[iz * m.dem.nx + ix] + t.demBias, "SRTM30 + bias");
-                        if (t.controls.Count > before) t.demPointsUsed++;
+                        if (!inCampus && near >= (inHull ? NearInHull : NearOutside)) Add(p, t.FarHeight(p.x, p.y), "SRTM30 평활 + 편차(추정)");
+                        bool used = t.controls.Count > before;
+                        if (used) t.demPointsUsed++;
+                        if (near >= 20f && campus != null && (inCampus || Polygon2D.DistanceToEdges(campus.footprint, p) <= 30f) && !t.TryPlatform(p, out _))
+                            t.srtmRows.Add(new SrtmRow { p = p, oldY = m.dem.y[iz * m.dem.nx + ix] + t.demBias, obsY = inHull ? obsY : float.NaN, farY = t.FarHeight(p.x, p.y), nearest = near, used = used });
                     }
                 t.extent = Rect.MinMaxRect(m.dem.x0, m.dem.z0, m.dem.x0 + (m.dem.nx - 1) * m.dem.step, m.dem.z0 + (m.dem.nz - 1) * m.dem.step);
             }
@@ -114,7 +134,7 @@ namespace MakeSchool.EditorTools.Generation
                             if (t.controls[c].y > pl.y - 3f && Polygon2D.DistanceToSegment(new Vector2(t.controls[c].x, t.controls[c].z), pl.poly[i], pl.poly[(i + 1) % pl.poly.Count]) < 5f)
                                 t.log.Add($"경고: 단 {pl.id} 옹벽 바깥 5 m 안에 단 높이에 가까운 관측점 ({t.controls[c].x:0.0}, {t.controls[c].z:0.0}) Y {t.controls[c].y:0.0} — 옹벽 선 위치가 관측과 안 맞음 [{t.controlSources[c]}]");
             t.TiePlatformEdges();
-            t.log.Add($"제어점: 관측 {observed}개 + SRTM {t.demPointsUsed}개 (VWorld 제어점에서 {demFarDistance} m 이상 떨어진 곳만, 편차 {t.demBias:+0.0;-0.0} m 보정)");
+            t.log.Add($"제어점: 관측 {observed}개 + SRTM {t.demPointsUsed}개 (캠퍼스 밖, 관측에서 {NearInHull} m 이상 또는 관측 범위 밖 {NearOutside} m 이상. 평활 {SmoothSigma} m + 가까운 관측의 편차, 추정)");
             t.log.Add($"TIN 삼각형 {t._tin.TriangleCount}개, 단 {t.platforms.Count}개");
             return t;
         }
@@ -123,8 +143,20 @@ namespace MakeSchool.EditorTools.Generation
         public float BaseHeight(float x, float z)
         {
             if (_tin.TrySample(new Vector2(x, z), controls, out float y)) return y;
-            if (_dem != null) return _dem.Sample(x, z) + (float.IsNaN(demBias) ? 0 : demBias);
-            return 0;
+            return _far != null ? FarHeight(x, z) : 0;
+        }
+
+        /// <summary>관측이 없는 원경 높이(추정): 평활한 SRTM + 가까운 관측과의 편차. 편차를 하나의 값으로 쓰면 산 쪽에서 관측 단면 끝이 봉우리처럼 튀어나온다.</summary>
+        public float FarHeight(float x, float z)
+        {
+            double w = 0, s = 0;
+            foreach (var r in _residual)
+            {
+                double d2 = (r.x - x) * (r.x - x) + (r.z - z) * (r.z - z) + ResidualL * ResidualL;
+                double k = System.Math.Pow(d2 / 1e4, -ResidualPow / 2);
+                w += k; s += k * r.y;
+            }
+            return _far.Sample(x, z) + (w > 0 ? (float)(s / w) : 0f);
         }
 
         /// <summary>

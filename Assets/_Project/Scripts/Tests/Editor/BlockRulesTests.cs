@@ -81,6 +81,17 @@ namespace MakeSchool.Tests
         }
 
         [Test]
+        public void TerrainPassesObservedPointsAndKeepsSrtmOutOfCampus()
+        {
+            var m = MakeSchool.EditorTools.CampusMenu.LoadModel(); var t = MakeSchool.EditorTools.CampusMenu.LoadTerrain(m);
+            Assert.Less(TerrainReport.MaxObservedError(t), 0.02f, "관측점을 지나야 함");
+            var campus = m.areas.Find(a => a.role == "campus_boundary");
+            for (int i = 0; i < t.controls.Count; i++)
+                if (t.controlSources[i].StartsWith("SRTM"))
+                    Assert.IsFalse(MakeSchool.Geo.Polygon2D.Contains(campus.footprint, new Vector2(t.controls[i].x, t.controls[i].z)), "캠퍼스 안 SRTM 점");
+        }
+
+        [Test]
         public void GeneratedPrefabFollowsData()
         {
             string dir = MakeSchool.EditorTools.ProjectPaths.Buildings + "/T99_Test";

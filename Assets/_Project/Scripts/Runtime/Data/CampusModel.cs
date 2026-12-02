@@ -140,6 +140,31 @@ namespace MakeSchool.Data
             float a = y[iz * nx + ix], b = y[iz * nx + ix + 1], c = y[(iz + 1) * nx + ix], d = y[(iz + 1) * nx + ix + 1];
             return Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), tz);
         }
+        /// <summary>가우시안 평활 사본 (가장자리는 남은 가중치로 정규화).</summary>
+        public DemGrid Smoothed(float sigma)
+        {
+            var g = new DemGrid { x0 = x0, z0 = z0, step = step, nx = nx, nz = nz, y = new float[y.Length] };
+            int r = Mathf.CeilToInt(3f * sigma / step);
+            var tmp = new float[y.Length];
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var src = pass == 0 ? y : tmp; var dst = pass == 0 ? tmp : g.y;
+                for (int iz = 0; iz < nz; iz++)
+                    for (int ix = 0; ix < nx; ix++)
+                    {
+                        float s = 0, w = 0;
+                        for (int k = -r; k <= r; k++)
+                        {
+                            int jx = pass == 0 ? ix + k : ix, jz = pass == 0 ? iz : iz + k;
+                            if (jx < 0 || jz < 0 || jx >= nx || jz >= nz) continue;
+                            float q = k * step / sigma, e = Mathf.Exp(-0.5f * q * q);
+                            s += e * src[jz * nx + jx]; w += e;
+                        }
+                        dst[iz * nx + ix] = s / w;
+                    }
+            }
+            return g;
+        }
         public bool Covers(float x, float z) => x >= x0 && z >= z0 && x <= x0 + (nx - 1) * step && z <= z0 + (nz - 1) * step;
     }
 }

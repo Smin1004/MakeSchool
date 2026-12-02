@@ -36,7 +36,7 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 | `campus_local.json` `entrances`, `surrounding_buildings`, `areas` | 출입구 마커·지형 제어점, 주변 블록(OSM `height_m` 있는 것만), 운동장 면 |
 | `vworld_measurements.json` `spot_elevations`, `profiles` | 지형 제어점 (관측) |
 | `environment.json` `roads`, `paths`, `stairs`, `slope_edges` | 지형 제어점: OSM 점 위치에서 읽은 관측 지형 Y, 급경사 점의 위·아래 Y(건물이 덮은 단차 제외) |
-| `terrain_dem30m.json` (SRTM) | 관측 제어점에서 20 m 이상 떨어진 원경만. VWorld와의 중앙값 편차를 보정해 사용 |
+| `terrain_dem30m.json` (SRTM) | 캠퍼스 밖 원경만(아래 "SRTM 원경" 참고). 추정 |
 | `Assets/_Project/Data/terrain_platforms.json` | 운동장 단(해발 52.0)의 외곽선 참조와 구간별 처리, 세종관 제어점 |
 
 로더(`CampusDataLoader`)는 필드 이름 별칭을 허용하고, `meta.elevation_datum_m`이 40.0이 아니면 Y를 보정합니다. 해발(`*_elev_m`) 필드가 있으면 그것을 우선합니다.
@@ -69,6 +69,14 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - 단 경계 구간마다 처리를 지정: `wall`(관측과 안내도로 설명되는 옹벽만), `slope`(바깥 관측점까지 사면), `building`(건물 벽에 맞닿음). 높이차만 보고 벽을 만들지 않음.
 - 옹벽 바깥 5 m 안에 단 높이에 가까운 관측점이 있으면 옹벽 선이 관측과 안 맞는다고 경고함.
 - 단 외곽선과 옹벽 선의 평면 위치는 모두 **추정**(`conf`, `basis`에 근거). 해발 52.0은 관측.
+
+### SRTM 원경 (추정)
+
+- **고친 문제**: 세종관 동쪽 비탈에 원뿔 봉우리가 생기고 북서쪽 시가지가 계단처럼 울퉁불퉁했음.
+- **원인**: SRTM이 높게 끼어든 것이 아니라 반대였다. SRTM에 편차 −7.1 m 하나(시가지 관측이 대부분인 중앙값)를 모든 곳에 더했는데, 동쪽 산에서는 관측이 SRTM보다 오히려 최대 5.9 m 높다. 그래서 산 쪽 SRTM 점이 관측보다 최대 11 m 낮게 들어가고, 관측 단면(z=60 등)의 동쪽 끝만 봉우리처럼 남았다. 봉우리 끝 (120, 60) Y 25.9 자체는 관측값이다. 시가지의 계단은 SRTM 값이 1 m 단위이고 10 m 격자로 다시 나눈 것이어서 생겼다.
+- **지금 규칙**: 캠퍼스 경계 안에서는 SRTM을 쓰지 않고 관측만 잇는다. 밖에서는 관측점들의 볼록 범위 안이면 관측에서 40 m, 범위 밖이면 20 m 이상 떨어진 곳만 쓴다. 높이 = 평활한 SRTM(σ 30 m) + 가까운 관측과의 편차. 관측 제어점 값은 바꾸지 않았고 지형 함수는 관측점을 그대로 지난다(테스트 `TerrainPassesObservedPointsAndKeepsSrtmOutOfCampus`).
+- **정확도**: 관측점 60개를 골라 반경 20·30·45 m 안의 관측을 지우고 다시 맞혀 본 1회성 점검(저장소에 스크립트 없음)에서 관측만 이은 값은 RMS 2.5·2.5·3.1 m, SRTM+편차 방식은 어느 설정이든 2.4~2.7 m였다. 두 방식의 정확도 차이는 작고, 새 규칙의 이점은 주로 이음매에서 튀지 않는다는 것이다. 관측이 없는 곳의 지형은 몇 m 틀릴 수 있다.
+- 점별 비교표와 관측이 모자란 구역은 `validation_report.md` 6절.
 
 ## 데이터 가져오기와 출처
 
