@@ -28,6 +28,8 @@ namespace MakeSchool.EditorTools.Validation
             sb.AppendLine();
             sb.AppendLine("메뉴 `MakeSchool/전체 재생성` 또는 `MakeSchool/검증/보고서 작성`이 이 파일을 다시 씁니다. 손으로 고치지 마세요.");
             sb.AppendLine();
+            string srcPath = Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.DataSource);
+            sb.AppendLine("- 데이터 출처: " + (File.Exists(srcPath) ? "`" + (string)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(srcPath))["commit"] + "` (`Assets/_Project/Data/data_source.json`)" : "**기록 없음**"));
             sb.AppendLine($"- 데이터 기준고도 {F(m.dataDatumM, "0.0")} m → 프로젝트 Y = 해발 − {CampusGeo.DatumM:0.0} (보정 {F(m.yCorrection, "+0.0;-0.0")})");
             sb.AppendLine($"- 건물 {m.buildings.Count}개, 블록 {m.buildings.Sum(b => b.blocks.Count)}개, 주변 건물 {m.surroundings.Count}개 (높이 있는 것 {m.surroundings.Count(s => !float.IsNaN(s.heightM))}개)");
             sb.AppendLine();

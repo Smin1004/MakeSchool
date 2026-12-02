@@ -20,6 +20,13 @@ namespace MakeSchool.EditorTools.Generation
         {
             public string id, basis; public float y; public List<Vector2> poly;
             public float wallMinDiff = 1.0f;
+            /// <summary>옹벽이 아니라 계단·경사로 수준으로 관측된 경계 구간 (그 구간만 옹벽 판정 기준을 높임).</summary>
+            public List<(Rect zone, float minDiff)> rampZones = new();
+            public float WallMinDiffAt(Vector2 p)
+            {
+                foreach (var (zone, d) in rampZones) if (zone.Contains(p)) return d;
+                return wallMinDiff;
+            }
         }
 
         public readonly List<Vector3> controls = new();     // x, y, z (관측)
@@ -53,6 +60,8 @@ namespace MakeSchool.EditorTools.Generation
                             : CampusDataLoader.Pts(p["polygon"])),
                     };
                     if (p["wall_min_diff_m"] != null) pl.wallMinDiff = p["wall_min_diff_m"].Value<float>();
+                    foreach (JObject z in (p["ramp_zones"] as JArray) ?? new JArray())
+                        pl.rampZones.Add((Rect.MinMaxRect(z["x_min"].Value<float>(), z["z_min"].Value<float>(), z["x_max"].Value<float>(), z["z_max"].Value<float>()), z["wall_min_diff_m"].Value<float>()));
                     if (pl.poly.Count < 3) { t.log.Add($"경고: 단 {pl.id} 외곽선 없음 → 생략"); continue; }
                     t.platforms.Add(pl);
                 }
@@ -140,7 +149,7 @@ namespace MakeSchool.EditorTools.Generation
                         bool Near(Vector3 c) => (new Vector2(c.x, c.z) - p).sqrMagnitude < 0.25f;
                         if (controls.Any(Near) || add.Any(Near)) continue;
                         float outside = BaseHeight(o.x, o.y);
-                        bool tie = Mathf.Abs(outside - pl.y) < pl.wallMinDiff;
+                        bool tie = Mathf.Abs(outside - pl.y) < pl.WallMinDiffAt(p);
                         add.Add(new Vector3(p.x, tie ? pl.y : outside, p.y));
                     }
                 }

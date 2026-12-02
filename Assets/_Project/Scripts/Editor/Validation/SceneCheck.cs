@@ -109,9 +109,10 @@ namespace MakeSchool.EditorTools.Validation
             }
 
             if (dump != null) System.IO.File.WriteAllText(DumpPath, dump.ToString());
-            var seen = new bool[h.Length]; var queue = new Queue<int>();
+            var seen = new bool[h.Length]; var from = new int[h.Length]; var queue = new Queue<int>();
+            var routes = new WalkRoutes();
             int g0 = Mathf.FloorToInt(gate.marker.y - z0) * nx + Mathf.FloorToInt(gate.marker.x - x0);
-            if (!float.IsNaN(h[g0])) { seen[g0] = true; queue.Enqueue(g0); }
+            if (!float.IsNaN(h[g0])) { seen[g0] = true; from[g0] = -1; queue.Enqueue(g0); }
             while (queue.Count > 0)
             {
                 int c = queue.Dequeue(), cx = c % nx;
@@ -119,7 +120,7 @@ namespace MakeSchool.EditorTools.Validation
                 {
                     if (a < 0 || a >= h.Length || Mathf.Abs(a % nx - cx) > 1 || seen[a] || float.IsNaN(h[a])) continue;
                     if (!Steppable(eRoot, At(c), At(a), h[c], h[a])) continue;
-                    seen[a] = true; queue.Enqueue(a);
+                    seen[a] = true; from[a] = c; queue.Enqueue(a);
                 }
             }
 
@@ -138,13 +139,28 @@ namespace MakeSchool.EditorTools.Validation
             sb.AppendLine("|---|---|---|");
             void Row(string name, Vector2 p)
             {
-                float best = float.MaxValue;
-                for (int i = 0; i < seen.Length; i++) if (seen[i]) best = Mathf.Min(best, (At(i) - p).magnitude);
+                float best = float.MaxValue; int bi = -1;
+                for (int i = 0; i < seen.Length; i++)
+                    if (seen[i] && (At(i) - p).magnitude < best) { best = (At(i) - p).magnitude; bi = i; }
+                if (bi >= 0) routes.routes.Add(MakeRoute(name, best, bi, from, At));
                 sb.AppendLine($"| {name} | ({p.x:0.0}, {p.y:0.0}) | {(best > 1e6f ? "–" : best.ToString("0.0"))} |");
             }
             foreach (var b in m.buildings) foreach (var e in b.entrances) Row("출입구 " + b.code, e.pos);
             foreach (var s in m.spots) Row(s.name, s.pos);
             sb.AppendLine();
+            System.IO.File.WriteAllText(System.IO.Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.WalkRoutes), JsonUtility.ToJson(routes, true) + "\n");
+        }
+
+        /// <summary>정문 → 목적지 칸 경로. 방향이 바뀌는 점만 남긴다. 실제 보도가 아니라 격자 최단 경로다.</summary>
+        static WalkRoutes.Route MakeRoute(string name, float gap, int end, int[] from, System.Func<int, Vector2> at)
+        {
+            var cells = new List<Vector2>();
+            for (int i = end; i >= 0; i = from[i]) cells.Add(at(i));
+            cells.Reverse();
+            var r = new WalkRoutes.Route { name = name, gapToTarget = gap };
+            for (int i = 0; i < cells.Count; i++)
+                if (i == 0 || i == cells.Count - 1 || (cells[i] - cells[i - 1]) != (cells[i + 1] - cells[i])) r.points.Add(cells[i]);
+            return r;
         }
 
         /// <summary>두 칸 사이를 0.1 m로 나눠 실제 지면을 쏘아 확인.</summary>

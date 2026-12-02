@@ -62,6 +62,7 @@ namespace MakeSchool.EditorTools
                 if (!File.Exists(src)) { Debug.LogError($"[MakeSchool] 없음: {src}"); continue; }
                 File.Copy(src, Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.Data, f), true);
             }
+            WriteSource(Git("log -1 --format=%H -- Reference").Trim(), "Reference/ 폴더 복사 (그 폴더를 마지막으로 바꾼 커밋)");
             AssetDatabase.Refresh();
             Debug.Log("[MakeSchool] Reference/ → Data/ 복사 완료");
         }
@@ -69,24 +70,49 @@ namespace MakeSchool.EditorTools
         [MenuItem("MakeSchool/1b 데이터 가져오기 (P0 브랜치, 병합 전 테스트용)", priority = 21)]
         public static void ImportFromBranchMenu() => ImportFromBranch(EditorPrefs.GetString(BranchPref, "claude/phase0-reference-data-7c1de9"));
 
-        public static void ImportFromBranch(string branch)
+        /// <summary>배치용: -p0commit &lt;해시&gt;의 Reference 데이터를 Data/로 꺼낸다.</summary>
+        public static void ImportFromCommitArg()
+        {
+            var a = System.Environment.GetCommandLineArgs();
+            int i = System.Array.IndexOf(a, "-p0commit");
+            if (i < 0 || i + 1 >= a.Length) throw new System.ArgumentException("-p0commit <해시> 필요");
+            ImportFromRevision(a[i + 1]);
+        }
+
+        static string Git(string args)
+        {
+            var psi = new ProcessStartInfo("git", args)
+            {
+                WorkingDirectory = ProjectPaths.RepoRoot, RedirectStandardOutput = true,
+                UseShellExecute = false, CreateNoWindow = true, StandardOutputEncoding = new UTF8Encoding(false),
+            };
+            using var p = Process.Start(psi);
+            string text = p.StandardOutput.ReadToEnd();
+            p.WaitForExit();
+            if (p.ExitCode != 0) throw new System.InvalidOperationException($"git {args} 실패 (종료 코드 {p.ExitCode})");
+            return text;
+        }
+
+        static void WriteSource(string commit, string how)
+        {
+            File.WriteAllText(Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.DataSource),
+                "{\n  \"commit\": \"" + commit + "\",\n  \"how\": \"" + how + "\",\n  \"files\": [\"" + string.Join("\", \"", DataFiles) + "\"]\n}\n", new UTF8Encoding(false));
+        }
+
+        public static void ImportFromBranch(string branch) => ImportFromRevision("refs/heads/" + branch);
+
+        /// <summary>세 파일을 모두 같은 커밋에서 꺼내고 출처를 data_source.json에 기록한다. 하나라도 실패하면 아무것도 쓰지 않는다.</summary>
+        public static void ImportFromRevision(string rev)
         {
             ProjectPaths.EnsureFolder(ProjectPaths.Data);
-            foreach (var f in DataFiles)
-            {
-                var psi = new ProcessStartInfo("git", $"show refs/heads/{branch}:Reference/{f}")
-                {
-                    WorkingDirectory = ProjectPaths.RepoRoot, RedirectStandardOutput = true, RedirectStandardError = true,
-                    UseShellExecute = false, CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8,
-                };
-                using var p = Process.Start(psi);
-                string text = p.StandardOutput.ReadToEnd(); string err = p.StandardError.ReadToEnd();
-                p.WaitForExit();
-                if (p.ExitCode != 0) { Debug.LogError($"[MakeSchool] git show 실패 ({f}): {err}"); continue; }
-                File.WriteAllText(Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.Data, f), text, new UTF8Encoding(false));
-            }
+            string commit = Git($"rev-parse --verify {rev}^{{commit}}").Trim();
+            var texts = new List<string>();
+            foreach (var f in DataFiles) texts.Add(Git($"show {commit}:Reference/{f}"));
+            for (int i = 0; i < DataFiles.Length; i++)
+                File.WriteAllText(Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.Data, DataFiles[i]), texts[i], new UTF8Encoding(false));
+            WriteSource(commit, "git show <commit>:Reference/<file>");
             AssetDatabase.Refresh();
-            Debug.Log($"[MakeSchool] 브랜치 {branch}의 Reference → Data/ 복사 완료 (병합 전 임시 사본, 커밋하지 말 것)");
+            Debug.Log($"[MakeSchool] {commit}의 Reference → Data/ 복사 완료");
         }
 
         [MenuItem("MakeSchool/2 건물 생성", priority = 40)]

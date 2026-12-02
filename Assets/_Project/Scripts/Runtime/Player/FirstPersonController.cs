@@ -95,19 +95,34 @@ namespace MakeSchool.Player
                 return;
             }
 
-            Vector3 h = (transform.forward * mv.y + transform.right * mv.x) * (run ? runSpeed : walkSpeed);
-            if (_cc.isGrounded)
-            {
-                _vy = -2f;
-                bool jump = (kb != null && kb.spaceKey.wasPressedThisFrame) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
-                if (jump) _vy = Mathf.Sqrt(2f * gravity * jumpHeight);
-            }
-            else _vy -= gravity * Time.deltaTime;
-            _cc.Move((h + Vector3.up * _vy) * Time.deltaTime);
+            bool jump = (kb != null && kb.spaceKey.wasPressedThisFrame) || (pad != null && pad.buttonSouth.wasPressedThisFrame);
+            Step(mv, run, jump, Time.deltaTime);
 
             // 안전장치: 지형 아래로 떨어지면 시작점으로
             if (transform.position.y < -60f) Respawn();
         }
+
+        public bool IsGrounded => _cc.isGrounded;
+
+        /// <summary>보행 한 스텝. 입력 장치와 분리해 테스트에서 같은 코드를 쓴다. mv: x 오른쪽, y 앞.</summary>
+        public void Step(Vector2 mv, bool run, bool jump, float dt)
+        {
+            Vector3 h = (transform.forward * mv.y + transform.right * mv.x) * (run ? runSpeed : walkSpeed);
+            if (_cc.isGrounded)
+            {
+                // 내리막에서 뜨지 않도록 최대 경사만큼 아래로 누른다
+                _vy = -Mathf.Max(2f, h.magnitude * Mathf.Tan(slopeLimit * Mathf.Deg2Rad) + 0.5f);
+                if (jump) _vy = Mathf.Sqrt(2f * gravity * jumpHeight);
+            }
+            else
+            {
+                if (_vy < -2f && _wasGrounded) _vy = -2f; // 낭떠러지를 걸어 나간 순간 누르는 속도가 남지 않게
+                _vy -= gravity * dt;
+            }
+            _wasGrounded = _cc.isGrounded;
+            _cc.Move((h + Vector3.up * _vy) * dt);
+        }
+        bool _wasGrounded;
 
         Vector3 _spawn; bool _hasSpawn;
         void Start() { _spawn = transform.position; _hasSpawn = true; }

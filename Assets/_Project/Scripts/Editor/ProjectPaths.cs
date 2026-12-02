@@ -12,6 +12,8 @@ namespace MakeSchool.EditorTools
         public const string CampusJson = Data + "/campus_local.json";
         public const string VWorldJson = Data + "/vworld_measurements.json";
         public const string DemJson = Data + "/terrain_dem30m.json";
+        public const string DataSource = Data + "/data_source.json";
+        public const string WalkRoutes = Data + "/walk_routes.json";
         public const string PlatformsJson = Data + "/terrain_platforms.json";
         public const string Buildings = Root + "/Buildings";
         public const string Environment = Root + "/Environment";
