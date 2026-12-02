@@ -142,8 +142,8 @@ SPECS = [
          ground_elev=50.0, ground_range=[47, 54],
          entrances=[ent(-11.597, 21.987, 'OSM footway way/1416050578 끝점', '추정', '북측. 지면 42.2 = B2와 B1 사이 레벨(경사로)', 42.2)]),
     dict(code='B10_MainGate', map_no=10, name='정문', name_en='Main Gate', osm=None, official='정문',
-         floor_height_m=0, roof_type='none', roof_notes='독립 경비동 없음 (VWorld 3D: 3 m 이상 구조물 없음, 로드뷰 2026-07)',
-         facade_notes='차량 차단기 2개(입·출) + 보행 구간. 남측에 부설어린이집 건물(B11)이 붙어 있음 (로드뷰 2026-07 관측)',
+         floor_height_m=0, roof_type='none', roof_notes='독립 경비동 유무 미확인. VWorld 3D 모형에는 게이트 자리에 3 m 이상 구조물이 없으나 작은 부스는 모형·1.5 m 격자에 안 잡힐 수 있음',
+         facade_notes='차량 차단기 2개(입·출) + 보행 구간. 남측에 부설어린이집 건물(B11)이 붙어 있고 그 1층에 "안내" 표지가 있음 (로드뷰 2026-07 관측)',
          ground_elev=48.0, ground_range=[47, 49], entrances=[], floors_above_est=0),
     dict(code='B11_Kindergarten', map_no=None, name='부설어린이집', name_en='Seoil University Kindergarten', osm=None, official=None,
          floor_height_m=3.3, roof_type='flat', roof_notes='',
@@ -192,7 +192,7 @@ def gen_blocks(code, v, e):
     src = v.get('blocks', [])
     if not src:
         return []
-    mr = next(b for b in src if b['role'] == 'main')['roof_elev_m']
+    top = {b['block_id']: b['roof_elev_m'] for b in src}
     out = []
     for b in src:
         kind = b['role']
@@ -202,17 +202,20 @@ def gen_blocks(code, v, e):
             kind = 'pavilion'  # top includes the gable, so floor_height_m comes out large (about 4.5)
         roof = b['roof_elev_m']
         if kind in ('rooftop', 'stair_core'):
+            mr = top[b['supported_by']]
             gy, floors, fbl, parapet = round(mr - ELEV_DATUM, 1), 1, 0, 0.0
             fh = round(roof - mr, 2)
-            gy_conf = '관측 (주 지붕고 위에 얹힘)'
-            fh_conf = '관측 계산 (블록 지붕고 - 주 지붕고)'
+            gy_conf = '관측 (supported_by 블록의 지붕고)'
+            fh_conf = '관측 계산 (블록 지붕고 - supported_by 블록 지붕고)'
         else:
             gy, floors, fbl, parapet = round(g0 - ELEV_DATUM, 1), b['floors_from_1f_est'], fb, PARAPET
             fh = round((roof - g0 - parapet) / floors, 2)
             gy_conf = '관측 (건물 1층 바닥과 같음)'
             fh_conf = '관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)'
         out.append(dict(
-            block_id=b['block_id'], kind=kind, kind_conf='관측 (VWorld 지붕고·면적으로 분류)', shape='prism',
+            block_id=b['block_id'], kind=kind, shape='prism', supported_by=b['supported_by'],
+            kind_conf='추정 (매스는 VWorld 관측, 이 건물 소속이라는 판단은 추정)' if b.get('added_2026_12_03') else '관측 (VWorld 지붕고·면적으로 분류)',
+            supported_by_conf='관측 계산 (의미 있게 맞닿은 더 낮은 지상 블록 중 가장 높은 것)' if b['supported_by'] else '',
             footprint=b['footprint'], footprint_conf='관측 (VWorld 1.5 m 격자 경계, ±1 m)',
             ground_floor_y=gy, ground_floor_y_conf=gy_conf,
             floors_above=floors, floors_above_conf=('관측 계산 (높이/층고, 공식 층수로 상한)' if kind not in ('rooftop', 'stair_core') else '추정 (옥탑 1개 층)'),
@@ -226,7 +229,7 @@ def gen_blocks(code, v, e):
             area_m2=b['area_m2'], center=b['center'], note=b['note']))
     if code == 'B07_Library':
         out.append(dict(
-            block_id='B07_Library#cylinder', kind='stair_core', kind_conf='관측 (공식 사진: 청록 유리 원통형 계단 타워)', shape='cylinder',
+            block_id='B07_Library#cylinder', kind='stair_core', supported_by='', supported_by_conf='', kind_conf='관측 (공식 사진: 청록 유리 원통형 계단 타워)', shape='cylinder',
             center=dict(x=0.24, z=-84.42), radius_m=5.43, footprint=[],
             footprint_conf='관측 (OSM 외곽선 곡선부 10점에 원 맞춤)',
             ground_floor_y=round(g0 - ELEV_DATUM, 1), ground_floor_y_conf='관측 (건물 1층 바닥과 같음)',
@@ -236,7 +239,7 @@ def gen_blocks(code, v, e):
             top_y=round(101.4 - ELEV_DATUM, 1), top_y_conf='관측 (원 내부 VWorld DSM 중앙값 101.4 m)',
             top_max_y=round(101.4 - ELEV_DATUM, 1), lowest_ground_y=round(56.4 - ELEV_DATUM, 1), lowest_ground_y_conf='관측',
             area_m2=round(3.14159 * 5.43 ** 2, 1), center_conf='관측', radius_m_conf='관측 (OSM 원 맞춤, ±0.5 m)',
-            note='블록 #53(지붕 113.7 m)은 원통 서남쪽에 겹친 별도 옥탑으로 남겨 둠'))
+            note='지면에서 올라오는 원통. 블록 #53(113.7 m)은 원통을 가로지르는 폭 약 3 m, 길이 약 22 m의 띠 모양 구조물로, 정체는 미확인'))
     return out
 
 
@@ -320,7 +323,7 @@ for s in SPECS:
     fa = off['floors_above'] if off['floors_above'] is not None else s.get('floors_above_est')
     fb = off['floors_below'] if off['floors_below'] is not None else 0
     floors_conf = ('확정 (seoil.ac.kr 층별 안내)' if off['floors_above'] is not None else
-                   '관측 (건물 없음: 차단기 게이트)' if s['code'] == 'B10_MainGate' else '추정 (높이 14.2 m / 층고 약 3.3 m, 층수 미확보)')
+                   '미확인 (게이트 자리에 3 m 이상 구조물 없음, 작은 부스 유무 미확인)' if s['code'] == 'B10_MainGate' else '추정 (높이 14.2 m / 층고 약 3.3 m, 층수 미확보)')
     e = dict(code=s['code'], map_no=s['map_no'], name=s['name'], name_en=s['name_en'],
              osm_id=f"way/{s['osm']}" if s['osm'] else '',
              outline_status='OSM' if s['osm'] else ('VWorld 3D (OSM 외곽선 없음)' if s['code'] == 'B11_Kindergarten' else '미확보 (OSM 외곽선 없음, 위치는 공식 마커)'))
@@ -366,13 +369,13 @@ for s in SPECS:
                      height_top_above_ground_floor_m=round(v['roof_top_m'] - g0, 1),
                      height_conf='관측 (VWorld 3D 주 지붕고 - 1층 바닥)' + (' / 서울시 40 m 상한과 일치' if s['code'] == 'B02_Hocheon' else ''))
         else:
-            e.update(height_above_ground_floor_m=0, height_conf='관측 (구조물 없음)')
+            e.update(height_above_ground_floor_m=0, height_conf='관측 (3 m 이상 구조물 없음). 작은 부스 유무는 미확인')
         if v['floor_height_m']:
             e.update(floor_height_m=v['floor_height_m'], floor_height_conf='관측 계산 ((주 지붕 - 1층 바닥 - 파라펫 1.2) / 지상 층수)')
         if v.get('footprint_vworld'):
             e.update(footprint_corrected=v['footprint_vworld'], footprint_corrected_area_m2=v['footprint_vworld_area_m2'],
                      footprint_corrected_basis='VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존',
-                     blocks_note='blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. top_y = ground_floor_y + floors_above x floor_height_m + parapet_m (블록 지붕고 관측값과 일치하도록 floor_height_m을 블록별 계산). 원통은 center + radius_m, footprint 생략.')
+                     blocks_note='blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. top_y = ground_floor_y + floors_above x floor_height_m + parapet_m (블록 지붕고 관측값과 일치하도록 floor_height_m을 블록별 계산). 원통은 center + radius_m, footprint 생략. supported_by = 옥탑을 받치는 지상 블록의 block_id(지상 블록은 빈 문자열). 지상 블록 footprint는 옥탑 아래까지 포함하고, 낮은 블록은 높은 이웃 블록 밑으로 한 셀(1.5 m) 들어가 겹친다.')
     e['blocks'] = gen_blocks(s['code'], v, e)
     g = GIS.get(s['code'])
     if g:

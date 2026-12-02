@@ -34,6 +34,14 @@ python grid_analyze.py vw_grid.json ../../campus_local.json grid_stats.json sel.
 python assemble_vw.py grid_stats_outlines.json grid_stats.json vw_apt.json vw_full.json ../../vworld_measurements.json
 ```
 
+5. **(2026-12-03 추가)** 옥탑 아래 매스를 채우고 `supported_by`를 넣습니다. 4단계를 다시 돌리면 이 단계도 반드시 다시 돌려야 합니다. 4단계 출력에는 결함과 정정 전 문구가 그대로 남아 있습니다.
+
+```powershell
+python rebuild_blocks.py vw_grid.json block_selection.json ../../vworld_measurements.json
+```
+
+- `vw_grid.json`은 리포지토리 밖(스크래치)에만 있습니다. 없어지면 5단계를 재현할 수 없습니다. 결과는 `vworld_measurements.json`에 남아 있습니다.
+
 **측정값 검증**
 - 헤드리스 실행이 가끔 모든 점을 57~59 m 평면으로 잘못 반환합니다.
 - 그래서 `vw_cdp2.mjs`가 정문 검증점이 45 m 미만인지 확인하고, 아니면 페이지를 다시 열어 최대 4회 재시도합니다.

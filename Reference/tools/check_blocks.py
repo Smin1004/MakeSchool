@@ -1,0 +1,111 @@
+"""Validate blocks[] in campus_local.json. Reads repository files only; exit code 1 when a check fails.
+
+usage (from repo root): python -I -X utf8 Reference/tools/check_blocks.py Reference/campus_local.json
+
+Fails on: rooftop support < 95 %, rooftop more than 15 m above its support, missing/unknown supported_by, self-intersecting or clockwise footprint,
+top_y not matching the formula, ground-block union differing from footprint_corrected by more than 5 %.
+OSM and GIS areas are printed for comparison only (they are different sources, not targets).
+"""
+import sys, json
+
+STEP = 0.5
+d = json.load(open(sys.argv[1], encoding='utf-8'))
+fails = []
+
+
+def ring(b):
+    return [(p['x'], p['z']) for p in b]
+
+
+def area(r):
+    return sum(r[i - 1][0] * r[i][1] - r[i][0] * r[i - 1][1] for i in range(len(r))) / 2
+
+
+def raster(r):
+    """Set of STEP-sized cells whose centre lies inside ring r (scanline)."""
+    out = set()
+    zs = [z for _, z in r]
+    for j in range(int(min(zs) // STEP), int(max(zs) // STEP) + 1):
+        z = (j + 0.5) * STEP
+        xs = sorted((x2 - x1) * (z - z1) / (z2 - z1) + x1 for (x1, z1), (x2, z2) in zip(r, r[1:] + r[:1]) if (z1 > z) != (z2 > z))
+        for a, b in zip(xs[::2], xs[1::2]):
+            i = int(a // STEP)
+            while (i + 0.5) * STEP < b:
+                if (i + 0.5) * STEP >= a:
+                    out.add((i, j))
+                i += 1
+    return out
+
+
+def crosses(r):
+    def o(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    e = list(zip(r, r[1:] + r[:1]))
+    for i in range(len(e)):
+        for j in range(i + 2, len(e)):
+            if i == 0 and j == len(e) - 1:
+                continue
+            (a, b), (c, f) = e[i], e[j]
+            if o(a, b, c) * o(a, b, f) < -1e-9 and o(c, f, a) * o(c, f, b) < -1e-9:
+                return True
+    return False
+
+
+A = STEP * STEP
+print('| 옥탑 블록 | supported_by | 면적 ㎡ | 지지 면적 (지정 블록) | 지지 면적 (지상 블록 전체) |\n|---|---|---|---|---|')
+summary = []
+for b in d['buildings']:
+    bl = b.get('blocks', [])
+    if not bl:
+        continue
+    ids = {k['block_id']: k for k in bl}
+    ras = {}
+    for k in bl:
+        n = k['block_id']
+        if k['shape'] == 'prism':
+            r = ring(k['footprint'])
+            if crosses(r):
+                fails.append(f'{n}: self-intersecting footprint')
+            if area(r) <= 0:
+                fails.append(f'{n}: footprint not counter-clockwise')
+            ras[n] = raster(r)
+        calc = k['ground_floor_y'] + k['floors_above'] * k['floor_height_m'] + k['parapet_m']
+        if abs(calc - k['top_y']) > 0.15:
+            fails.append(f'{n}: top_y {k["top_y"]} but formula gives {calc:.2f}')
+    on_roof = [k for k in bl if k.get('supported_by')]
+    for k in bl:
+        if k['kind'] in ('rooftop', 'stair_core') and k['shape'] == 'prism' and not k.get('supported_by'):
+            fails.append(f'{k["block_id"]}: rooftop without supported_by')
+    ground = set().union(*(ras[k['block_id']] for k in bl if k['shape'] == 'prism' and not k.get('supported_by')))
+    for k in on_roof:
+        n, s = k['block_id'], k['supported_by']
+        if s not in ids or ids[s].get('supported_by'):
+            fails.append(f'{n}: supported_by {s} is not a ground block')
+            continue
+        own = len(ras[n] & ras[s]) / len(ras[n])
+        tot = len(ras[n] & ground) / len(ras[n])
+        print(f'| {n} | {s} | {len(ras[n]) * A:.0f} | {own:.0%} | {tot:.0%} |')
+        if own < 0.95:
+            fails.append(f'{n}: only {own:.0%} of the rooftop lies on {s}')
+        if k['top_y'] - ids[s]['top_y'] > 15 or k['top_y'] <= ids[s]['top_y']:
+            fails.append(f'{n}: stands {k["top_y"] - ids[s]["top_y"]:.1f} m above {s} (implausible support)')
+        if abs(k['ground_floor_y'] - ids[s]['top_y']) > 0.05:
+            fails.append(f'{n}: ground_floor_y differs from top_y of {s}')
+    fc = raster(ring(b['footprint_corrected'])) if b.get('footprint_corrected') else set()
+    diff = (len(ground) - len(fc)) / max(1, len(fc))
+    osm = raster(ring(b['footprint'])) if b.get('osm_id') else set()
+    for q in b.get('osm_parts', []):
+        if q.get('footprint'):
+            osm |= raster(ring(q['footprint']))
+    gis = b.get('gis_building_info', {}).get('building_area_m2')
+    summary.append((b['code'], len(ground) * A, len(fc) * A, diff, len(fc - ground) * A, len(ground - fc) * A, len(osm) * A, len(osm - ground) * A, len(ground - osm) * A, gis))
+    if abs(diff) > 0.05:
+        fails.append(f'{b["code"]}: ground union differs from footprint_corrected by {diff:.1%}')
+print('\n| 건물 | 지상 블록 합집합 ㎡ | footprint_corrected ㎡ | 차이 | 보정 외곽선 안 빈틈 ㎡ | 외곽선 밖 블록 ㎡ | OSM ㎡ | OSM에만 ㎡ | 블록에만 ㎡ | GIS 건축면적 ㎡ |\n|---|---|---|---|---|---|---|---|---|---|')
+for c, gr, f, df, gap, over, o, oo, go, gi in summary:
+    print(f'| {c} | {gr:.0f} | {f:.0f} | {df:+.1%} | {gap:.0f} | {over:.0f} | {o:.0f} | {oo:.0f} | {go:.0f} | {gi or "–"} |')
+print()
+print('FAIL' if fails else 'PASS', len(fails))
+for f in fails:
+    print(' -', f)
+sys.exit(1 if fails else 0)

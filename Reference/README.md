@@ -44,9 +44,10 @@ python -I -X utf8 Reference/tools/dem.py Reference/campus_local.json Reference
 |---|---|
 | `block_id` | `코드#번호` |
 | `kind` | 블록 종류. 사용한 값:<br>• `main`: 주동<br>• `wing`: 날개·저층부<br>• `pavilion`: 배양관 중앙 7층부. `top_y`에 박공이 포함되어 층고가 크게 계산됨<br>• `rooftop`: 옥탑·기계실·박공<br>• `stair_core`: 계단실 옥탑, 원통 계단 타워 |
+| `supported_by`, `supported_by_conf` | 옥탑(`rooftop`, prism `stair_core`)을 받치는 지상 블록의 `block_id`. 지상 블록과 원통은 빈 문자열 |
 | `shape` | `prism`(외곽선 압출) 또는 `cylinder`. 원통은 `center` {x,z} + `radius_m`을 쓰고 `footprint`는 빈 배열. 현재 원통은 도서관 원통 계단 타워 하나 |
 | `footprint` | [{x,z}…]. 위에서 볼 때 반시계, 닫는 점 반복 없음. VWorld 1.5 m 격자 경계라 ±1 m |
-| `ground_floor_y` | 블록 1층 바닥 Y. `rooftop`·`stair_core`(prism)는 주 지붕 위에 얹히므로 주 지붕 Y |
+| `ground_floor_y` | 블록 1층 바닥 Y. `rooftop`·`stair_core`(prism)는 `supported_by` 블록의 `top_y` |
 | `floors_above`, `floors_below` | 지상/지하 층수. 옥탑은 1/0 |
 | `floor_height_m`, `basement_floor_height_m` | 층고 |
 | `parapet_m` | 파라펫. 옥탑은 0 |
@@ -55,6 +56,13 @@ python -I -X utf8 Reference/tools/dem.py Reference/campus_local.json Reference
 | `lowest_ground_y` | 블록 아래 가장 낮은 지면 |
 | `area_m2`, `center`, `note` | 면적, 중심, 메모 |
 | `*_conf` | 각 수치의 신뢰도 |
+
+- **겹침 규칙**: 지상 블록 외곽선은 옥탑 아래까지 포함합니다. 낮은 블록은 높은 이웃 밑으로 1.5 m 들어가 겹칩니다. 그래서 `area_m2`를 그냥 더하면 건물 면적보다 커집니다.
+- **검증**: 블록을 바꾸면 아래 명령을 돌립니다. 실패하면 종료 코드 1입니다. 검사 항목은 옥탑 지지 면적 95% 이상, `supported_by`, 자기교차·방향, `top_y` 식, 지상 블록 합집합과 보정 외곽선의 차이 5% 이내입니다.
+
+```powershell
+python -I -X utf8 Reference/tools/check_blocks.py Reference/campus_local.json
+```
 
 - `vworld_measurements.json`의 `blocks`는 원자료 이름(`role`, `roof_elev_m`, `base_elev_m`, `floors_from_1f_est`)을 그대로 둡니다.
 - `campus_local.json`의 `blocks[]`만 위 규격입니다. 이전 커밋 878af67의 `role`/`roof_elev_m`/`base_elev_m`/`floors_from_1f_est`를 이 이름으로 바꿨습니다.
@@ -91,7 +99,7 @@ Unity 사용:
 - 메시를 압출할 때 삼각형 감기 방향은 Unity의 시계방향(front face) 규칙에 맞춰 뒤집어야 합니다.
 
 **위치 정확도**
-- VWorld 3D에서 추적한 건물 중심과 OSM 외곽선 중심은 **1~3 m** 안에서 일치했습니다.
+- VWorld 3D에서 추적한 건물 중심과 OSM 외곽선 중심의 차이는 **0.3~2.8 m(6개 동. 외곽선 범위 자체가 다른 호천관 9.1 m, 지덕관 7.6 m와 OSM way를 합친 누리관은 제외)**입니다.
 - Esri 위성사진(CE90 8.47 m)은 이보다 크게 어긋나고 건물이 기울어 보여, 위치 대조에는 쓰지 않았습니다.
 - 외곽선 모양:
   - OSM 외곽선은 세부(돌출부, 포디움)가 단순화되어 있습니다.
@@ -135,10 +143,10 @@ Unity 사용:
 - 지형·단: **관측**(VWorld 지형)
 - U01 정체: **관측 기반 추정**(누리관 주동) → B06에 통합
 - 건물정보 팝업(GIS건물통합정보, A6): 호천관·세종관 높이 **확정**, 그 밖은 참고 또는 미채택(`buildings.md` 3절)
-- 정문: **관측**(경비동 없음)
+- 정문: 차단기 게이트 **관측**. 경비 부스 유무는 **미확인**(2026-12-03 정정)
 - 지덕관·호천관 외곽선 보정안: **관측**
 
-**남은 공백**
+**남은 공백** (블록 면적 차이, 지덕관 OSM 과대, 층고·파라펫 문제는 `buildings.md` 5-1절)
 
 | # | 항목 | 상태 |
 |---|---|---|
