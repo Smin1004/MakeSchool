@@ -52,7 +52,8 @@
 - `footprint`: 원본 OSM 외곽선. 그대로 보존합니다. B11만 VWorld 외곽선입니다.
 - `footprint_corrected`: VWorld 보정안. 지붕 블록의 합집합을 2셀 closing으로 이은 것입니다. 근거는 5절에 있습니다.
 - `blocks[]`: 지붕 높이가 다른 매스 단위입니다(다중 블록 건물용).
-  - 블록별 필드: `role`(main/wing/rooftop), `footprint`, `roof_elev_m`, `base_elev_m`, `floors_from_1f_est`, `area_m2`
+  - 블록별 필드는 P1 생성기 규격을 따릅니다: `kind`, `shape`, `footprint`(원통은 `center`+`radius_m`), `ground_floor_y`, `floors_above/below`, `floor_height_m`, `basement_floor_height_m`, `parapet_m`, `top_y`, 각 `*_conf`. 자세한 내용은 README의 "`blocks[]` 필드" 절에 있습니다.
+  - 도서관 원통 계단 타워는 `shape: cylinder`입니다. 중심 (0.24, −84.42), 반지름 5.43 m(OSM 곡선부 원 맞춤), 상단 해발 101.4 m(원 안 VWorld 지붕고 중앙값)입니다.
   - 예: 배양관 날개·중앙 파빌리온, 호천관 타워·옥탑·동측 저층부, 지덕관 본동·남서 날개, 누리관 저층 날개·7층 주동
   - 블록 외곽선은 1.5 m 격자 경계(±1 m)입니다. 블록 사이에 틈이 있을 수 있어 P2에서 맞붙여야 합니다.
 

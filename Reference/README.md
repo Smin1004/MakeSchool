@@ -11,7 +11,7 @@
 | 파일 | 내용 |
 |---|---|
 | `campus.geojson` | WGS84 GeoJSON (lon, lat)<br>• 캠퍼스 경계, 캠퍼스 건물 10개, 운동장, 교내 도로·계단<br>• 주변 도로·건물·공원, 이웃 학교<br>• OSM 출입구 노드, 학교 공식 마커<br>• 각 피처에 `role`(`campus_boundary`, `campus_building`, `campus_feature`, `context`, `context_building`, `neighbor_school`, `point`, `official_marker`)과 OSM 태그·버전이 붙어 있습니다 |
-| `campus_local.json` | 같은 데이터를 **로컬 미터 좌표**로 바꾼 것으로, Unity `JsonUtility`로 바로 읽을 수 있는 형태입니다(점은 모두 `{x, z}` 객체이고 중첩 배열이 없음)<br>• `buildings`: B01~B11, `code` 순서. 외곽선, 면적, 중심, OBB, 공식 마커, 층수, 층고, 높이, 지붕, 외장 메모, 1층 바닥 해발·Y, 출입구. 값마다 `*_conf`(확정/OSM/관측/추정)가 붙음<br>• 보강 필드: `footprint_corrected`(VWorld 보정 외곽선, 원본 OSM `footprint`는 보존), `roof_main_elev_m`, `roof_top_elev_m`, `height_top_above_ground_floor_m`, `lowest_exposed_floor/elev_m/y`, `blocks[]`(지붕고가 다른 매스 단위: role·footprint·roof_elev_m·base_elev_m·floors_from_1f_est), `osm_parts`(통합된 OSM way), `gis_building_info`(A6), `prev_estimate`(1차 추정값), `vworld_basis`. 출입구에는 `ground_elev_m`, `ground_y`<br>• `unidentified_buildings`: 현재 비어 있음(구 U01은 B06에 통합, 구 U02는 B11)<br>• `surrounding_buildings`: 주변 블록. OSM 층수·높이 숫자 필드<br>• `areas`, `lines`, `points` |
+| `campus_local.json` | 같은 데이터를 **로컬 미터 좌표**로 바꾼 것으로, Unity `JsonUtility`로 바로 읽을 수 있는 형태입니다(점은 모두 `{x, z}` 객체이고 중첩 배열이 없음)<br>• `buildings`: B01~B11, `code` 순서. 외곽선, 면적, 중심, OBB, 공식 마커, 층수, 층고, 높이, 지붕, 외장 메모, 1층 바닥 해발·Y, 출입구. 값마다 `*_conf`(확정/OSM/관측/추정)가 붙음<br>• 보강 필드: `footprint_corrected`(VWorld 보정 외곽선, 원본 OSM `footprint`는 보존), `roof_main_elev_m`, `roof_top_elev_m`, `height_top_above_ground_floor_m`, `lowest_exposed_floor/elev_m/y`, `blocks[]`(P1 생성기 규격의 매스 단위, 아래 표), `osm_parts`(통합된 OSM way), `gis_building_info`(A6), `prev_estimate`(1차 추정값), `vworld_basis`. 출입구에는 `ground_elev_m`, `ground_y`<br>• `unidentified_buildings`: 현재 비어 있음(구 U01은 B06에 통합, 구 U02는 B11)<br>• `surrounding_buildings`: 주변 블록. OSM 층수·높이 숫자 필드<br>• `areas`, `lines`, `points` |
 | `campus_plan.svg` | 로컬 좌표 평면도(50 m 격자). OSM 외곽선(파랑)과 VWorld 보정 외곽선(빨강 점선) |
 | `vworld_measurements.json` | **VWorld 3D 측정 결과**(A1)<br>• 건물별 지붕고·1층 레벨·층고 근거(`basis`)<br>• 보정 외곽선, 지붕 블록<br>• 아파트 보정(A2), 주요 지점 표고, 단면<br>• 밀집 격자 원자료는 약관상 저장하지 않음 |
 | `facades.md` | 건물별·면별 입면 관측(A3): 층 구성, 창 배열, 재질·색, 출입구 |
@@ -37,6 +37,27 @@ python -I -X utf8 Reference/tools/plan.py Reference/campus_local.json Reference/
 ```powershell
 python -I -X utf8 Reference/tools/dem.py Reference/campus_local.json Reference
 ```
+
+### `blocks[]` 필드 (P1 생성기 규격, 2026-12-02 확정)
+
+| 필드 | 뜻 |
+|---|---|
+| `block_id` | `코드#번호` |
+| `kind` | 블록 종류. 사용한 값:<br>• `main`: 주동<br>• `wing`: 날개·저층부<br>• `pavilion`: 배양관 중앙 7층부. `top_y`에 박공이 포함되어 층고가 크게 계산됨<br>• `rooftop`: 옥탑·기계실·박공<br>• `stair_core`: 계단실 옥탑, 원통 계단 타워 |
+| `shape` | `prism`(외곽선 압출) 또는 `cylinder`. 원통은 `center` {x,z} + `radius_m`을 쓰고 `footprint`는 빈 배열. 현재 원통은 도서관 원통 계단 타워 하나 |
+| `footprint` | [{x,z}…]. 위에서 볼 때 반시계, 닫는 점 반복 없음. VWorld 1.5 m 격자 경계라 ±1 m |
+| `ground_floor_y` | 블록 1층 바닥 Y. `rooftop`·`stair_core`(prism)는 주 지붕 위에 얹히므로 주 지붕 Y |
+| `floors_above`, `floors_below` | 지상/지하 층수. 옥탑은 1/0 |
+| `floor_height_m`, `basement_floor_height_m` | 층고 |
+| `parapet_m` | 파라펫. 옥탑은 0 |
+| `top_y` | 블록 최상단 Y (VWorld 지붕고 중앙값). `top_y = ground_floor_y + floors_above × floor_height_m + parapet_m`이 되도록 `floor_height_m`을 블록별로 계산 |
+| `top_max_y` | 블록 안 최고점 |
+| `lowest_ground_y` | 블록 아래 가장 낮은 지면 |
+| `area_m2`, `center`, `note` | 면적, 중심, 메모 |
+| `*_conf` | 각 수치의 신뢰도 |
+
+- `vworld_measurements.json`의 `blocks`는 원자료 이름(`role`, `roof_elev_m`, `base_elev_m`, `floors_from_1f_est`)을 그대로 둡니다.
+- `campus_local.json`의 `blocks[]`만 위 규격입니다. 이전 커밋 878af67의 `role`/`roof_elev_m`/`base_elev_m`/`floors_from_1f_est`를 이 이름으로 바꿨습니다.
 
 ## 좌표계
 

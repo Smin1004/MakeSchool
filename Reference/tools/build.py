@@ -182,6 +182,64 @@ def num(v):
         return None
 
 
+BLOCK_KINDS = ('main', 'wing', 'pavilion', 'rooftop', 'stair_core')
+
+
+def gen_blocks(code, v, e):
+    """Convert VWorld roof blocks into generator blocks (field names agreed with the P1 generator)."""
+    g0 = v['ground_floor_elev_m']
+    fb, bfh = e['floors_below'], e['basement_floor_height_m']
+    src = v.get('blocks', [])
+    if not src:
+        return []
+    mr = next(b for b in src if b['role'] == 'main')['roof_elev_m']
+    out = []
+    for b in src:
+        kind = b['role']
+        if code == 'B03_Sejong' and kind == 'rooftop':
+            kind = 'stair_core'
+        if code == 'B08_Baeyang' and b['roof_elev_m'] >= 89 and b['area_m2'] >= 150:
+            kind = 'pavilion'  # top includes the gable, so floor_height_m comes out large (about 4.5)
+        roof = b['roof_elev_m']
+        if kind in ('rooftop', 'stair_core'):
+            gy, floors, fbl, parapet = round(mr - ELEV_DATUM, 1), 1, 0, 0.0
+            fh = round(roof - mr, 2)
+            gy_conf = '관측 (주 지붕고 위에 얹힘)'
+            fh_conf = '관측 계산 (블록 지붕고 - 주 지붕고)'
+        else:
+            gy, floors, fbl, parapet = round(g0 - ELEV_DATUM, 1), b['floors_from_1f_est'], fb, PARAPET
+            fh = round((roof - g0 - parapet) / floors, 2)
+            gy_conf = '관측 (건물 1층 바닥과 같음)'
+            fh_conf = '관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)'
+        out.append(dict(
+            block_id=b['block_id'], kind=kind, kind_conf='관측 (VWorld 지붕고·면적으로 분류)', shape='prism',
+            footprint=b['footprint'], footprint_conf='관측 (VWorld 1.5 m 격자 경계, ±1 m)',
+            ground_floor_y=gy, ground_floor_y_conf=gy_conf,
+            floors_above=floors, floors_above_conf=('관측 계산 (높이/층고, 공식 층수로 상한)' if kind not in ('rooftop', 'stair_core') else '추정 (옥탑 1개 층)'),
+            floors_below=fbl, floors_below_conf=('확정 (건물 지하층수, seoil.ac.kr)' if kind == 'main' else '추정 (건물 지하층수 적용)' if fbl else '추정'),
+            floor_height_m=fh, floor_height_conf=fh_conf,
+            basement_floor_height_m=bfh, basement_floor_height_conf=e.get('basement_floor_height_conf', '추정 (기본 3.6)'),
+            parapet_m=parapet, parapet_conf='추정',
+            top_y=round(roof - ELEV_DATUM, 1), top_y_conf='관측 (VWorld 3D 블록 지붕고 중앙값)',
+            top_max_y=round(b['roof_max_elev_m'] - ELEV_DATUM, 1),
+            lowest_ground_y=round(b['base_elev_m'] - ELEV_DATUM, 1), lowest_ground_y_conf='관측 (블록 아래 VWorld 지형 하위 10%)',
+            area_m2=b['area_m2'], center=b['center'], note=b['note']))
+    if code == 'B07_Library':
+        out.append(dict(
+            block_id='B07_Library#cylinder', kind='stair_core', kind_conf='관측 (공식 사진: 청록 유리 원통형 계단 타워)', shape='cylinder',
+            center=dict(x=0.24, z=-84.42), radius_m=5.43, footprint=[],
+            footprint_conf='관측 (OSM 외곽선 곡선부 10점에 원 맞춤)',
+            ground_floor_y=round(g0 - ELEV_DATUM, 1), ground_floor_y_conf='관측 (건물 1층 바닥과 같음)',
+            floors_above=12, floors_above_conf='관측 (공식 사진: 층마다 유리 띠, 본동과 같은 높이)', floors_below=0, floors_below_conf='확정',
+            floor_height_m=round((101.4 - g0 - PARAPET) / 12, 2), floor_height_conf='관측 계산 ((101.4 - 1층 바닥 - 파라펫) / 12)',
+            basement_floor_height_m=bfh, basement_floor_height_conf='추정', parapet_m=PARAPET, parapet_conf='추정',
+            top_y=round(101.4 - ELEV_DATUM, 1), top_y_conf='관측 (원 내부 VWorld DSM 중앙값 101.4 m)',
+            top_max_y=round(101.4 - ELEV_DATUM, 1), lowest_ground_y=round(56.4 - ELEV_DATUM, 1), lowest_ground_y_conf='관측',
+            area_m2=round(3.14159 * 5.43 ** 2, 1), center_conf='관측', radius_m_conf='관측 (OSM 원 맞춤, ±0.5 m)',
+            note='블록 #53(지붕 113.7 m)은 원통 서남쪽에 겹친 별도 옥탑으로 남겨 둠'))
+    return out
+
+
 bl = [nodes[r] for r in ways[BOUNDARY][0]]
 BLAT = (min(q[0] for q in bl), max(q[0] for q in bl))
 BLON = (min(q[1] for q in bl), max(q[1] for q in bl))
@@ -314,8 +372,8 @@ for s in SPECS:
         if v.get('footprint_vworld'):
             e.update(footprint_corrected=v['footprint_vworld'], footprint_corrected_area_m2=v['footprint_vworld_area_m2'],
                      footprint_corrected_basis='VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존',
-                     blocks=v.get('blocks', []),
-                     blocks_note='blocks[]: 지붕고가 다른 매스 단위. role = main/wing/rooftop. footprint는 VWorld 1.5 m 격자 경계(±1 m). base_elev_m = 블록 아래 가장 낮은 지면(노출 하부층 시작), floors_from_1f_est = 1층 바닥부터 지붕까지 층수(관측 계산, 공식 층수로 상한)')
+                     blocks_note='blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. top_y = ground_floor_y + floors_above x floor_height_m + parapet_m (블록 지붕고 관측값과 일치하도록 floor_height_m을 블록별 계산). 원통은 center + radius_m, footprint 생략.')
+    e['blocks'] = gen_blocks(s['code'], v, e)
     g = GIS.get(s['code'])
     if g:
         e['gis_building_info'] = g

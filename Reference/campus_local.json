@@ -175,20 +175,13 @@
    ],
    "footprint_corrected_area_m2": 718.9,
    "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "blocks_note": "blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. top_y = ground_floor_y + floors_above x floor_height_m + parapet_m (블록 지붕고 관측값과 일치하도록 floor_height_m을 블록별 계산). 원통은 center + radius_m, footprint 생략.",
    "blocks": [
     {
      "block_id": "B01_Heunghak#214",
-     "role": "main",
-     "roof_elev_m": 66.3,
-     "roof_max_elev_m": 67.9,
-     "area_m2": 700,
-     "center": {
-      "x": 29.6,
-      "z": 59.5
-     },
-     "base_elev_m": 40.5,
-     "floors_from_1f_est": 4,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "main",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": 6.2,
@@ -238,10 +231,33 @@
        "x": 6.2,
        "z": 58.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 8.5,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 4,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 2,
+     "floors_below_conf": "확정 (건물 지하층수, seoil.ac.kr)",
+     "floor_height_m": 4.15,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 4.1,
+     "basement_floor_height_conf": "관측 계산 (B2 = 도로 40.3, 1F 48.5)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 26.3,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 27.9,
+     "lowest_ground_y": 0.5,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 700,
+     "center": {
+      "x": 29.6,
+      "z": 59.5
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     }
    ],
-   "blocks_note": "blocks[]: 지붕고가 다른 매스 단위. role = main/wing/rooftop. footprint는 VWorld 1.5 m 격자 경계(±1 m). base_elev_m = 블록 아래 가장 낮은 지면(노출 하부층 시작), floors_from_1f_est = 1층 바닥부터 지붕까지 층수(관측 계산, 공식 층수로 상한)",
    "gis_building_info": {
     "use_approval": "1999-12-31",
     "gross_floor_area_m2": 3954.17,
@@ -424,20 +440,13 @@
    ],
    "footprint_corrected_area_m2": 1033.9,
    "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "blocks_note": "blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. top_y = ground_floor_y + floors_above x floor_height_m + parapet_m (블록 지붕고 관측값과 일치하도록 floor_height_m을 블록별 계산). 원통은 center + radius_m, footprint 생략.",
    "blocks": [
     {
      "block_id": "B02_Hocheon#286",
-     "role": "main",
-     "roof_elev_m": 80.3,
-     "roof_max_elev_m": 80.3,
-     "area_m2": 407,
-     "center": {
-      "x": 35.7,
-      "z": 106.5
-     },
-     "base_elev_m": 39.6,
-     "floors_from_1f_est": 11,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "main",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": 31.8,
@@ -483,21 +492,37 @@
        "x": 31.8,
        "z": 117.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 0.0,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 11,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 1,
+     "floors_below_conf": "확정 (건물 지하층수, seoil.ac.kr)",
+     "floor_height_m": 3.55,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 40.3,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 40.3,
+     "lowest_ground_y": -0.4,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 407,
+     "center": {
+      "x": 35.7,
+      "z": 106.5
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B02_Hocheon#284",
-     "role": "rooftop",
-     "roof_elev_m": 84.7,
-     "roof_max_elev_m": 85.1,
-     "area_m2": 279,
-     "center": {
-      "x": 39.4,
-      "z": 107.1
-     },
-     "base_elev_m": 39.5,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(80.3) 위 옥탑·계단실, 높이 약 4.4 m",
+     "kind": "rooftop",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": 30.2,
@@ -567,21 +592,37 @@
        "x": 30.2,
        "z": 115.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 40.3,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 4.4,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 44.7,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 45.1,
+     "lowest_ground_y": -0.5,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 279,
+     "center": {
+      "x": 39.4,
+      "z": 107.1
+     },
+     "note": "주 지붕(80.3) 위 옥탑·계단실, 높이 약 4.4 m"
     },
     {
      "block_id": "B02_Hocheon#283",
-     "role": "wing",
-     "roof_elev_m": 72.7,
-     "roof_max_elev_m": 73.4,
-     "area_m2": 218,
-     "center": {
-      "x": 51.5,
-      "z": 102.1
-     },
-     "base_elev_m": 40.0,
-     "floors_from_1f_est": 9,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "wing",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": 55.8,
@@ -603,10 +644,33 @@
        "x": 57.2,
        "z": 118.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 0.0,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 9,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 1,
+     "floors_below_conf": "추정 (건물 지하층수 적용)",
+     "floor_height_m": 3.5,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 32.7,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 33.4,
+     "lowest_ground_y": 0.0,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 218,
+     "center": {
+      "x": 51.5,
+      "z": 102.1
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     }
    ],
-   "blocks_note": "blocks[]: 지붕고가 다른 매스 단위. role = main/wing/rooftop. footprint는 VWorld 1.5 m 격자 경계(±1 m). base_elev_m = 블록 아래 가장 낮은 지면(노출 하부층 시작), floors_from_1f_est = 1층 바닥부터 지붕까지 층수(관측 계산, 공식 층수로 상한)",
    "gis_building_info": {
     "use_approval": "2017-02-15",
     "gross_floor_area_m2": 15638.03,
@@ -757,20 +821,13 @@
    ],
    "footprint_corrected_area_m2": 409.5,
    "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "blocks_note": "blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. top_y = ground_floor_y + floors_above x floor_height_m + parapet_m (블록 지붕고 관측값과 일치하도록 floor_height_m을 블록별 계산). 원통은 center + radius_m, footprint 생략.",
    "blocks": [
     {
      "block_id": "B03_Sejong#174",
-     "role": "main",
-     "roof_elev_m": 81.6,
-     "roof_max_elev_m": 82.6,
-     "area_m2": 328,
-     "center": {
-      "x": 64.6,
-      "z": 30.1
-     },
-     "base_elev_m": 51.4,
-     "floors_from_1f_est": 9,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "main",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": 58.8,
@@ -812,21 +869,37 @@
        "x": 58.8,
        "z": 31.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 11.5,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 9,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 1,
+     "floors_below_conf": "확정 (건물 지하층수, seoil.ac.kr)",
+     "floor_height_m": 3.21,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 41.6,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 42.6,
+     "lowest_ground_y": 11.4,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 328,
+     "center": {
+      "x": 64.6,
+      "z": 30.1
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B03_Sejong#197",
-     "role": "rooftop",
-     "roof_elev_m": 85.0,
-     "roof_max_elev_m": 85.1,
-     "area_m2": 61,
-     "center": {
-      "x": 68.8,
-      "z": 46.9
-     },
-     "base_elev_m": 51.5,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(81.6) 위 옥탑·계단실, 높이 약 3.4 m",
+     "kind": "stair_core",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": 66.2,
@@ -848,21 +921,37 @@
        "x": 66.2,
        "z": 51.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 41.6,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 3.4,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 45.0,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 45.1,
+     "lowest_ground_y": 11.5,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 61,
+     "center": {
+      "x": 68.8,
+      "z": 46.9
+     },
+     "note": "주 지붕(81.6) 위 옥탑·계단실, 높이 약 3.4 m"
     },
     {
      "block_id": "B03_Sejong#172",
-     "role": "rooftop",
-     "roof_elev_m": 85.0,
-     "roof_max_elev_m": 85.2,
-     "area_m2": 43,
-     "center": {
-      "x": 66.4,
-      "z": 13.1
-     },
-     "base_elev_m": 51.5,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(81.6) 위 옥탑·계단실, 높이 약 3.4 m",
+     "kind": "stair_core",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": 69.2,
@@ -896,10 +985,33 @@
        "x": 69.2,
        "z": 12.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 41.6,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 3.4,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 45.0,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 45.2,
+     "lowest_ground_y": 11.5,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 43,
+     "center": {
+      "x": 66.4,
+      "z": 13.1
+     },
+     "note": "주 지붕(81.6) 위 옥탑·계단실, 높이 약 3.4 m"
     }
    ],
-   "blocks_note": "blocks[]: 지붕고가 다른 매스 단위. role = main/wing/rooftop. footprint는 VWorld 1.5 m 격자 경계(±1 m). base_elev_m = 블록 아래 가장 낮은 지면(노출 하부층 시작), floors_from_1f_est = 1층 바닥부터 지붕까지 층수(관측 계산, 공식 층수로 상한)",
    "gis_building_info": {
     "use_approval": "1999-12-31",
     "gross_floor_area_m2": 4594.95,
@@ -1071,20 +1183,13 @@
    ],
    "footprint_corrected_area_m2": 910.1,
    "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "blocks_note": "blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. top_y = ground_floor_y + floors_above x floor_height_m + parapet_m (블록 지붕고 관측값과 일치하도록 floor_height_m을 블록별 계산). 원통은 center + radius_m, footprint 생략.",
    "blocks": [
     {
      "block_id": "B04_Seoil#79",
-     "role": "main",
-     "roof_elev_m": 73.9,
-     "roof_max_elev_m": 74.7,
-     "area_m2": 720,
-     "center": {
-      "x": 12.3,
-      "z": -52.6
-     },
-     "base_elev_m": 54.0,
-     "floors_from_1f_est": 6,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "main",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": 0.2,
@@ -1150,21 +1255,37 @@
        "x": 0.2,
        "z": -59.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 14.0,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 6,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 0,
+     "floors_below_conf": "확정 (건물 지하층수, seoil.ac.kr)",
+     "floor_height_m": 3.12,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 33.9,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 34.7,
+     "lowest_ground_y": 14.0,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 720,
+     "center": {
+      "x": 12.3,
+      "z": -52.6
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B04_Seoil#73",
-     "role": "rooftop",
-     "roof_elev_m": 77.0,
-     "roof_max_elev_m": 77.4,
-     "area_m2": 104,
-     "center": {
-      "x": 11.5,
-      "z": -73.4
-     },
-     "base_elev_m": 54.0,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(73.9) 위 옥탑·계단실, 높이 약 3.1 m",
+     "kind": "rooftop",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": 4.8,
@@ -1186,10 +1307,33 @@
        "x": 6.2,
        "z": -68.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 33.9,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 3.1,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 37.0,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 37.4,
+     "lowest_ground_y": 14.0,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 104,
+     "center": {
+      "x": 11.5,
+      "z": -73.4
+     },
+     "note": "주 지붕(73.9) 위 옥탑·계단실, 높이 약 3.1 m"
     }
    ],
-   "blocks_note": "blocks[]: 지붕고가 다른 매스 단위. role = main/wing/rooftop. footprint는 VWorld 1.5 m 격자 경계(±1 m). base_elev_m = 블록 아래 가장 낮은 지면(노출 하부층 시작), floors_from_1f_est = 1층 바닥부터 지붕까지 층수(관측 계산, 공식 층수로 상한)",
    "gis_building_info": {
     "use_approval": "1999-12-31",
     "gross_floor_area_m2": 6267.75,
@@ -1387,20 +1531,13 @@
    ],
    "footprint_corrected_area_m2": 831.4,
    "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "blocks_note": "blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. top_y = ground_floor_y + floors_above x floor_height_m + parapet_m (블록 지붕고 관측값과 일치하도록 floor_height_m을 블록별 계산). 원통은 center + radius_m, footprint 생략.",
    "blocks": [
     {
      "block_id": "B05_Jideok#90",
-     "role": "main",
-     "roof_elev_m": 76.9,
-     "roof_max_elev_m": 76.9,
-     "area_m2": 502,
-     "center": {
-      "x": -27.3,
-      "z": -46.6
-     },
-     "base_elev_m": 52.6,
-     "floors_from_1f_est": 7,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "main",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -37.2,
@@ -1474,21 +1611,37 @@
        "x": -37.2,
        "z": -46.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 14.0,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 7,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 1,
+     "floors_below_conf": "확정 (건물 지하층수, seoil.ac.kr)",
+     "floor_height_m": 3.1,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.2,
+     "basement_floor_height_conf": "관측 계산 (B1 노출 50.8, 1F 54.0)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 36.9,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 36.9,
+     "lowest_ground_y": 12.6,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 502,
+     "center": {
+      "x": -27.3,
+      "z": -46.6
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B05_Jideok#75",
-     "role": "wing",
-     "roof_elev_m": 72.1,
-     "roof_max_elev_m": 72.1,
-     "area_m2": 200,
-     "center": {
-      "x": -36.2,
-      "z": -66.7
-     },
-     "base_elev_m": 53.3,
-     "floors_from_1f_est": 5,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "wing",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -31.2,
@@ -1534,21 +1687,37 @@
        "x": -29.8,
        "z": -64.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 14.0,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 5,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 1,
+     "floors_below_conf": "추정 (건물 지하층수 적용)",
+     "floor_height_m": 3.38,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.2,
+     "basement_floor_height_conf": "관측 계산 (B1 노출 50.8, 1F 54.0)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 32.1,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 32.1,
+     "lowest_ground_y": 13.3,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 200,
+     "center": {
+      "x": -36.2,
+      "z": -66.7
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B05_Jideok#136",
-     "role": "wing",
-     "roof_elev_m": 73.4,
-     "roof_max_elev_m": 73.4,
-     "area_m2": 38,
-     "center": {
-      "x": -32.4,
-      "z": -32.5
-     },
-     "base_elev_m": 52.3,
-     "floors_from_1f_est": 6,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "wing",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -32.8,
@@ -1570,21 +1739,37 @@
        "x": -32.8,
        "z": -28.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 14.0,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 6,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 1,
+     "floors_below_conf": "추정 (건물 지하층수 적용)",
+     "floor_height_m": 3.03,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.2,
+     "basement_floor_height_conf": "관측 계산 (B1 노출 50.8, 1F 54.0)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 33.4,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 33.4,
+     "lowest_ground_y": 12.3,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 38,
+     "center": {
+      "x": -32.4,
+      "z": -32.5
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B05_Jideok#132",
-     "role": "rooftop",
-     "roof_elev_m": 80.3,
-     "roof_max_elev_m": 80.3,
-     "area_m2": 36,
-     "center": {
-      "x": -21.6,
-      "z": -37.0
-     },
-     "base_elev_m": 52.6,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(76.9) 위 옥탑·계단실, 높이 약 3.4 m",
+     "kind": "rooftop",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -25.2,
@@ -1606,21 +1791,37 @@
        "x": -25.2,
        "z": -37.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 36.9,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 3.4,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.2,
+     "basement_floor_height_conf": "관측 계산 (B1 노출 50.8, 1F 54.0)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 40.3,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 40.3,
+     "lowest_ground_y": 12.6,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 36,
+     "center": {
+      "x": -21.6,
+      "z": -37.0
+     },
+     "note": "주 지붕(76.9) 위 옥탑·계단실, 높이 약 3.4 m"
     },
     {
      "block_id": "B05_Jideok#121",
-     "role": "rooftop",
-     "roof_elev_m": 82.2,
-     "roof_max_elev_m": 82.2,
-     "area_m2": 32,
-     "center": {
-      "x": -23.1,
-      "z": -41.1
-     },
-     "base_elev_m": 53.9,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(76.9) 위 옥탑·계단실, 높이 약 5.3 m",
+     "kind": "rooftop",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -25.2,
@@ -1646,10 +1847,33 @@
        "x": -23.8,
        "z": -38.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 36.9,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 5.3,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.2,
+     "basement_floor_height_conf": "관측 계산 (B1 노출 50.8, 1F 54.0)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 42.2,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 42.2,
+     "lowest_ground_y": 13.9,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 32,
+     "center": {
+      "x": -23.1,
+      "z": -41.1
+     },
+     "note": "주 지붕(76.9) 위 옥탑·계단실, 높이 약 5.3 m"
     }
    ],
-   "blocks_note": "blocks[]: 지붕고가 다른 매스 단위. role = main/wing/rooftop. footprint는 VWorld 1.5 m 격자 경계(±1 m). base_elev_m = 블록 아래 가장 낮은 지면(노출 하부층 시작), floors_from_1f_est = 1층 바닥부터 지붕까지 층수(관측 계산, 공식 층수로 상한)",
    "gis_building_info": {
     "use_approval": "1999-12-31",
     "gross_floor_area_m2": 4256.05,
@@ -1859,20 +2083,13 @@
    ],
    "footprint_corrected_area_m2": 838.1,
    "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "blocks_note": "blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. top_y = ground_floor_y + floors_above x floor_height_m + parapet_m (블록 지붕고 관측값과 일치하도록 floor_height_m을 블록별 계산). 원통은 center + radius_m, footprint 생략.",
    "blocks": [
     {
      "block_id": "B06_Nuri#77",
-     "role": "main",
-     "roof_elev_m": 73.8,
-     "roof_max_elev_m": 73.8,
-     "area_m2": 333,
-     "center": {
-      "x": -55.2,
-      "z": -56.6
-     },
-     "base_elev_m": 49.0,
-     "floors_from_1f_est": 7,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "main",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -46.2,
@@ -1946,21 +2163,37 @@
        "x": -46.2,
        "z": -50.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 9.5,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 7,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 1,
+     "floors_below_conf": "확정 (건물 지하층수, seoil.ac.kr)",
+     "floor_height_m": 3.3,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 33.8,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 33.8,
+     "lowest_ground_y": 9.0,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 333,
+     "center": {
+      "x": -55.2,
+      "z": -56.6
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B06_Nuri#94",
-     "role": "wing",
-     "roof_elev_m": 62.5,
-     "roof_max_elev_m": 62.5,
-     "area_m2": 328,
-     "center": {
-      "x": -69.2,
-      "z": -44.2
-     },
-     "base_elev_m": 48.1,
-     "floors_from_1f_est": 4,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "wing",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -71.8,
@@ -2022,21 +2255,37 @@
        "x": -71.8,
        "z": -32.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 9.5,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 4,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 1,
+     "floors_below_conf": "추정 (건물 지하층수 적용)",
+     "floor_height_m": 2.95,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 22.5,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 22.5,
+     "lowest_ground_y": 8.1,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 328,
+     "center": {
+      "x": -69.2,
+      "z": -44.2
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B06_Nuri#110",
-     "role": "wing",
-     "roof_elev_m": 73.7,
-     "roof_max_elev_m": 73.7,
-     "area_m2": 79,
-     "center": {
-      "x": -63.6,
-      "z": -46.5
-     },
-     "base_elev_m": 48.9,
-     "floors_from_1f_est": 7,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "wing",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -64.2,
@@ -2062,21 +2311,37 @@
        "x": -64.2,
        "z": -49.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 9.5,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 7,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 1,
+     "floors_below_conf": "추정 (건물 지하층수 적용)",
+     "floor_height_m": 3.29,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 33.7,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 33.7,
+     "lowest_ground_y": 8.9,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 79,
+     "center": {
+      "x": -63.6,
+      "z": -46.5
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B06_Nuri#102",
-     "role": "rooftop",
-     "roof_elev_m": 78.8,
-     "roof_max_elev_m": 79.3,
-     "area_m2": 45,
-     "center": {
-      "x": -63.4,
-      "z": -52.7
-     },
-     "base_elev_m": 48.8,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(73.8) 위 옥탑·계단실, 높이 약 5.0 m",
+     "kind": "rooftop",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -64.2,
@@ -2102,10 +2367,33 @@
        "x": -62.8,
        "z": -50.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 33.8,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 5.0,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 38.8,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 39.3,
+     "lowest_ground_y": 8.8,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 45,
+     "center": {
+      "x": -63.4,
+      "z": -52.7
+     },
+     "note": "주 지붕(73.8) 위 옥탑·계단실, 높이 약 5.0 m"
     }
    ],
-   "blocks_note": "blocks[]: 지붕고가 다른 매스 단위. role = main/wing/rooftop. footprint는 VWorld 1.5 m 격자 경계(±1 m). base_elev_m = 블록 아래 가장 낮은 지면(노출 하부층 시작), floors_from_1f_est = 1층 바닥부터 지붕까지 층수(관측 계산, 공식 층수로 상한)",
    "gis_building_info": {
     "use_approval": "2008-02-18",
     "gross_floor_area_m2": 5662.25,
@@ -2317,20 +2605,13 @@
    ],
    "footprint_corrected_area_m2": 478.1,
    "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "blocks_note": "blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. top_y = ground_floor_y + floors_above x floor_height_m + parapet_m (블록 지붕고 관측값과 일치하도록 floor_height_m을 블록별 계산). 원통은 center + radius_m, footprint 생략.",
    "blocks": [
     {
      "block_id": "B07_Library#31",
-     "role": "main",
-     "roof_elev_m": 101.4,
-     "roof_max_elev_m": 101.4,
-     "area_m2": 358,
-     "center": {
-      "x": 1.7,
-      "z": -97.9
-     },
-     "base_elev_m": 57.8,
-     "floors_from_1f_est": 12,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "main",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": 3.2,
@@ -2392,21 +2673,37 @@
        "x": 3.2,
        "z": -83.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 19.0,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 12,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 0,
+     "floors_below_conf": "확정 (건물 지하층수, seoil.ac.kr)",
+     "floor_height_m": 3.43,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 61.4,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 61.4,
+     "lowest_ground_y": 17.8,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 358,
+     "center": {
+      "x": 1.7,
+      "z": -97.9
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B07_Library#53",
-     "role": "rooftop",
-     "roof_elev_m": 113.7,
-     "roof_max_elev_m": 113.7,
-     "area_m2": 47,
-     "center": {
-      "x": -6.9,
-      "z": -88.6
-     },
-     "base_elev_m": 56.5,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(101.4) 위 옥탑·계단실, 높이 약 12.3 m",
+     "kind": "rooftop",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -7.2,
@@ -2432,21 +2729,37 @@
        "x": -7.2,
        "z": -86.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 61.4,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 12.3,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 73.7,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 73.7,
+     "lowest_ground_y": 16.5,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 47,
+     "center": {
+      "x": -6.9,
+      "z": -88.6
+     },
+     "note": "주 지붕(101.4) 위 옥탑·계단실, 높이 약 12.3 m"
     },
     {
      "block_id": "B07_Library#51",
-     "role": "rooftop",
-     "roof_elev_m": 104.3,
-     "roof_max_elev_m": 104.4,
-     "area_m2": 45,
-     "center": {
-      "x": -7.2,
-      "z": -93.2
-     },
-     "base_elev_m": 57.5,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(101.4) 위 옥탑·계단실, 높이 약 2.9 m",
+     "kind": "rooftop",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -13.2,
@@ -2472,21 +2785,37 @@
        "x": -13.2,
        "z": -97.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 61.4,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 2.9,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 64.3,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 64.4,
+     "lowest_ground_y": 17.5,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 45,
+     "center": {
+      "x": -7.2,
+      "z": -93.2
+     },
+     "note": "주 지붕(101.4) 위 옥탑·계단실, 높이 약 2.9 m"
     },
     {
      "block_id": "B07_Library#39",
-     "role": "rooftop",
-     "roof_elev_m": 104.2,
-     "roof_max_elev_m": 104.4,
-     "area_m2": 27,
-     "center": {
-      "x": 12.1,
-      "z": -103.0
-     },
-     "base_elev_m": 59.0,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(101.4) 위 옥탑·계단실, 높이 약 2.8 m",
+     "kind": "rooftop",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": 15.2,
@@ -2508,10 +2837,67 @@
        "x": 15.2,
        "z": -101.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 61.4,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 2.8,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 64.2,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 64.4,
+     "lowest_ground_y": 19.0,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 27,
+     "center": {
+      "x": 12.1,
+      "z": -103.0
+     },
+     "note": "주 지붕(101.4) 위 옥탑·계단실, 높이 약 2.8 m"
+    },
+    {
+     "block_id": "B07_Library#cylinder",
+     "kind": "stair_core",
+     "kind_conf": "관측 (공식 사진: 청록 유리 원통형 계단 타워)",
+     "shape": "cylinder",
+     "center": {
+      "x": 0.24,
+      "z": -84.42
+     },
+     "radius_m": 5.43,
+     "footprint": [],
+     "footprint_conf": "관측 (OSM 외곽선 곡선부 10점에 원 맞춤)",
+     "ground_floor_y": 19.0,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 12,
+     "floors_above_conf": "관측 (공식 사진: 층마다 유리 띠, 본동과 같은 높이)",
+     "floors_below": 0,
+     "floors_below_conf": "확정",
+     "floor_height_m": 3.43,
+     "floor_height_conf": "관측 계산 ((101.4 - 1층 바닥 - 파라펫) / 12)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 61.4,
+     "top_y_conf": "관측 (원 내부 VWorld DSM 중앙값 101.4 m)",
+     "top_max_y": 61.4,
+     "lowest_ground_y": 16.4,
+     "lowest_ground_y_conf": "관측",
+     "area_m2": 92.6,
+     "center_conf": "관측",
+     "radius_m_conf": "관측 (OSM 원 맞춤, ±0.5 m)",
+     "note": "블록 #53(지붕 113.7 m)은 원통 서남쪽에 겹친 별도 옥탑으로 남겨 둠"
     }
    ],
-   "blocks_note": "blocks[]: 지붕고가 다른 매스 단위. role = main/wing/rooftop. footprint는 VWorld 1.5 m 격자 경계(±1 m). base_elev_m = 블록 아래 가장 낮은 지면(노출 하부층 시작), floors_from_1f_est = 1층 바닥부터 지붕까지 층수(관측 계산, 공식 층수로 상한)",
    "gis_building_info": {
     "use_approval": "2008-02-18",
     "gross_floor_area_m2": 0.0,
@@ -2825,20 +3211,13 @@
    ],
    "footprint_corrected_area_m2": 1751.6,
    "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "blocks_note": "blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. top_y = ground_floor_y + floors_above x floor_height_m + parapet_m (블록 지붕고 관측값과 일치하도록 floor_height_m을 블록별 계산). 원통은 center + radius_m, footprint 생략.",
    "blocks": [
     {
      "block_id": "B08_Baeyang#1",
-     "role": "main",
-     "roof_elev_m": 82.5,
-     "roof_max_elev_m": 82.5,
-     "area_m2": 479,
-     "center": {
-      "x": -21.3,
-      "z": -119.2
-     },
-     "base_elev_m": 59.3,
-     "floors_from_1f_est": 6,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "main",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -1.2,
@@ -2912,21 +3291,37 @@
        "x": -1.2,
        "z": -116.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 19.3,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 6,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 3,
+     "floors_below_conf": "확정 (건물 지하층수, seoil.ac.kr)",
+     "floor_height_m": 3.67,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.0,
+     "basement_floor_height_conf": "관측 계산 (B3 노출 50.2, 1F 59.3)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 42.5,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 42.5,
+     "lowest_ground_y": 19.3,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 479,
+     "center": {
+      "x": -21.3,
+      "z": -119.2
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B08_Baeyang#26",
-     "role": "wing",
-     "roof_elev_m": 74.6,
-     "roof_max_elev_m": 74.6,
-     "area_m2": 407,
-     "center": {
-      "x": -62.7,
-      "z": -96.8
-     },
-     "base_elev_m": 50.4,
-     "floors_from_1f_est": 4,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "wing",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -65.8,
@@ -2976,21 +3371,37 @@
        "x": -65.8,
        "z": -85.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 19.3,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 4,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 3,
+     "floors_below_conf": "추정 (건물 지하층수 적용)",
+     "floor_height_m": 3.52,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.0,
+     "basement_floor_height_conf": "관측 계산 (B3 노출 50.2, 1F 59.3)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 34.6,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 34.6,
+     "lowest_ground_y": 10.4,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 407,
+     "center": {
+      "x": -62.7,
+      "z": -96.8
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B08_Baeyang#15",
-     "role": "wing",
-     "roof_elev_m": 82.4,
-     "roof_max_elev_m": 82.4,
-     "area_m2": 241,
-     "center": {
-      "x": -60.8,
-      "z": -110.6
-     },
-     "base_elev_m": 54.3,
-     "floors_from_1f_est": 6,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "wing",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -61.2,
@@ -3024,21 +3435,37 @@
        "x": -61.2,
        "z": -119.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 19.3,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 6,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 3,
+     "floors_below_conf": "추정 (건물 지하층수 적용)",
+     "floor_height_m": 3.65,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.0,
+     "basement_floor_height_conf": "관측 계산 (B3 노출 50.2, 1F 59.3)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 42.4,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 42.4,
+     "lowest_ground_y": 14.3,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 241,
+     "center": {
+      "x": -60.8,
+      "z": -110.6
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B08_Baeyang#4",
-     "role": "wing",
-     "roof_elev_m": 92.1,
-     "roof_max_elev_m": 95.1,
-     "area_m2": 218,
-     "center": {
-      "x": -46.3,
-      "z": -116.9
-     },
-     "base_elev_m": 58.6,
-     "floors_from_1f_est": 7,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산). 중앙 파빌리온(7층) + 박공",
+     "kind": "pavilion",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -50.8,
@@ -3092,21 +3519,37 @@
        "x": -50.8,
        "z": -118.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 19.3,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 7,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 3,
+     "floors_below_conf": "추정 (건물 지하층수 적용)",
+     "floor_height_m": 4.51,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.0,
+     "basement_floor_height_conf": "관측 계산 (B3 노출 50.2, 1F 59.3)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 52.1,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 55.1,
+     "lowest_ground_y": 18.6,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 218,
+     "center": {
+      "x": -46.3,
+      "z": -116.9
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산). 중앙 파빌리온(7층) + 박공"
     },
     {
      "block_id": "B08_Baeyang#21",
-     "role": "rooftop",
-     "roof_elev_m": 86.4,
-     "roof_max_elev_m": 88.5,
-     "area_m2": 81,
-     "center": {
-      "x": -16.6,
-      "z": -111.9
-     },
-     "base_elev_m": 59.3,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(82.5) 위 옥탑·계단실, 높이 약 3.9 m",
+     "kind": "rooftop",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -19.2,
@@ -3136,21 +3579,37 @@
        "x": -19.2,
        "z": -115.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 42.5,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 3.9,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.0,
+     "basement_floor_height_conf": "관측 계산 (B3 노출 50.2, 1F 59.3)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 46.4,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 48.5,
+     "lowest_ground_y": 19.3,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 81,
+     "center": {
+      "x": -16.6,
+      "z": -111.9
+     },
+     "note": "주 지붕(82.5) 위 옥탑·계단실, 높이 약 3.9 m"
     },
     {
      "block_id": "B08_Baeyang#24",
-     "role": "rooftop",
-     "roof_elev_m": 90.2,
-     "roof_max_elev_m": 93.0,
-     "area_m2": 50,
-     "center": {
-      "x": -38.4,
-      "z": -112.9
-     },
-     "base_elev_m": 59.2,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(82.5) 위 옥탑·계단실, 높이 약 7.7 m. 중앙 파빌리온(7층) + 박공",
+     "kind": "rooftop",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -40.2,
@@ -3172,21 +3631,37 @@
        "x": -38.8,
        "z": -109.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 42.5,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 7.7,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.0,
+     "basement_floor_height_conf": "관측 계산 (B3 노출 50.2, 1F 59.3)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 50.2,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 53.0,
+     "lowest_ground_y": 19.2,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 50,
+     "center": {
+      "x": -38.4,
+      "z": -112.9
+     },
+     "note": "주 지붕(82.5) 위 옥탑·계단실, 높이 약 7.7 m. 중앙 파빌리온(7층) + 박공"
     },
     {
      "block_id": "B08_Baeyang#3",
-     "role": "rooftop",
-     "roof_elev_m": 85.4,
-     "roof_max_elev_m": 85.8,
-     "area_m2": 47,
-     "center": {
-      "x": -23.9,
-      "z": -127.6
-     },
-     "base_elev_m": 59.3,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(82.5) 위 옥탑·계단실, 높이 약 2.9 m",
+     "kind": "rooftop",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -25.2,
@@ -3216,21 +3691,37 @@
        "x": -23.8,
        "z": -124.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 42.5,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 2.9,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.0,
+     "basement_floor_height_conf": "관측 계산 (B3 노출 50.2, 1F 59.3)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 45.4,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 45.8,
+     "lowest_ground_y": 19.3,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 47,
+     "center": {
+      "x": -23.9,
+      "z": -127.6
+     },
+     "note": "주 지붕(82.5) 위 옥탑·계단실, 높이 약 2.9 m"
     },
     {
      "block_id": "B08_Baeyang#33",
-     "role": "wing",
-     "roof_elev_m": 67.6,
-     "roof_max_elev_m": 67.9,
-     "area_m2": 45,
-     "center": {
-      "x": -42.2,
-      "z": -106.1
-     },
-     "base_elev_m": 59.3,
-     "floors_from_1f_est": 2,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "wing",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -37.2,
@@ -3256,21 +3747,37 @@
        "x": -38.8,
        "z": -109.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 19.3,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 2,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 3,
+     "floors_below_conf": "추정 (건물 지하층수 적용)",
+     "floor_height_m": 3.55,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.0,
+     "basement_floor_height_conf": "관측 계산 (B3 노출 50.2, 1F 59.3)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 27.6,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 27.9,
+     "lowest_ground_y": 19.3,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 45,
+     "center": {
+      "x": -42.2,
+      "z": -106.1
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     },
     {
      "block_id": "B08_Baeyang#9",
-     "role": "rooftop",
-     "roof_elev_m": 89.9,
-     "roof_max_elev_m": 92.0,
-     "area_m2": 45,
-     "center": {
-      "x": -55.0,
-      "z": -121.1
-     },
-     "base_elev_m": 58.1,
-     "floors_from_1f_est": 0,
-     "note": "주 지붕(82.5) 위 옥탑·계단실, 높이 약 7.4 m. 중앙 파빌리온(7층) + 박공",
+     "kind": "rooftop",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -56.8,
@@ -3296,21 +3803,37 @@
        "x": -56.8,
        "z": -116.8
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 42.5,
+     "ground_floor_y_conf": "관측 (주 지붕고 위에 얹힘)",
+     "floors_above": 1,
+     "floors_above_conf": "추정 (옥탑 1개 층)",
+     "floors_below": 0,
+     "floors_below_conf": "추정",
+     "floor_height_m": 7.4,
+     "floor_height_conf": "관측 계산 (블록 지붕고 - 주 지붕고)",
+     "basement_floor_height_m": 3.0,
+     "basement_floor_height_conf": "관측 계산 (B3 노출 50.2, 1F 59.3)",
+     "parapet_m": 0.0,
+     "parapet_conf": "추정",
+     "top_y": 49.9,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 52.0,
+     "lowest_ground_y": 18.1,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 45,
+     "center": {
+      "x": -55.0,
+      "z": -121.1
+     },
+     "note": "주 지붕(82.5) 위 옥탑·계단실, 높이 약 7.4 m. 중앙 파빌리온(7층) + 박공"
     },
     {
      "block_id": "B08_Baeyang#63",
-     "role": "wing",
-     "roof_elev_m": 77.5,
-     "roof_max_elev_m": 77.5,
-     "area_m2": 29,
-     "center": {
-      "x": -53.8,
-      "z": -86.5
-     },
-     "base_elev_m": 50.6,
-     "floors_from_1f_est": 5,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "wing",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -56.8,
@@ -3332,10 +3855,33 @@
        "x": -56.8,
        "z": -88.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 19.3,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 5,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 3,
+     "floors_below_conf": "추정 (건물 지하층수 적용)",
+     "floor_height_m": 3.4,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.0,
+     "basement_floor_height_conf": "관측 계산 (B3 노출 50.2, 1F 59.3)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 37.5,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 37.5,
+     "lowest_ground_y": 10.6,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 29,
+     "center": {
+      "x": -53.8,
+      "z": -86.5
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     }
    ],
-   "blocks_note": "blocks[]: 지붕고가 다른 매스 단위. role = main/wing/rooftop. footprint는 VWorld 1.5 m 격자 경계(±1 m). base_elev_m = 블록 아래 가장 낮은 지면(노출 하부층 시작), floors_from_1f_est = 1층 바닥부터 지붕까지 층수(관측 계산, 공식 층수로 상한)",
    "gis_building_info": {
     "use_approval": "2008-02-18",
     "gross_floor_area_m2": 18818.95,
@@ -3475,20 +4021,13 @@
    ],
    "footprint_corrected_area_m2": 489.4,
    "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "blocks_note": "blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. top_y = ground_floor_y + floors_above x floor_height_m + parapet_m (블록 지붕고 관측값과 일치하도록 floor_height_m을 블록별 계산). 원통은 center + radius_m, footprint 생략.",
    "blocks": [
     {
      "block_id": "B09_Club#162",
-     "role": "main",
-     "roof_elev_m": 57.0,
-     "roof_max_elev_m": 57.2,
-     "area_m2": 479,
-     "center": {
-      "x": -16.1,
-      "z": 4.8
-     },
-     "base_elev_m": 41.9,
-     "floors_from_1f_est": 2,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "main",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -23.8,
@@ -3526,10 +4065,33 @@
        "x": -23.8,
        "z": 6.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": 8.0,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 2,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 2,
+     "floors_below_conf": "확정 (건물 지하층수, seoil.ac.kr)",
+     "floor_height_m": 3.9,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.9,
+     "basement_floor_height_conf": "관측 계산 (B2 = 도로 40.3, 1F 48.0)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 17.0,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 17.2,
+     "lowest_ground_y": 1.9,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 479,
+     "center": {
+      "x": -16.1,
+      "z": 4.8
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     }
    ],
-   "blocks_note": "blocks[]: 지붕고가 다른 매스 단위. role = main/wing/rooftop. footprint는 VWorld 1.5 m 격자 경계(±1 m). base_elev_m = 블록 아래 가장 낮은 지면(노출 하부층 시작), floors_from_1f_est = 1층 바닥부터 지붕까지 층수(관측 계산, 공식 층수로 상한)",
    "gis_building_info": {
     "use_approval": null,
     "gross_floor_area_m2": null,
@@ -3588,7 +4150,8 @@
     "ground_floor_elev_m": 48.0,
     "note": "P0 1차 추정값 (2026-12-02 1차 커밋)"
    },
-   "vworld_basis": "공식 마커 지점 DEM 39.9 m. 반경 10 m 안에 높이 3 m 이상 구조물 없음 -> 독립 경비동 없음(차단기만). 로드뷰 2026-07과 일치."
+   "vworld_basis": "공식 마커 지점 DEM 39.9 m. 반경 10 m 안에 높이 3 m 이상 구조물 없음 -> 독립 경비동 없음(차단기만). 로드뷰 2026-07과 일치.",
+   "blocks": []
   },
   {
    "code": "B11_Kindergarten",
@@ -3745,20 +4308,13 @@
    ],
    "footprint_corrected_area_m2": 254.2,
    "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "blocks_note": "blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. top_y = ground_floor_y + floors_above x floor_height_m + parapet_m (블록 지붕고 관측값과 일치하도록 floor_height_m을 블록별 계산). 원통은 center + radius_m, footprint 생략.",
    "blocks": [
     {
      "block_id": "B11_Kindergarten#227",
-     "role": "main",
-     "roof_elev_m": 53.7,
-     "roof_max_elev_m": 54.7,
-     "area_m2": 252,
-     "center": {
-      "x": -14.3,
-      "z": 75.3
-     },
-     "base_elev_m": 39.2,
-     "floors_from_1f_est": 4,
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "kind": "main",
+     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "shape": "prism",
      "footprint": [
       {
        "x": -13.2,
@@ -3808,10 +4364,33 @@
        "x": -14.8,
        "z": 60.2
       }
-     ]
+     ],
+     "footprint_conf": "관측 (VWorld 1.5 m 격자 경계, ±1 m)",
+     "ground_floor_y": -0.5,
+     "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
+     "floors_above": 4,
+     "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
+     "floors_below": 0,
+     "floors_below_conf": "확정 (건물 지하층수, seoil.ac.kr)",
+     "floor_height_m": 3.25,
+     "floor_height_conf": "관측 계산 ((블록 지붕고 - 1층 바닥 - 파라펫) / 층수)",
+     "basement_floor_height_m": 3.6,
+     "basement_floor_height_conf": "추정 (기본 3.6)",
+     "parapet_m": 1.2,
+     "parapet_conf": "추정",
+     "top_y": 13.7,
+     "top_y_conf": "관측 (VWorld 3D 블록 지붕고 중앙값)",
+     "top_max_y": 14.7,
+     "lowest_ground_y": -0.8,
+     "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
+     "area_m2": 252,
+     "center": {
+      "x": -14.3,
+      "z": 75.3
+     },
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
     }
    ],
-   "blocks_note": "blocks[]: 지붕고가 다른 매스 단위. role = main/wing/rooftop. footprint는 VWorld 1.5 m 격자 경계(±1 m). base_elev_m = 블록 아래 가장 낮은 지면(노출 하부층 시작), floors_from_1f_est = 1층 바닥부터 지붕까지 층수(관측 계산, 공식 층수로 상한)",
    "gis_building_info": {
     "use_approval": "1999-12-31",
     "gross_floor_area_m2": 2007.45,
