@@ -1,0 +1,161 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using MakeSchool.Data;
+using MakeSchool.EditorTools.Generation;
+using MakeSchool.Geo;
+using UnityEditor;
+using UnityEngine;
+
+namespace MakeSchool.EditorTools.Validation
+{
+    /// <summary>
+    /// 생성 결과 ↔ 데이터 수치 대조 보고서 (Docs/P1/validation_report.md).
+    ///  - 높이: 생성 메시의 최고점 vs 데이터 top_y
+    ///  - 평면: 생성 메시 꼭짓점 vs 블록 외곽선, 블록 합 vs footprint_corrected / OSM footprint
+    ///  - 레벨: 출입구 지형 vs 관측 지면, 건물 외곽 따라 지형 vs 1층 바닥
+    /// </summary>
+    public static class ValidationReport
+    {
+        static string F(float v, string fmt = "0.00") => float.IsNaN(v) ? "–" : v.ToString(fmt, CultureInfo.InvariantCulture);
+
+        public static string Write(CampusModel m, TerrainModel t, List<string> log)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("# P1 검증 보고서 (자동 생성)");
+            sb.AppendLine();
+            sb.AppendLine("메뉴 `MakeSchool/전체 재생성` 또는 `MakeSchool/검증/보고서 작성`이 이 파일을 다시 씁니다. 손으로 고치지 마세요.");
+            sb.AppendLine();
+            sb.AppendLine($"- 데이터 기준고도 {F(m.dataDatumM, "0.0")} m → 프로젝트 Y = 해발 − {CampusGeo.DatumM:0.0} (보정 {F(m.yCorrection, "+0.0;-0.0")})");
+            sb.AppendLine($"- 건물 {m.buildings.Count}개, 블록 {m.buildings.Sum(b => b.blocks.Count)}개, 주변 건물 {m.surroundings.Count}개 (높이 있는 것 {m.surroundings.Count(s => !float.IsNaN(s.heightM))}개)");
+            sb.AppendLine();
+
+            // ---------------------------------------------------------------- 높이
+            sb.AppendLine("## 1. 블록 높이: 생성 메시 vs 데이터");
+            sb.AppendLine();
+            sb.AppendLine("| 건물 | 블록 | kind | 지상/지하 | 1층 Y | 지붕 슬래브 Y | 데이터 top_y | 메시 최고 Y | Δ | 메시 바닥 Y | 평면 오차 max (m) |");
+            sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
+            float worstH = 0, worstPlan = 0;
+            foreach (var b in m.buildings)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ProjectPaths.BuildingPrefab(b.code));
+                foreach (var k in b.blocks)
+                {
+                    string id = k.id.Replace('#', '_').Replace('/', '_').Replace(' ', '_');
+                    MeshFilter mf = null;
+                    if (prefab != null) { var tr = prefab.transform.Find("LOD0/" + id); if (tr != null) mf = tr.GetComponent<MeshFilter>(); }
+                    float meshTop = float.NaN, meshBottom = float.NaN, plan = float.NaN;
+                    if (mf != null && mf.sharedMesh != null)
+                    {
+                        var o = prefab.transform.position;
+                        var verts = mf.sharedMesh.vertices;
+                        meshTop = verts.Max(v => v.y) + o.y;
+                        meshBottom = verts.Min(v => v.y) + o.y;
+                        // 지붕 위(슬래브 이상) 바깥 꼭짓점이 데이터 외곽선 위에 있는지: 각 꼭짓점의 외곽선까지 최소 거리 중 최댓값
+                        var outline = Polygon2D.Clean(k.Outline());
+                        plan = 0;
+                        foreach (var v in verts)
+                        {
+                            float d = Polygon2D.DistanceToEdges(outline, new Vector2(v.x + o.x, v.z + o.z));
+                            bool inside = Polygon2D.Contains(outline, new Vector2(v.x + o.x, v.z + o.z));
+                            // 파라펫 안쪽면(0.25 m 안쪽)·지붕 캡 꼭짓점은 안쪽이므로 바깥으로 벗어난 거리만 오차로 본다
+                            if (!inside) plan = Mathf.Max(plan, d);
+                        }
+                        worstH = Mathf.Max(worstH, Mathf.Abs(meshTop - k.TopY));
+                        worstPlan = Mathf.Max(worstPlan, plan);
+                    }
+                    sb.AppendLine($"| {b.code} | {k.id} | {k.kind} | {k.floorsAbove}/{k.floorsBelow} | {F(k.groundFloorY)} | {F(k.RoofSlabY)} | {F(k.topY)} | {F(meshTop)} | {F(meshTop - k.TopY, "+0.00;-0.00")} | {F(meshBottom)} | {F(plan, "0.000")} |");
+                }
+            }
+            sb.AppendLine();
+            sb.AppendLine($"**최대 높이 차 {worstH:0.00} m, 메시가 외곽선 밖으로 벗어난 최대 거리 {worstPlan:0.000} m.** (메시 바닥이 1층·지하보다 낮은 것은 기초 스커트)");
+            sb.AppendLine();
+
+            // ---------------------------------------------------------------- 평면
+            sb.AppendLine("## 2. 평면: 블록 합 vs 외곽선 데이터");
+            sb.AppendLine();
+            sb.AppendLine("보정안(VWorld)·OSM 외곽선의 각 꼭짓점에서 가장 가까운 블록 외곽선 변까지의 거리. 블록은 P0가 보정안에서 나눈 것이라 보정안과는 0에 가까워야 한다. OSM과의 차는 데이터 간 차이(참고).");
+            sb.AppendLine();
+            sb.AppendLine("| 건물 | 블록 합 면적 ㎡ | 보정안 ㎡ | OSM ㎡ | 보정안 꼭짓점→블록 평균/최대 m | OSM 꼭짓점→블록 평균/최대 m | OSM↔보정안 중심 차 m |");
+            sb.AppendLine("|---|---|---|---|---|---|---|");
+            foreach (var b in m.buildings)
+            {
+                var outs = b.blocks.Where(k => k.kind != "rooftop").Select(k => Polygon2D.Clean(k.Outline())).Where(p => p.Count >= 3).ToList();
+                float area = outs.Sum(p => Polygon2D.Area(p));
+                (float mean, float max) Dist(List<Vector2> pts)
+                {
+                    if (pts.Count == 0 || outs.Count == 0) return (float.NaN, float.NaN);
+                    var ds = pts.Select(p => outs.Min(o => Polygon2D.DistanceToEdges(o, p))).ToList();
+                    return (ds.Average(), ds.Max());
+                }
+                var dc = Dist(b.footprintCorrected); var dosm = Dist(b.footprintOsm);
+                float cdiff = b.footprintCorrected.Count >= 3 && b.footprintOsm.Count >= 3
+                    ? (Polygon2D.Centroid(b.footprintCorrected) - Polygon2D.Centroid(b.footprintOsm)).magnitude : float.NaN;
+                sb.AppendLine($"| {b.code} | {F(area, "0")} | {F(b.footprintCorrected.Count >= 3 ? Polygon2D.Area(b.footprintCorrected) : float.NaN, "0")} | {F(b.footprintOsm.Count >= 3 ? Polygon2D.Area(b.footprintOsm) : float.NaN, "0")} | {F(dc.mean)} / {F(dc.max)} | {F(dosm.mean)} / {F(dosm.max)} | {F(cdiff)} |");
+            }
+            sb.AppendLine();
+
+            // ---------------------------------------------------------------- 레벨
+            sb.AppendLine("## 3. 지형 ↔ 건물 레벨");
+            sb.AppendLine();
+            sb.AppendLine("출입구: 지형 표면 Y(생성) vs 관측 지면 Y, 그리고 가장 가까운 층 바닥과의 차 (계단·경사로가 필요한 높이).");
+            sb.AppendLine();
+            sb.AppendLine("| 건물 | 출입구 (x, z) | 관측 지면 Y | 생성 지형 Y | Δ | 가장 가까운 층 | 층 바닥 Y | 층과의 차 |");
+            sb.AppendLine("|---|---|---|---|---|---|---|---|");
+            foreach (var b in m.buildings)
+                foreach (var e in b.entrances)
+                {
+                    float ty = t.SurfaceHeight(e.pos.x, e.pos.y);
+                    string fl = "–"; float fy = float.NaN;
+                    var main = b.blocks.FirstOrDefault(k => k.kind == "main") ?? b.blocks.FirstOrDefault();
+                    if (main != null)
+                    {
+                        var lv = main.FloorLevels();
+                        int bi = 0; float best = float.MaxValue;
+                        for (int i = 0; i < lv.Count; i++) if (Mathf.Abs(lv[i] - ty) < best) { best = Mathf.Abs(lv[i] - ty); bi = i; }
+                        fy = lv[bi]; int idx = bi - main.floorsBelow;
+                        fl = idx >= 0 ? $"{idx + 1}F" : $"B{-idx}";
+                    }
+                    sb.AppendLine($"| {b.code} | ({e.pos.x:0.0}, {e.pos.y:0.0}) | {F(e.groundY)} | {F(ty)} | {F(ty - e.groundY, "+0.00;-0.00")} | {fl} | {F(fy)} | {F(ty - fy, "+0.00;-0.00")} |");
+                }
+            sb.AppendLine();
+            sb.AppendLine("외곽선을 따라 1 m 간격 지형 표면: 1층 바닥 대비 최저/최고 (음수 = 지형이 1층보다 낮음 → 지하층 노출 또는 계단).");
+            sb.AppendLine();
+            sb.AppendLine("| 건물 | 블록 | 1층 Y | 지형 최저 Y | 지형 최고 Y | 최저−1층 | 최고−1층 | 데이터 lowest_ground_y |");
+            sb.AppendLine("|---|---|---|---|---|---|---|---|");
+            foreach (var b in m.buildings)
+                foreach (var k in b.blocks.Where(k => k.kind != "rooftop" && k.groundFloorY < b.groundFloorY + 1f))
+                {
+                    var o = Polygon2D.Clean(k.Outline()); if (o.Count < 3) continue;
+                    float lo = float.MaxValue, hi = float.MinValue;
+                    for (int i = 0; i < o.Count; i++)
+                    {
+                        Vector2 a = o[i], c = o[(i + 1) % o.Count];
+                        int n = Mathf.Max(1, Mathf.CeilToInt((c - a).magnitude));
+                        for (int s = 0; s < n; s++)
+                        {
+                            // 외곽선에서 0.8 m 바깥 지점 (건물 바로 앞 지면)
+                            Vector2 p = Vector2.Lerp(a, c, (float)s / n) + Polygon2D.OutwardNormal(a, c) * 0.8f;
+                            float y = t.SurfaceHeight(p.x, p.y); lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y);
+                        }
+                    }
+                    sb.AppendLine($"| {b.code} | {k.id} | {F(k.groundFloorY)} | {F(lo)} | {F(hi)} | {F(lo - k.groundFloorY, "+0.0;-0.0")} | {F(hi - k.groundFloorY, "+0.0;-0.0")} | {F(k.lowestGroundY)} |");
+                }
+            sb.AppendLine();
+
+            sb.AppendLine("## 4. 생성 로그");
+            sb.AppendLine();
+            sb.AppendLine("```");
+            foreach (var l in log) sb.AppendLine(l);
+            sb.AppendLine("```");
+
+            Directory.CreateDirectory(ProjectPaths.DocsP1);
+            string path = Path.Combine(ProjectPaths.DocsP1, "validation_report.md");
+            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
+            Debug.Log("[MakeSchool] 보고서: " + path);
+            return path;
+        }
+    }
+}

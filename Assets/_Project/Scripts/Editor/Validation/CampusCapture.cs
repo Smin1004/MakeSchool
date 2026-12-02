@@ -1,0 +1,152 @@
+using System.Collections.Generic;
+using System.IO;
+using MakeSchool.Data;
+using MakeSchool.Geo;
+using UnityEditor;
+using UnityEngine;
+
+namespace MakeSchool.EditorTools.Validation
+{
+    /// <summary>
+    /// 검증 캡처: 탑뷰 직교 렌더 + 데이터 외곽선 래스터 오버레이(파랑 OSM, 빨강 VWorld 보정안, 초록 생성기 블록),
+    /// 1인칭 시점(눈높이 1.6 m) 렌더. 위성사진은 쓰지 않는다(라이선스). 위성 대조는 브라우저 화면 비교로만.
+    /// </summary>
+    public static class CampusCapture
+    {
+        public static readonly Color OsmColor = new(0.15f, 0.45f, 1f), CorrColor = new(1f, 0.15f, 0.1f), BlockColor = new(0.1f, 0.85f, 0.2f);
+
+        public static string OutDir => Path.Combine(ProjectPaths.DocsP1, "screenshots");
+
+        public static List<string> CaptureAll(CampusModel m)
+        {
+            Directory.CreateDirectory(OutDir);
+            var files = new List<string>();
+            // 캠퍼스 범위 (건물 블록 외곽 + 여유 20 m)
+            var pts = new List<Vector2>();
+            foreach (var b in m.buildings) { foreach (var k in b.blocks) pts.AddRange(k.Outline()); pts.AddRange(b.footprintOsm); }
+            Rect r = Polygon2D.Bounds(pts);
+            r = Rect.MinMaxRect(Mathf.Floor(r.xMin - 20), Mathf.Floor(r.yMin - 20), Mathf.Ceil(r.xMax + 20), Mathf.Ceil(r.yMax + 20));
+            files.Add(TopView(m, r, 6, "topview_campus_overlay.png", overlay: true));
+            files.Add(TopView(m, r, 6, "topview_campus_plain.png", overlay: false));
+
+            var terrain = CampusMenu.LoadTerrain(m);
+            Vector3 Eye(float x, float z) => new(x, terrain.SurfaceHeight(x, z) + 1.6f, z);
+            files.Add(FirstPerson(Eye(1.6f, 80.5f), new Vector3(0, 180, 0), "fp_maingate_south.png"));
+            files.Add(FirstPerson(Eye(1.6f, 80.5f), new Vector3(0, 125, 0), "fp_maingate_heunghak.png"));
+            files.Add(FirstPerson(Eye(0f, -20f), new Vector3(0, 20, 0), "fp_playground_north.png"));
+            files.Add(FirstPerson(Eye(0f, -76f), new Vector3(-5, 180, 0), "fp_library_north.png"));
+            files.Add(FirstPerson(new Vector3(-150, 90, 140), new Vector3(25, 135, 0), "aerial_northwest.png", 50));
+            Debug.Log("[MakeSchool] 캡처 저장:\n" + string.Join("\n", files));
+            return files;
+        }
+
+        static Camera TempCamera()
+        {
+            var go = new GameObject("__capture_cam") { hideFlags = HideFlags.HideAndDontSave };
+            var c = go.AddComponent<Camera>();
+            c.clearFlags = CameraClearFlags.Skybox; c.nearClipPlane = 0.05f; c.farClipPlane = 2000f;
+            return c;
+        }
+
+        static Texture2D Render(Camera c, int w, int h)
+        {
+            var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32);
+            rt.antiAliasing = 4;
+            c.targetTexture = rt;
+            c.Render();
+            var prev = RenderTexture.active; RenderTexture.active = rt;
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
+            RenderTexture.active = prev; c.targetTexture = null;
+            RenderTexture.ReleaseTemporary(rt);
+            return tex;
+        }
+
+        public static string TopView(CampusModel m, Rect r, float ppm, string file, bool overlay)
+        {
+            var c = TempCamera();
+            try
+            {
+                c.orthographic = true;
+                c.orthographicSize = r.height * 0.5f;
+                c.aspect = r.width / r.height;
+                c.transform.position = new Vector3(r.center.x, 400, r.center.y);
+                c.transform.rotation = Quaternion.Euler(90, 0, 0); // 화면 위 = 북(+Z), 오른쪽 = 동(+X)
+                c.clearFlags = CameraClearFlags.SolidColor; c.backgroundColor = Color.white;
+                int w = Mathf.RoundToInt(r.width * ppm), h = Mathf.RoundToInt(r.height * ppm);
+                var tex = Render(c, w, h);
+                if (overlay)
+                {
+                    // 10 m 격자 (옅게), 원점 축
+                    for (float x = Mathf.Ceil(r.xMin / 10) * 10; x <= r.xMax; x += 10) Line(tex, r, ppm, new Vector2(x, r.yMin), new Vector2(x, r.yMax), new Color(0, 0, 0, 0.12f), 1);
+                    for (float z = Mathf.Ceil(r.yMin / 10) * 10; z <= r.yMax; z += 10) Line(tex, r, ppm, new Vector2(r.xMin, z), new Vector2(r.xMax, z), new Color(0, 0, 0, 0.12f), 1);
+                    Line(tex, r, ppm, new Vector2(0, r.yMin), new Vector2(0, r.yMax), new Color(0, 0, 0, 0.4f), 1);
+                    Line(tex, r, ppm, new Vector2(r.xMin, 0), new Vector2(r.xMax, 0), new Color(0, 0, 0, 0.4f), 1);
+                    foreach (var b in m.buildings)
+                    {
+                        Poly(tex, r, ppm, b.footprintOsm, OsmColor, 2);
+                        Poly(tex, r, ppm, b.footprintCorrected, CorrColor, 2);
+                        foreach (var k in b.blocks) Poly(tex, r, ppm, k.Outline(), BlockColor, 1);
+                        foreach (var e in b.entrances) Dot(tex, r, ppm, e.pos, Color.yellow, 4);
+                        if (!float.IsNaN(b.marker.x)) Dot(tex, r, ppm, b.marker, Color.magenta, 3);
+                    }
+                    tex.Apply();
+                }
+                string path = Path.Combine(OutDir, file);
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                return path;
+            }
+            finally { Object.DestroyImmediate(c.gameObject); }
+        }
+
+        public static string FirstPerson(Vector3 pos, Vector3 euler, string file, float fov = 60f)
+        {
+            var c = TempCamera();
+            try
+            {
+                c.fieldOfView = fov; c.transform.position = pos; c.transform.rotation = Quaternion.Euler(euler);
+                var tex = Render(c, 1920, 1080);
+                string path = Path.Combine(OutDir, file);
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+                return path;
+            }
+            finally { Object.DestroyImmediate(c.gameObject); }
+        }
+
+        // ---- raster helpers
+        static Vector2 Px(Rect r, float ppm, Vector2 p) => new((p.x - r.xMin) * ppm, (p.y - r.yMin) * ppm);
+
+        static void Poly(Texture2D t, Rect r, float ppm, List<Vector2> p, Color c, int width)
+        {
+            if (p == null || p.Count < 2) return;
+            for (int i = 0; i < p.Count; i++) Line(t, r, ppm, p[i], p[(i + 1) % p.Count], c, width);
+        }
+
+        static void Line(Texture2D t, Rect r, float ppm, Vector2 a, Vector2 b, Color c, int width)
+        {
+            Vector2 pa = Px(r, ppm, a), pb = Px(r, ppm, b);
+            int n = Mathf.CeilToInt((pb - pa).magnitude) + 1;
+            for (int i = 0; i <= n; i++)
+            {
+                Vector2 p = Vector2.Lerp(pa, pb, (float)i / n);
+                for (int dx = -(width / 2); dx <= width / 2; dx++)
+                    for (int dy = -(width / 2); dy <= width / 2; dy++) Blend(t, (int)p.x + dx, (int)p.y + dy, c);
+            }
+        }
+
+        static void Dot(Texture2D t, Rect r, float ppm, Vector2 p, Color c, int rad)
+        {
+            Vector2 q = Px(r, ppm, p);
+            for (int dx = -rad; dx <= rad; dx++) for (int dy = -rad; dy <= rad; dy++)
+                    if (dx * dx + dy * dy <= rad * rad) Blend(t, (int)q.x + dx, (int)q.y + dy, c);
+        }
+
+        static void Blend(Texture2D t, int x, int y, Color c)
+        {
+            if (x < 0 || y < 0 || x >= t.width || y >= t.height) return;
+            t.SetPixel(x, y, Color.Lerp(t.GetPixel(x, y), new Color(c.r, c.g, c.b, 1), c.a));
+        }
+    }
+}

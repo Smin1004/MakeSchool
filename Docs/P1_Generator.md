@@ -1,0 +1,62 @@
+# P1 생성기 사용법 — 그레이박스 캠퍼스
+
+목표: **실제 서일대학교를 현실과 최대한 똑같이.** P1 산출물은 데이터(`Reference/`)에서 다시 만들 수 있는 그레이박스입니다. 수치를 손으로 고치지 말고 데이터를 고친 뒤 재생성합니다.
+
+## 한 번에 재생성
+
+Unity 메뉴 **`MakeSchool/전체 재생성`**
+
+1. `Reference/`의 `campus_local.json`, `vworld_measurements.json`, `terrain_dem30m.json`을 `Assets/_Project/Data/`로 복사
+2. 지형(메시) + 옹벽 + 주변 블록 생성
+3. 건물 11개 외관 프리팹 생성 (`Buildings/<코드>/Prefabs/<코드>_Exterior.prefab`)
+4. `Scenes/Campus_Main.unity` 조립 (생성기가 관리하는 루트만 다시 만듦)
+5. `Docs/P1/validation_report.md` 작성
+
+개별 단계는 `MakeSchool/1 …` ~ `4 …` 메뉴. 캡처는 `MakeSchool/검증/탑뷰·1인칭 캡처` → `Docs/P1/screenshots/`.
+
+명령줄(에디터가 열려 있을 때):
+
+```powershell
+unity command script eval --project-path <프로젝트 경로> 'MakeSchool.EditorTools.CampusMenu.RegenerateAll();'
+```
+
+## 입력 데이터
+
+| 파일 | 쓰는 곳 |
+|---|---|
+| `campus_local.json` `buildings[].blocks[]` | 건물 매스. 필드: `block_id`, `kind`, `shape`(prism/cylinder), `footprint`(CCW), `center`+`radius_m`, `ground_floor_y`, `floors_above/below`, `floor_height_m`, `basement_floor_height_m`, `parapet_m`, `top_y`, `lowest_ground_y` |
+| `campus_local.json` `entrances`, `surrounding_buildings`, `areas` | 출입구 마커·지형 제어점, 주변 블록(OSM `height_m` 있는 것만), 운동장 면 |
+| `vworld_measurements.json` `spot_elevations`, `profiles` | 지형 제어점 (관측) |
+| `terrain_dem30m.json` (SRTM) | 관측 제어점에서 20 m 이상 떨어진 원경만. VWorld와의 중앙값 편차를 보정해 사용 |
+| `Assets/_Project/Data/terrain_platforms.json` | 평탄 단(운동장 C단, 해발 52.0)과 옹벽 판정. `terrain.md` 2절 값을 옮긴 것 |
+
+로더(`CampusDataLoader`)는 필드 이름 별칭을 허용하고, `meta.elevation_datum_m`이 40.0이 아니면 Y를 보정합니다. 해발(`*_elev_m`) 필드가 있으면 그것을 우선합니다.
+
+## 좌표계
+
+원점 37.5866911 N, 127.0976238 E · +X 동, +Y 위, +Z 북 · 1u = 1 m · **Y = 해발 − 40.0** (`CampusGeo`).
+
+## 건물 생성 규칙 (`BuildingGenerator`)
+
+- 블록마다 독립 매스. 프리팹 루트 = 블록 외곽 bbox 중심, 건물 1층 Y. 구조: 루트(`BuildingInfo`, `LODGroup`) → `LOD0` → 블록 → (P3에서 LOD1·2 추가).
+- 층: 지하층(`floors_below × basement_floor_height_m`, 갈색 재질)부터 지상층까지 층마다 벽 띠, 각 층 바닥에 0.3 m 어두운 띠(층 구분선).
+- 지붕 슬래브 = `top_y − parapet_m`. 지상층 높이는 1층~슬래브를 층수로 균등 분배(관측 지붕고 우선).
+- 파라펫: 바깥면·안쪽면(두께 0.25 m)·상단.
+- 옥탑(`kind: rooftop`): 데이터의 `ground_floor_y`가 아래 블록의 파라펫 상단이라, 벽을 아래 블록 지붕 슬래브까지 내림.
+- 기초 스커트: 블록 바닥보다 지면(`lowest_ground_y` 또는 생성 지형)이 낮으면 지면 아래 0.5 m까지 벽 연장.
+- 감기 방향: 면마다 원하는 법선으로 삼각형 순서를 맞춰서, 데이터 감기(CCW)와 Unity 앞면(시계) 규칙 차이에 영향받지 않음.
+- 메시는 `Models/<코드>_Exterior_Generated.asset`의 하위 에셋. 재생성해도 프리팹·메시 에셋 GUID 유지 → 씬 참조 유지.
+- **주의**: 이 프리팹은 재생성 때 덮어씁니다. P2 이후 손 작업은 별도 프리팹/자식으로 분리해야 합니다(브레인 결정 필요).
+
+## 지형 (`TerrainModel`, `TerrainGenerator`) — 메시 지형을 고른 이유
+
+- Unity Terrain(높이맵)은 셀 사이를 보간해 **수직 옹벽을 만들 수 없음**. 운동장 북쪽 11.6 m 단차(옹벽 #1), 서쪽 7 m(#2)가 경사면으로 뭉개짐.
+- 메시는 관측 제어점을 **정확히 통과**하는 TIN을 쓰고, 단 경계에서 수직 옹벽 면을 따로 만들 수 있음.
+- 1 m 격자, 40 m 청크 → 이후 LOD·스트리밍 단위로 사용 가능. 청크마다 MeshCollider.
+- 단 가장자리 1.5 m 띠는 단 높이 덮개로 덮고, 바깥 관측 지형과 1 m 이상 차이 나는 구간에 옹벽(낙차면/절토면)을 만듦.
+
+## 검증
+
+- 씬 `[Validation]`의 `FootprintOverlay`: 파랑 OSM 원본, 빨강 VWorld 보정안, 초록 생성기 블록, 노랑 출입구, 주황 VWorld 표고점. `BuildingInfo` 라벨: 층수·층고·1층/최고 Y와 해발.
+- 탑뷰 캡처(`topview_campus_overlay.png`): 직교 렌더에 같은 색으로 외곽선 래스터, 10 m 격자. 위성사진은 라이선스상 임포트하지 않으며 위성 대조는 브라우저 화면 비교로만.
+- 1인칭: 씬의 `Player`(정문 마커에서 남쪽을 봄). WASD, Shift 달리기(4 m/s, 걷기 1.4 m/s), Space 점프, F 비행 토글(Q/E 상하), Esc 커서 해제. 눈높이 1.6 m, 계단 0.35 m, 경사 45°.

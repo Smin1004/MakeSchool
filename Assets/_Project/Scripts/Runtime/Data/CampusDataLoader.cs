@@ -152,6 +152,9 @@ namespace MakeSchool.Data
                 float h = F(o, "height_m", "height_above_ground_floor_m");
                 if (!float.IsNaN(h) && !float.IsNaN(k.groundFloorY)) k.topY = k.groundFloorY + h;
             }
+            k.topMaxY = Y(o, m, new[] { "top_max_y" }, new[] { "top_max_elev_m", "roof_max_m" });
+            k.lowestGroundY = Y(o, m, new[] { "lowest_ground_y" }, new[] { "lowest_ground_elev_m" });
+            k.areaM2 = F(o, "area_m2");
             if (float.IsNaN(k.floorHeight) && k.floorsAbove > 0 && !float.IsNaN(k.topY))
                 k.floorHeight = (k.topY - k.Parapet - k.groundFloorY) / k.floorsAbove;
             if (float.IsNaN(k.groundFloorY)) m.warnings.Add($"{b.code}/{k.id}: 1층 바닥 Y 없음");

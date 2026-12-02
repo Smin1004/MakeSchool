@@ -117,7 +117,12 @@ namespace MakeSchool.EditorTools.Generation
         public float Height(float x, float z)
         {
             var p = new Vector2(x, z);
-            foreach (var pl in platforms) if (Polygon2D.Contains(pl.inner, p)) return pl.y;
+            foreach (var pl in platforms)
+            {
+                if (Polygon2D.Contains(pl.inner, p)) return pl.y;
+                // 가장자리 띠는 덮개(단 높이) 아래로만 → 경사면이 덮개 밖으로 튀어나오지 않음
+                if (Polygon2D.Contains(pl.poly, p)) return Mathf.Min(BaseHeight(x, z), pl.y - 0.05f);
+            }
             return BaseHeight(x, z);
         }
 

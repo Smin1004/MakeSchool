@@ -54,6 +54,11 @@ namespace MakeSchool.Data
         public float parapet = float.NaN;
         /// <summary>관측 최고점(파라펫 상단) Y. 없으면 NaN.</summary>
         public float topY = float.NaN;
+        /// <summary>관측 최고점(박공·돌출 포함) Y. 참고용.</summary>
+        public float topMaxY = float.NaN;
+        /// <summary>블록 아래 가장 낮은 지면 Y (관측). 기초 스커트 깊이에 사용.</summary>
+        public float lowestGroundY = float.NaN;
+        public float areaM2 = float.NaN;
 
         public float Parapet => float.IsNaN(parapet) ? 0f : parapet;
         public float BasementH => float.IsNaN(basementFloorHeight) ? floorHeight : basementFloorHeight;
