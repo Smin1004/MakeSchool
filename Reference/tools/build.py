@@ -1,13 +1,16 @@
 """Build Reference/campus.geojson and Reference/campus_local.json from an OSM API dump.
 
-usage: python -I -X utf8 build.py <map.osm> <official_markers.json> <out_dir>
+usage (from repo root):
+  python -I -X utf8 Reference/tools/build.py Reference/raw/osm_map_20261202.osm Reference/raw/official_markers.json Reference
+
+campus_local.json is shaped for Unity's JsonUtility: no nested arrays, every point is {"x":..,"z":..}.
+Values marked *_conf say where each number comes from: "확정" (official), "OSM", "관측", "추정" (estimate).
 """
 import sys, json, math, xml.etree.ElementTree as ET
 
 osm_path, markers_path, out_dir = sys.argv[1:4]
 root = ET.parse(osm_path).getroot()
-nodes = {}
-node_tags = {}
+nodes, node_tags = {}, {}
 for n in root.iter('node'):
     nodes[n.get('id')] = (float(n.get('lat')), float(n.get('lon')))
     tg = {x.get('k'): x.get('v') for x in n.findall('tag')}
@@ -24,8 +27,7 @@ BOUNDARY = '416825608'
 b = [nodes[r] for r in ways[BOUNDARY][0]]
 LAT0 = round((min(p[0] for p in b) + max(p[0] for p in b)) / 2, 7)
 LON0 = round((min(p[1] for p in b) + max(p[1] for p in b)) / 2, 7)
-A = 6378137.0
-F = 1 / 298.257223563
+A, F = 6378137.0, 1 / 298.257223563
 E2 = F * (2 - F)
 phi0 = math.radians(LAT0)
 W = math.sqrt(1 - E2 * math.sin(phi0) ** 2)
@@ -33,13 +35,18 @@ M = A * (1 - E2) / W ** 3          # meridional radius of curvature
 N = A / W                          # prime-vertical radius of curvature
 KX = math.radians(1) * N * math.cos(phi0)   # metres per degree of longitude
 KZ = math.radians(1) * M                    # metres per degree of latitude
+ELEV_DATUM = 48.0                           # Y = H(asl) - 48.0  (see README)
 
 
 def to_local(lat, lon):
     return (round((lon - LON0) * KX, 3), round((lat - LAT0) * KZ, 3))
 
 
-def ring_area(pts):  # signed, pts in local xz, not closed
+def xz(p):
+    return dict(x=p[0], z=p[1])
+
+
+def ring_area(pts):
     s = 0.0
     for i in range(len(pts)):
         x1, z1 = pts[i]
@@ -61,7 +68,7 @@ def centroid(pts):
 
 
 def obb(pts):
-    """Minimum-area oriented bounding box (rotating edges). Returns length, width, azimuth of long side (deg from north, clockwise)."""
+    """Minimum-area oriented bounding box. Returns length, width, azimuth of long side (deg from north, clockwise, 0-180)."""
     best = None
     for i in range(len(pts)):
         x1, z1 = pts[i]
@@ -76,26 +83,72 @@ def obb(pts):
     _, w, h, ang = best
     if h > w:
         w, h, ang = h, w, ang + math.pi / 2
-    az = (90 - math.degrees(ang)) % 180
-    return round(w, 1), round(h, 1), round(az, 1)
+    return dict(length=round(w, 1), width=round(h, 1), azimuth_deg=round((90 - math.degrees(ang)) % 180, 1))
 
 
-# ---- classification ----
-# campus buildings: OSM way id -> metadata. Identification notes live in buildings.md.
-CAMPUS_BUILDINGS = {
-    '1416050558': dict(key='heunghak', name='흥학관', name_en='Heunghak-gwan', map_no=1),
-    '1079180597': dict(key='hocheon', name='호천관', name_en='Hocheon-gwan', map_no=2),
-    '1079180598': dict(key='sejong', name='세종관', name_en='Sejong-gwan', map_no=3),
-    '1079180601': dict(key='seoil', name='서일관', name_en='Seoil-gwan', map_no=4),
-    '1079180602': dict(key='jideok', name='지덕관', name_en='Jideok-gwan', map_no=5),
-    '1079180603': dict(key='nuri', name='누리관', name_en='Nuri-gwan', map_no=6),
-    '1079180600': dict(key='library', name='도서관', name_en='Library', map_no=7),
-    '1079180599': dict(key='baeyang', name='배양관', name_en='Baeyang-gwan', map_no=8),
-    '1416050566': dict(key='student_union', name='학생회관(동아리관)', name_en='Student Union (club building)', map_no=9),
-    '1079180604': dict(key='unknown_604', name='미확인 (누리관-지덕관 사이)', name_en='Unidentified annex', map_no=None),
-}
+def ent(x, z, source, conf, note):
+    return dict(x=x, z=z, source=source, conf=conf, note=note)
+
+
+# ---- campus buildings (code = campus-map number, Docs/PLAN.md 2.2) ----
+# floor heights, roofs, ground elevations and path-derived entrances are estimates; see buildings.md for reasoning.
+SPECS = [
+    dict(code='B01_Heunghak', map_no=1, name='흥학관', name_en='Heunghak Hall', osm='1416050558', official='흥학관',
+         floor_height_m=4.2, roof_type='flat', roof_notes='태양광 패널 (위성사진 관측)',
+         facade_notes='청록빛 유리 커튼월 + 흰색/밝은 회색 수직 프레임, 상부 돌출 박스 매스 (공식 사진 관측)',
+         ground_elev=48.5, ground_range=[47, 51],
+         entrances=[ent(8.673, 59.013, 'OSM node/13013239350 (entrance=yes)', 'OSM', '서측, 정문 진입마당 쪽'),
+                    ent(44.718, 62.919, 'OSM node/13013239477 (entrance=yes)', 'OSM', '동측, 계단 way/1416050581 옆')]),
+    dict(code='B02_Hocheon', map_no=2, name='호천관', name_en='Hocheon Hall', osm='1079180597', official='호천관',
+         floor_height_m=3.5, roof_type='flat', roof_notes='옥상 설비 (위성사진 관측). 높이 상한 40 m (2013 서울시 도시계획위원회)',
+         facade_notes='회색 유리 커튼월 + 회색 패널, 저층 포디움과 외부 계단 (공식 사진 관측)',
+         ground_elev=48.0, ground_range=[47, 49],
+         entrances=[ent(24.616, 105.029, 'OSM node/13013239351 (entrance=yes)', 'OSM', '북서측, 용마산로90길 쪽')]),
+    dict(code='B03_Sejong', map_no=3, name='세종관', name_en='Sejong Hall', osm='1079180598', official='세종관',
+         floor_height_m=3.6, roof_type='flat', roof_notes='',
+         facade_notes='흰색 외벽 + 파란 수직 띠, 연청색 창 (공식 사진 관측)',
+         ground_elev=53.0, ground_range=[48, 58],
+         entrances=[ent(58.682, 31.143, 'OSM node/13013239478 (entrance=yes)', 'OSM', '서측, 운동장 쪽')]),
+    dict(code='B04_Seoil', map_no=4, name='서일관', name_en='Seoil Hall', osm='1079180601', official='서일관',
+         floor_height_m=3.6, roof_type='flat', roof_notes='옥상정원(위성사진 녹지) + 정면 중앙 삼각 박공 파라펫 (공식 사진 관측)',
+         facade_notes='아이보리 석재풍 외벽, 파란 유리, 중앙 유리 계단실 (공식 사진 관측)',
+         ground_elev=59.0, ground_range=[56, 63], entrances=[]),
+    dict(code='B05_Jideok', map_no=5, name='지덕관', name_en='Jideok Hall', osm='1079180602', official='지덕관',
+         floor_height_m=3.6, roof_type='flat', roof_notes='',
+         facade_notes='흰색 패널 + 파란 포인트, 계단식 발코니, 정면 외부 계단 (공식 사진 관측)',
+         ground_elev=58.0, ground_range=[55, 61],
+         entrances=[ent(-27.027, -22.52, 'OSM footway way/1416050574 끝점', '추정', '북측'),
+                    ent(-33.156, -79.202, 'OSM footway way/1416050570 끝점', '추정', '남측')]),
+    dict(code='B06_Nuri', map_no=6, name='누리관', name_en='Nuri Hall', osm='1079180603', official='누리관',
+         floor_height_m=3.6, roof_type='flat', roof_notes='저층 날개에 파란 지붕 (공식 사진 관측)',
+         facade_notes='회색 노출콘크리트(시멘트) 외벽 (공식 사진 관측)',
+         ground_elev=57.0, ground_range=[54, 60], entrances=[]),
+    dict(code='B07_Library', map_no=7, name='도서관', name_en='Library', osm='1079180600', official='도서관',
+         floor_height_m=3.6, roof_type='flat', roof_notes='원통형 계단 타워가 지붕 위로 돌출 (공식 사진 관측)',
+         facade_notes='흰색 타워 + 청록빛 유리 원통형 계단 타워 (공식 사진 관측)',
+         ground_elev=64.0, ground_range=[60, 68], entrances=[]),
+    dict(code='B08_Baeyang', map_no=8, name='배양관', name_en='Baeyang Hall', osm='1079180599', official='배양관',
+         floor_height_m=3.6, roof_type='flat', roof_notes='입면 상단 박공 장식 여러 개, 7층 하늘공원 (공식 사진 관측 + 층별 안내)',
+         facade_notes='아이보리 고전풍 외벽, 박공, 입구 열주, 청록 창 (공식 사진 관측)',
+         ground_elev=62.0, ground_range=[58, 66],
+         entrances=[ent(-39.542, -102.465, 'OSM footway way/1416050571 끝점', '추정', '북측 보행 출입'),
+                    ent(-62.533, -77.847, 'OSM 도로 way/239719824(용마산로86길) 끝점', '추정', '북서측 차량 진입, 하부층(B층) 레벨일 가능성')]),
+    dict(code='B09_Club', map_no=9, name='동아리관', name_en='Club Building (학생회관)', osm='1416050566', official='학생회관',
+         floor_height_m=4.5, roof_type='flat', roof_notes='',
+         facade_notes='짙은 갈색(브론즈) 금속 수직 루버 + 유리, 1층 청록 유리 (공식 사진 관측)',
+         ground_elev=50.0, ground_range=[47, 54],
+         entrances=[ent(-11.597, 21.987, 'OSM footway way/1416050578 끝점', '추정', '북측')]),
+    dict(code='B10_MainGate', map_no=10, name='정문', name_en='Main Gate', osm=None, official='정문',
+         floor_height_m=3.5, roof_type='flat', roof_notes='',
+         facade_notes='흰색 저층 경비동 + 파란 간판, 차량 차단기 (공식 사진 관측)',
+         ground_elev=48.0, ground_range=[47, 49], entrances=[], floors_above_est=1),
+]
+UNIDENTIFIED = {'1079180604': dict(code='U01_Way1079180604', name='미확인 동 (누리관-지덕관 사이, 누리관 부속동 가능성)')}
 NEIGHBOR_SCHOOL = {'1079180606', '1079180607', '1079180609', '1079180610', '1079180611', '1079180612'}
-FLOORS = json.load(open(markers_path, encoding='utf-8'))  # official site data keyed by name
+OSM_TO_SPEC = {s['osm']: s for s in SPECS if s['osm']}
+OFFICIAL = json.load(open(markers_path, encoding='utf-8'))  # seoil.ac.kr markers + floor counts
+PARAPET = 1.2
+BASEMENT_FLOOR_HEIGHT = 3.6
 
 BBOX = (37.5844, 37.5892, 127.0950, 127.1000)
 
@@ -104,7 +157,20 @@ def in_bbox(p):
     return BBOX[0] <= p[0] <= BBOX[1] and BBOX[2] <= p[1] <= BBOX[3]
 
 
-features, local = [], dict(buildings=[], context_buildings=[], areas=[], lines=[], points=[])
+def num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+bl = [nodes[r] for r in ways[BOUNDARY][0]]
+BLAT = (min(q[0] for q in bl), max(q[0] for q in bl))
+BLON = (min(q[1] for q in bl), max(q[1] for q in bl))
+
+features = []
+footprints = {}
+local = dict(buildings=[], unidentified_buildings=[], surrounding_buildings=[], areas=[], lines=[], points=[])
 KEEP = ('building', 'highway', 'leisure', 'amenity', 'landuse', 'barrier', 'natural', 'man_made')
 for wid, (refs, tags, ver, ts) in ways.items():
     if not any(k in tags for k in KEEP):
@@ -116,90 +182,114 @@ for wid, (refs, tags, ver, ts) in ways.items():
     is_area = closed and 'highway' not in tags
     if wid == BOUNDARY:
         role = 'campus_boundary'
-    elif wid in CAMPUS_BUILDINGS:
+    elif wid in OSM_TO_SPEC:
         role = 'campus_building'
+    elif wid in UNIDENTIFIED:
+        role = 'unidentified_building'
     elif wid in NEIGHBOR_SCHOOL:
         role = 'neighbor_school'
     elif 'building' in tags:
-        role = 'context_building'
+        role = 'surrounding_building'
     elif tags.get('leisure') == 'pitch' and tags.get('name') == '대운동장':
         role = 'campus_feature'
     else:
-        # inside-campus lines/areas: majority of nodes inside the boundary bbox
-        bl = [nodes[r] for r in ways[BOUNDARY][0]]
-        inside = sum(1 for p in pts if min(q[0] for q in bl) <= p[0] <= max(q[0] for q in bl)
-                     and min(q[1] for q in bl) <= p[1] <= max(q[1] for q in bl))
-        role = 'campus_feature' if inside == len(pts) and 'highway' in tags and tags.get('highway') in ('service', 'steps', 'footway') else 'context'
+        inside = all(BLAT[0] <= p[0] <= BLAT[1] and BLON[0] <= p[1] <= BLON[1] for p in pts)
+        role = 'campus_feature' if inside and tags.get('highway') in ('service', 'steps', 'footway') else 'context'
     props = dict(osm_id=f'way/{wid}', osm_version=int(ver), osm_timestamp=ts, role=role, **tags)
-    if wid in CAMPUS_BUILDINGS:
-        props.update({k: v for k, v in CAMPUS_BUILDINGS[wid].items()})
+    if wid in OSM_TO_SPEC:
+        s = OSM_TO_SPEC[wid]
+        props.update(code=s['code'], map_no=s['map_no'], name_ko=s['name'])
     coords = [[p[1], p[0]] for p in pts]
     geom = dict(type='Polygon', coordinates=[coords]) if is_area else dict(type='LineString', coordinates=coords)
     features.append(dict(type='Feature', id=f'way/{wid}', properties=props, geometry=geom))
 
     lp = [to_local(*p) for p in pts]
-    if is_area:
-        ring = lp[:-1]
-        if ring_area(ring) < 0:
-            ring = ring[::-1]  # normalise to CCW seen from above (+Y)
-        entry = dict(osm_id=f'way/{wid}', role=role, tags=tags,
-                     area_m2=round(ring_area(ring), 1), centroid_xz=list(centroid(ring)),
-                     footprint_xz=[list(p) for p in ring])
-        if 'building' in tags:
-            L, Wd, az = obb(ring)
-            entry.update(obb_length_m=L, obb_width_m=Wd, long_axis_azimuth_deg=az)
-        if role == 'campus_building':
-            meta = CAMPUS_BUILDINGS[wid]
-            entry = dict(key=meta['key'], name=meta['name'], name_en=meta['name_en'], map_no=meta['map_no'], **entry)
-            fl = FLOORS.get(meta['name'].split('(')[0])
-            if fl:
-                entry.update(floors_above=fl['floors_above'], floors_below=fl['floors_below'],
-                             floors_source=fl['source'], official_marker_latlon=fl['marker'],
-                             official_marker_xz=list(to_local(*fl['marker'])))
-            local['buildings'].append(entry)
-        elif role in ('context_building', 'neighbor_school'):
-            local['context_buildings'].append(entry)
-        else:
-            local['areas'].append(entry)
+    if not is_area:
+        local['lines'].append(dict(osm_id=f'way/{wid}', role=role, kind=tags.get('highway', ''), name=tags.get('name', ''),
+                                   points=[xz(p) for p in lp], tags=tags))
+        continue
+    ring = lp[:-1]
+    if ring_area(ring) < 0:
+        ring = ring[::-1]  # CCW seen from above (+Y)
+    geo = dict(footprint=[xz(p) for p in ring], area_m2=round(ring_area(ring), 1), centroid=xz(centroid(ring)))
+    if role == 'campus_building':
+        footprints[wid] = (ring, geo)
+    elif role == 'unidentified_building':
+        local['unidentified_buildings'].append(dict(osm_id=f'way/{wid}', **UNIDENTIFIED[wid], obb=obb(ring), **geo,
+                                                    status='미확보 (정체 미확인, 층수·높이 정보 없음)'))
+    elif role in ('surrounding_building', 'neighbor_school'):
+        local['surrounding_buildings'].append(dict(
+            osm_id=f'way/{wid}', role=role, name=tags.get('name', ''), kind=tags.get('building', ''),
+            levels=num(tags.get('building:levels')), height_m=num(tags.get('height')),
+            height_source='OSM height tag' if tags.get('height') else '없음', obb=obb(ring), **geo, tags=tags))
     else:
-        local['lines'].append(dict(osm_id=f'way/{wid}', role=role, tags=tags, points_xz=[list(p) for p in lp]))
+        local['areas'].append(dict(osm_id=f'way/{wid}', role=role, name=tags.get('name', ''),
+                                   kind=tags.get('leisure') or tags.get('landuse') or tags.get('amenity') or '', **geo, tags=tags))
+
+for s in SPECS:
+    off = OFFICIAL[s['official']]
+    fa = off['floors_above'] if off['floors_above'] is not None else s.get('floors_above_est')
+    fb = off['floors_below'] if off['floors_below'] is not None else 0
+    floors_conf = '확정 (seoil.ac.kr 층별 안내)' if off['floors_above'] is not None else '추정 (공식 사진: 단층 경비동)'
+    e = dict(code=s['code'], map_no=s['map_no'], name=s['name'], name_en=s['name_en'],
+             osm_id=f"way/{s['osm']}" if s['osm'] else '',
+             outline_status='OSM' if s['osm'] else '미확보 (OSM 외곽선 없음, 위치는 공식 마커)')
+    if s['osm']:
+        ring, geo = footprints[s['osm']]
+        e.update(geo, obb=obb(ring))
+    else:
+        e.update(footprint=[], area_m2=0, centroid=xz(to_local(*off['marker'])), obb=dict(length=0, width=0, azimuth_deg=0))
+    above = round(fa * s['floor_height_m'] + PARAPET, 1)
+    e.update(
+        official_marker=xz(to_local(*off['marker'])),
+        floors_above=fa, floors_below=fb, floors_conf=floors_conf,
+        floor_height_m=s['floor_height_m'], basement_floor_height_m=BASEMENT_FLOOR_HEIGHT, parapet_m=PARAPET,
+        floor_height_conf='추정 (buildings.md 2절)',
+        height_above_ground_floor_m=above,
+        height_conf='상한 확정(≤40 m), 값은 추정' if s['code'] == 'B02_Hocheon' else '추정 (층수 × 층고 + 파라펫)',
+        roof_type=s['roof_type'], roof_notes=s['roof_notes'], facade_notes=s['facade_notes'],
+        ground_floor_elev_m=s['ground_elev'], ground_floor_elev_min_m=s['ground_range'][0], ground_floor_elev_max_m=s['ground_range'][1],
+        ground_floor_y=round(s['ground_elev'] - ELEV_DATUM, 1), ground_floor_elev_conf='추정 (terrain.md 2절)',
+        entrances=s['entrances'])
+    local['buildings'].append(e)
 
 for nid, tg in node_tags.items():
     p = nodes[nid]
-    if not in_bbox(p):
-        continue
-    if not any(k in tg for k in ('entrance', 'amenity', 'highway', 'barrier', 'natural', 'man_made')):
+    if not in_bbox(p) or not any(k in tg for k in ('entrance', 'amenity', 'highway', 'barrier', 'natural', 'man_made')):
         continue
     features.append(dict(type='Feature', id=f'node/{nid}', properties=dict(osm_id=f'node/{nid}', role='point', **tg),
                          geometry=dict(type='Point', coordinates=[p[1], p[0]])))
-    local['points'].append(dict(osm_id=f'node/{nid}', tags=tg, xz=list(to_local(*p))))
+    kind = 'entrance' if 'entrance' in tg else (tg.get('amenity') or tg.get('highway') or tg.get('barrier') or '')
+    local['points'].append(dict(osm_id=f'node/{nid}', source='OSM', name=tg.get('name', ''), kind=kind,
+                                **xz(to_local(*p)), tags=tg))
 
-# official campus-map markers (seoil.ac.kr) as points
-for name, fl in FLOORS.items():
-    lat, lon = fl['marker']
+code_by_official = {s['official']: s['code'] for s in SPECS}
+for name, off in OFFICIAL.items():
+    lat, lon = off['marker']
     features.append(dict(type='Feature', id=f'seoil-marker/{name}',
-                         properties=dict(role='official_marker', name=name, source='https://www.seoil.ac.kr/campusMap/seoil/4/view.do'),
+                         properties=dict(role='official_marker', name=name, code=code_by_official.get(name, ''),
+                                         source='https://www.seoil.ac.kr/campusMap/seoil/4/view.do'),
                          geometry=dict(type='Point', coordinates=[lon, lat])))
-    local['points'].append(dict(osm_id=None, source='seoil.ac.kr campus map marker', tags=dict(name=name), xz=list(to_local(lat, lon))))
+    local['points'].append(dict(osm_id='', source='seoil.ac.kr campus map marker', name=name, kind='official_marker',
+                                code=code_by_official.get(name, ''), **xz(to_local(lat, lon))))
 
-local['buildings'].sort(key=lambda e: (e['map_no'] is None, e['map_no'] or 0))
 bnd = next(a for a in local['areas'] if a['role'] == 'campus_boundary')
 meta = dict(
     origin=dict(lat=LAT0, lon=LON0, definition='center of the bounding box of OSM way 416825608 (campus boundary)'),
-    units='metre', axes=dict(x='east', z='north', y='up (not set here; terrain.md)'),
-    projection='local tangent plane on WGS84: x=(lon-lon0)*KX, z=(lat-lat0)*KZ with KX=N*cos(lat0)*pi/180, KZ=M*pi/180 (N,M = prime-vertical / meridional radii at lat0). Error < 1 cm within 300 m of the origin.',
+    units='metre', axes=dict(x='east', y='up', z='north'),
+    elevation_datum_m=ELEV_DATUM,
+    y_definition='Y = 해발고도(m) - 48.0. 고정 규약이며, 더 나은 DEM이 들어와도 바뀌지 않는다 (README 좌표계 절).',
+    projection='local tangent plane on WGS84: x=(lon-lon0)*KX, z=(lat-lat0)*KZ, KX=N*cos(lat0)*pi/180, KZ=M*pi/180 (N, M = prime-vertical / meridional radii at lat0). Error < 1 cm within 300 m of the origin.',
     KX_m_per_deg_lon=round(KX, 4), KZ_m_per_deg_lat=round(KZ, 4),
     winding='footprints are open rings (no repeated last vertex), counter-clockwise seen from above (+Y)',
-    source='OpenStreetMap API 0.6 map call, (c) OpenStreetMap contributors, ODbL 1.0',
-    unity_note='Unity: new Vector3(x, groundY, z). Unity is left-handed with +Z forward; with +X=east and +Z=north the map is not mirrored when viewed from above.',
+    json_shape='JsonUtility-friendly: points are {x,z} objects; tags objects are informational and can be ignored',
+    source='OpenStreetMap API 0.6 map call (c) OpenStreetMap contributors, ODbL 1.0; floors/markers from seoil.ac.kr campus map',
+    retrieved='2026-12-02',
     campus_boundary_area_m2=bnd['area_m2'],
 )
-out = dict(meta=meta, **local)
 json.dump(dict(type='FeatureCollection', features=features), open(f'{out_dir}/campus.geojson', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-json.dump(out, open(f'{out_dir}/campus_local.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-print('origin', LAT0, LON0, 'KX', KX, 'KZ', KZ, 'features', len(features))
+json.dump(dict(meta=meta, **local), open(f'{out_dir}/campus_local.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+print('origin', LAT0, LON0, 'features', len(features))
 for e in local['buildings']:
-    print(e['map_no'], e['name'], e['area_m2'], e['centroid_xz'], e.get('obb_length_m'), e.get('obb_width_m'), e.get('long_axis_azimuth_deg'), e.get('floors_above'), e.get('floors_below'), e.get('official_marker_xz'))
-print('boundary area', bnd['area_m2'])
-for e in local['areas']:
-    print('AREA', e['osm_id'], e['tags'].get('name'), e['area_m2'], e['centroid_xz'])
+    print(e['code'], e['area_m2'], e['centroid'], e['obb'], e['floors_above'], e['floors_below'], e['floor_height_m'],
+          e['height_above_ground_floor_m'], e['ground_floor_y'], len(e['entrances']))

@@ -37,13 +37,13 @@ def query(dataset, pts):
 
 
 grid_pts = [ll(x, z) for z in ZS for x in XS]
-keypts = {b['name']: b['centroid_xz'] for b in d['buildings']}
+keypts = {b['code']: [b['centroid']['x'], b['centroid']['z']] for b in d['buildings']}
 for p in d['points']:
-    if p.get('source'):
-        keypts['marker:' + p['tags']['name']] = p['xz']
+    if p['kind'] == 'official_marker':
+        keypts['marker:' + p['name']] = [p['x'], p['z']]
 for a in d['areas']:
-    if a['tags'].get('name') == '대운동장':
-        keypts['대운동장 중심'] = a['centroid_xz']
+    if a['name'] == '대운동장':
+        keypts['pitch_center'] = [a['centroid']['x'], a['centroid']['z']]
 names = list(keypts)
 kp_ll = [ll(*keypts[n]) for n in names]
 out = dict(meta=dict(
@@ -51,12 +51,13 @@ out = dict(meta=dict(
     retrieved='2026-12-02', interpolation='bilinear', vertical_datum='EGM96 geoid (orthometric, ~= MSL)',
     warning='30 m resolution surface model: includes building/tree heights partially, vertical error several metres. Use only for overall slope until a 5 m NGII DEM is obtained.',
     grid=dict(x_values=XS, z_values=ZS, step_m=STEP, layout='rows ordered by z ascending, each row x ascending'),
-    origin=d['meta']['origin']))
+    origin=d['meta']['origin'], elevation_datum_m=d['meta']['elevation_datum_m'],
+    note_y='Y = elev_m - elevation_datum_m'))
 for ds in ('srtm30m', 'aster30m'):
     g = query(ds, grid_pts)
     out[ds] = dict(grid=[g[i * len(XS):(i + 1) * len(XS)] for i in range(len(ZS))])
     k = query(ds, kp_ll)
-    out[ds]['points'] = {n: dict(xz=keypts[n], elev_m=e) for n, e in zip(names, k)}
+    out[ds]['points'] = {n: dict(x=keypts[n][0], z=keypts[n][1], elev_m=e, y=round(e - d['meta']['elevation_datum_m'], 1)) for n, e in zip(names, k)}
     print(ds, 'min', min(g), 'max', max(g))
     for n, e in zip(names, k):
         print(' ', n, keypts[n], e)

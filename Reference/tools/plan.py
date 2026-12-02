@@ -23,28 +23,30 @@ else:
 fillop = '0' if bg else '0.6'
 for a in d['areas']:
     col = {'campus_boundary': '#d22', }.get(a['role'], '#6a6')
-    if a['tags'].get('leisure') == 'pitch':
+    if a['kind'] == 'pitch':
         col = '#2a2'
-    o.append(f'<polygon points="{" ".join(P(*p) for p in a["footprint_xz"])}" fill="{col}" fill-opacity="{0 if a["role"]=="campus_boundary" else 0.15}" stroke="{col}" stroke-width="2" stroke-dasharray="{"8,4" if a["role"]=="campus_boundary" else ""}"/>')
+    o.append(f'<polygon points="{" ".join(P(*p) for p in [(q["x"],q["z"]) for q in a["footprint"]])}" fill="{col}" fill-opacity="{0 if a["role"]=="campus_boundary" else 0.15}" stroke="{col}" stroke-width="2" stroke-dasharray="{"8,4" if a["role"]=="campus_boundary" else ""}"/>')
 for l in d['lines']:
-    hw = l['tags'].get('highway')
+    hw = l['kind']
     col = '#999' if hw in ('footway', 'path', 'steps') else '#555'
-    o.append(f'<polyline points="{" ".join(P(*p) for p in l["points_xz"])}" fill="none" stroke="{col}" stroke-width="{1.5 if col=="#999" else 3}" stroke-opacity="0.8"/>')
-for b in d['context_buildings']:
-    o.append(f'<polygon points="{" ".join(P(*p) for p in b["footprint_xz"])}" fill="#bbb" fill-opacity="{fillop}" stroke="#888" stroke-width="1.5"/>')
+    o.append(f'<polyline points="{" ".join(P(*p) for p in [(q["x"],q["z"]) for q in l["points"]])}" fill="none" stroke="{col}" stroke-width="{1.5 if col=="#999" else 3}" stroke-opacity="0.8"/>')
+for b in d['surrounding_buildings'] + d['unidentified_buildings']:
+    o.append(f'<polygon points="{" ".join(P(*p) for p in [(q["x"],q["z"]) for q in b["footprint"]])}" fill="#bbb" fill-opacity="{fillop}" stroke="#888" stroke-width="1.5"/>')
 for b in d['buildings']:
-    col = '#36c' if b['map_no'] else '#e80'
-    o.append(f'<polygon points="{" ".join(P(*p) for p in b["footprint_xz"])}" fill="{col}" fill-opacity="{0.15 if bg else 0.45}" stroke="{col}" stroke-width="2.5"/>')
-    cx, cz = b['centroid_xz']
-    lab = f'{b["map_no"] or "?"} {b["name"].split("(")[0]}'
+    if not b['footprint']:
+        continue
+    col = '#36c'
+    o.append(f'<polygon points="{" ".join(P(*p) for p in [(q["x"],q["z"]) for q in b["footprint"]])}" fill="{col}" fill-opacity="{0.15 if bg else 0.45}" stroke="{col}" stroke-width="2.5"/>')
+    cx, cz = b['centroid']['x'], b['centroid']['z']
+    lab = b['code']
     x, y = P(cx, cz).split(',')
     o.append(f'<text x="{x}" y="{y}" font-size="{3.5*S:.0f}" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">{html.escape(lab)}</text>')
 for p in d['points']:
-    if p.get('source'):
-        x, y = P(*p['xz']).split(',')
-        o.append(f'<circle cx="{x}" cy="{y}" r="5" fill="#f0f" stroke="#000"/><text x="{float(x)+7}" y="{float(y)-4}" font-size="{2.6*S:.0f}" fill="#f0f" stroke="#000" stroke-width="2" paint-order="stroke">{html.escape(p["tags"]["name"])}</text>')
-    elif 'entrance' in p['tags']:
-        x, y = P(*p['xz']).split(',')
+    if p['kind'] == 'official_marker':
+        x, y = P(p['x'], p['z']).split(',')
+        o.append(f'<circle cx="{x}" cy="{y}" r="5" fill="#f0f" stroke="#000"/><text x="{float(x)+7}" y="{float(y)-4}" font-size="{2.6*S:.0f}" fill="#f0f" stroke="#000" stroke-width="2" paint-order="stroke">{html.escape(p["name"])}</text>')
+    elif p['kind'] == 'entrance':
+        x, y = P(p['x'], p['z']).split(',')
         o.append(f'<rect x="{float(x)-3}" y="{float(y)-3}" width="6" height="6" fill="#ff0" stroke="#000"/>')
 # grid every 50 m + origin + north arrow
 for gx in range(-100, 141, 50):
