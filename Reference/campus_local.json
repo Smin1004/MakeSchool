@@ -73,34 +73,118 @@
    "floors_above": 4,
    "floors_below": 2,
    "floors_conf": "확정 (seoil.ac.kr 층별 안내)",
-   "floor_height_m": 4.2,
-   "basement_floor_height_m": 3.6,
+   "floor_height_m": 4.1,
+   "basement_floor_height_m": 4.1,
    "parapet_m": 1.2,
-   "floor_height_conf": "추정 (buildings.md 2절)",
-   "height_above_ground_floor_m": 18.0,
-   "height_conf": "추정 (층수 × 층고 + 파라펫)",
+   "floor_height_conf": "관측 계산 ((주 지붕 - 1층 바닥 - 파라펫 1.2) / 지상 층수)",
+   "height_above_ground_floor_m": 17.8,
+   "height_conf": "관측 (VWorld 3D 주 지붕고 - 1층 바닥)",
    "roof_type": "flat",
    "roof_notes": "태양광 패널 (위성사진 관측)",
-   "facade_notes": "청록빛 유리 커튼월 + 흰색/밝은 회색 수직 프레임, 상부 돌출 박스 매스 (공식 사진 관측)",
+   "facade_notes": "차콜(짙은 회색) 금속 격자 프레임 + 청록빛 유리 커튼월, 2층 후퇴(기둥 노출) + 3-4층 돌출 박스, 서측에 운동장 레벨로 오르는 대계단 (로드뷰 2026-07 관측, facades.md)",
    "ground_floor_elev_m": 48.5,
-   "ground_floor_elev_min_m": 47,
-   "ground_floor_elev_max_m": 51,
+   "ground_floor_elev_min_m": 47.6,
+   "ground_floor_elev_max_m": 49.0,
    "ground_floor_y": 0.5,
-   "ground_floor_elev_conf": "추정 (terrain.md 2절)",
+   "ground_floor_elev_conf": "관측 (VWorld DEM/3D, vworld_measurements.json)",
    "entrances": [
     {
      "x": 8.673,
      "z": 59.013,
      "source": "OSM node/13013239350 (entrance=yes)",
      "conf": "OSM",
-     "note": "서측, 정문 진입마당 쪽"
+     "note": "서측, 정문 쪽. 지면 레벨 = B2",
+     "ground_elev_m": 40.5,
+     "ground_y": -7.5,
+     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)"
     },
     {
      "x": 44.718,
      "z": 62.919,
      "source": "OSM node/13013239477 (entrance=yes)",
      "conf": "OSM",
-     "note": "동측, 계단 way/1416050581 옆"
+     "note": "동측, 계단 way/1416050581 옆. 지면 레벨 = 1F 부근",
+     "ground_elev_m": 47.6,
+     "ground_y": -0.4,
+     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)"
+    }
+   ],
+   "basement_floor_height_conf": "관측 계산 (B2 = 도로 40.3, 1F 48.5)",
+   "lowest_exposed_floor": "B2",
+   "lowest_exposed_elev_m": 40.3,
+   "lowest_exposed_y": -7.7,
+   "prev_estimate": {
+    "floor_height_m": 4.2,
+    "height_above_ground_floor_m": 18.0,
+    "ground_floor_elev_m": 48.5,
+    "note": "P0 1차 추정값 (2026-12-02 1차 커밋)"
+   },
+   "vworld_basis": "서측(정문) B2 바닥 = 도로 40.3 m (VWorld DEM). 서측 노출 높이 66.3-40.3 = 26.0 m = 6개 층(B2~4F) + 파라펫 -> 층고 4.1. 1F = 40.3 + 2x4.1 = 48.5 (동측 출입구 지면 47.6과 일치). 2F ≈ 52.6 = 운동장 52.0과 연결.",
+   "roof_main_elev_m": 66.3,
+   "roof_top_elev_m": 67.9,
+   "height_top_above_ground_floor_m": 19.4,
+   "footprint_corrected": [
+    {
+     "x": 6.2,
+     "z": 57.2
+    },
+    {
+     "x": 6.2,
+     "z": 54.2
+    },
+    {
+     "x": 9.2,
+     "z": 52.8
+    },
+    {
+     "x": 51.2,
+     "z": 49.8
+    },
+    {
+     "x": 51.2,
+     "z": 64.8
+    },
+    {
+     "x": 48.2,
+     "z": 66.2
+    },
+    {
+     "x": 33.2,
+     "z": 66.2
+    },
+    {
+     "x": 28.8,
+     "z": 69.2
+    },
+    {
+     "x": 12.2,
+     "z": 70.8
+    },
+    {
+     "x": 10.8,
+     "z": 63.2
+    },
+    {
+     "x": 7.8,
+     "z": 63.2
+    },
+    {
+     "x": 6.2,
+     "z": 58.8
+    }
+   ],
+   "footprint_corrected_area_m2": 718.9,
+   "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "roof_blocks": [
+    {
+     "roof_m": 66.3,
+     "roof_max_m": 67.9,
+     "area_m2": 700,
+     "center": {
+      "x": 29.6,
+      "z": 59.5
+     },
+     "dtm_under_p50_m": 47.3
     }
    ]
   },
@@ -182,27 +266,139 @@
    "floors_above": 11,
    "floors_below": 1,
    "floors_conf": "확정 (seoil.ac.kr 층별 안내)",
-   "floor_height_m": 3.5,
+   "floor_height_m": 3.6,
    "basement_floor_height_m": 3.6,
    "parapet_m": 1.2,
-   "floor_height_conf": "추정 (buildings.md 2절)",
-   "height_above_ground_floor_m": 39.7,
-   "height_conf": "상한 확정(≤40 m), 값은 추정",
+   "floor_height_conf": "관측 계산 ((주 지붕 - 1층 바닥 - 파라펫 1.2) / 지상 층수)",
+   "height_above_ground_floor_m": 40.3,
+   "height_conf": "관측 (VWorld 3D 주 지붕고 - 1층 바닥) / 서울시 40 m 상한과 일치",
    "roof_type": "flat",
    "roof_notes": "옥상 설비 (위성사진 관측). 높이 상한 40 m (2013 서울시 도시계획위원회)",
    "facade_notes": "회색 유리 커튼월 + 회색 패널, 저층 포디움과 외부 계단 (공식 사진 관측)",
-   "ground_floor_elev_m": 48.0,
-   "ground_floor_elev_min_m": 47,
-   "ground_floor_elev_max_m": 49,
-   "ground_floor_y": 0.0,
-   "ground_floor_elev_conf": "추정 (terrain.md 2절)",
+   "ground_floor_elev_m": 40.0,
+   "ground_floor_elev_min_m": 39.5,
+   "ground_floor_elev_max_m": 40.5,
+   "ground_floor_y": -8.0,
+   "ground_floor_elev_conf": "관측 (VWorld DEM/3D, vworld_measurements.json)",
    "entrances": [
     {
      "x": 24.616,
      "z": 105.029,
      "source": "OSM node/13013239351 (entrance=yes)",
      "conf": "OSM",
-     "note": "북서측, 용마산로90길 쪽"
+     "note": "북서측, 용마산로90길 쪽. 1F (로드뷰: 유리 출입구 + 캐노피, 왼쪽에 B1 주차장 램프)",
+     "ground_elev_m": 40.0,
+     "ground_y": -8.0,
+     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)"
+    }
+   ],
+   "lowest_exposed_floor": "1F",
+   "lowest_exposed_elev_m": 40.0,
+   "lowest_exposed_y": -8.0,
+   "prev_estimate": {
+    "floor_height_m": 3.5,
+    "height_above_ground_floor_m": 39.7,
+    "ground_floor_elev_m": 48.0,
+    "note": "P0 1차 추정값 (2026-12-02 1차 커밋)"
+   },
+   "vworld_basis": "1F = 북측 출입구(OSM node 13013239351) 지면 40.0 m. 주 지붕 80.3 -> 40.3 m (서울시 높이 40 m 이내 조건과 일치). (40.3-1.2)/11 = 3.55. 84.7 m = 옥탑(약 280 m2). 동측 72.7 m 저층부.",
+   "roof_main_elev_m": 80.3,
+   "roof_top_elev_m": 84.7,
+   "height_top_above_ground_floor_m": 44.7,
+   "footprint_corrected": [
+    {
+     "x": 21.2,
+     "z": 94.8
+    },
+    {
+     "x": 43.8,
+     "z": 85.8
+    },
+    {
+     "x": 46.8,
+     "z": 112.8
+    },
+    {
+     "x": 49.8,
+     "z": 117.2
+    },
+    {
+     "x": 46.8,
+     "z": 85.8
+    },
+    {
+     "x": 52.8,
+     "z": 84.2
+    },
+    {
+     "x": 57.2,
+     "z": 118.8
+    },
+    {
+     "x": 48.2,
+     "z": 118.8
+    },
+    {
+     "x": 46.8,
+     "z": 126.2
+    },
+    {
+     "x": 34.8,
+     "z": 127.8
+    },
+    {
+     "x": 30.2,
+     "z": 118.8
+    },
+    {
+     "x": 30.2,
+     "z": 109.8
+    },
+    {
+     "x": 27.2,
+     "z": 103.8
+    },
+    {
+     "x": 24.2,
+     "z": 103.8
+    },
+    {
+     "x": 21.2,
+     "z": 96.2
+    }
+   ],
+   "footprint_corrected_area_m2": 927.0,
+   "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "roof_blocks": [
+    {
+     "roof_m": 80.3,
+     "roof_max_m": 80.3,
+     "area_m2": 407,
+     "center": {
+      "x": 35.7,
+      "z": 106.5
+     },
+     "dtm_under_p50_m": 41.0
+    },
+    {
+     "roof_m": 84.7,
+     "roof_max_m": 85.1,
+     "area_m2": 279,
+     "center": {
+      "x": 39.4,
+      "z": 107.1
+     },
+     "dtm_under_p50_m": 41.6
+    },
+    {
+     "roof_m": 72.7,
+     "roof_max_m": 73.4,
+     "area_m2": 218,
+     "center": {
+      "x": 51.5,
+      "z": 102.1
+     },
+     "dtm_under_p50_m": 43.7
     }
    ]
   },
@@ -276,27 +472,111 @@
    "floors_above": 9,
    "floors_below": 1,
    "floors_conf": "확정 (seoil.ac.kr 층별 안내)",
-   "floor_height_m": 3.6,
+   "floor_height_m": 3.2,
    "basement_floor_height_m": 3.6,
    "parapet_m": 1.2,
-   "floor_height_conf": "추정 (buildings.md 2절)",
-   "height_above_ground_floor_m": 33.6,
-   "height_conf": "추정 (층수 × 층고 + 파라펫)",
+   "floor_height_conf": "관측 계산 ((주 지붕 - 1층 바닥 - 파라펫 1.2) / 지상 층수)",
+   "height_above_ground_floor_m": 30.1,
+   "height_conf": "관측 (VWorld 3D 주 지붕고 - 1층 바닥)",
    "roof_type": "flat",
    "roof_notes": "",
    "facade_notes": "흰색 외벽 + 파란 수직 띠, 연청색 창 (공식 사진 관측)",
-   "ground_floor_elev_m": 53.0,
-   "ground_floor_elev_min_m": 48,
-   "ground_floor_elev_max_m": 58,
-   "ground_floor_y": 5.0,
-   "ground_floor_elev_conf": "추정 (terrain.md 2절)",
+   "ground_floor_elev_m": 51.5,
+   "ground_floor_elev_min_m": 51.4,
+   "ground_floor_elev_max_m": 51.6,
+   "ground_floor_y": 3.5,
+   "ground_floor_elev_conf": "관측 (VWorld DEM/3D, vworld_measurements.json)",
    "entrances": [
     {
      "x": 58.682,
      "z": 31.143,
      "source": "OSM node/13013239478 (entrance=yes)",
      "conf": "OSM",
-     "note": "서측, 운동장 쪽"
+     "note": "서측, 운동장 쪽. 1F",
+     "ground_elev_m": 51.4,
+     "ground_y": 3.4,
+     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)"
+    }
+   ],
+   "lowest_exposed_floor": "1F",
+   "lowest_exposed_elev_m": 51.4,
+   "lowest_exposed_y": 3.4,
+   "prev_estimate": {
+    "floor_height_m": 3.6,
+    "height_above_ground_floor_m": 33.6,
+    "ground_floor_elev_m": 53.0,
+    "note": "P0 1차 추정값 (2026-12-02 1차 커밋)"
+   },
+   "vworld_basis": "1F = 서측 출입구 지면 51.4 m(운동장 단). (81.6-51.5-1.2)/9 = 3.2. 남·북 끝 85.0 m = 계단실 옥탑.",
+   "roof_main_elev_m": 81.6,
+   "roof_top_elev_m": 85.0,
+   "height_top_above_ground_floor_m": 33.5,
+   "footprint_corrected": [
+    {
+     "x": 66.2,
+     "z": 49.8
+    },
+    {
+     "x": 60.2,
+     "z": 45.2
+    },
+    {
+     "x": 58.8,
+     "z": 16.8
+    },
+    {
+     "x": 60.2,
+     "z": 12.2
+    },
+    {
+     "x": 66.2,
+     "z": 10.8
+    },
+    {
+     "x": 67.8,
+     "z": 7.8
+    },
+    {
+     "x": 72.2,
+     "z": 51.2
+    },
+    {
+     "x": 66.2,
+     "z": 51.2
+    }
+   ],
+   "footprint_corrected_area_m2": 401.6,
+   "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "roof_blocks": [
+    {
+     "roof_m": 81.6,
+     "roof_max_m": 82.6,
+     "area_m2": 328,
+     "center": {
+      "x": 64.6,
+      "z": 30.1
+     },
+     "dtm_under_p50_m": 51.5
+    },
+    {
+     "roof_m": 85.0,
+     "roof_max_m": 85.1,
+     "area_m2": 61,
+     "center": {
+      "x": 68.8,
+      "z": 46.9
+     },
+     "dtm_under_p50_m": 51.5
+    },
+    {
+     "roof_m": 85.0,
+     "roof_max_m": 85.2,
+     "area_m2": 43,
+     "center": {
+      "x": 66.4,
+      "z": 13.1
+     },
+     "dtm_under_p50_m": 51.6
     }
    ]
   },
@@ -366,21 +646,128 @@
    "floors_above": 6,
    "floors_below": 0,
    "floors_conf": "확정 (seoil.ac.kr 층별 안내)",
-   "floor_height_m": 3.6,
+   "floor_height_m": 3.1,
    "basement_floor_height_m": 3.6,
    "parapet_m": 1.2,
-   "floor_height_conf": "추정 (buildings.md 2절)",
-   "height_above_ground_floor_m": 22.8,
-   "height_conf": "추정 (층수 × 층고 + 파라펫)",
+   "floor_height_conf": "관측 계산 ((주 지붕 - 1층 바닥 - 파라펫 1.2) / 지상 층수)",
+   "height_above_ground_floor_m": 19.9,
+   "height_conf": "관측 (VWorld 3D 주 지붕고 - 1층 바닥)",
    "roof_type": "flat",
    "roof_notes": "옥상정원(위성사진 녹지) + 정면 중앙 삼각 박공 파라펫 (공식 사진 관측)",
    "facade_notes": "아이보리 석재풍 외벽, 파란 유리, 중앙 유리 계단실 (공식 사진 관측)",
-   "ground_floor_elev_m": 59.0,
-   "ground_floor_elev_min_m": 56,
-   "ground_floor_elev_max_m": 63,
-   "ground_floor_y": 11.0,
-   "ground_floor_elev_conf": "추정 (terrain.md 2절)",
-   "entrances": []
+   "ground_floor_elev_m": 54.0,
+   "ground_floor_elev_min_m": 52.7,
+   "ground_floor_elev_max_m": 55.5,
+   "ground_floor_y": 6.0,
+   "ground_floor_elev_conf": "관측 (VWorld DEM/3D, vworld_measurements.json)",
+   "entrances": [],
+   "lowest_exposed_floor": "1F",
+   "lowest_exposed_elev_m": 54.0,
+   "lowest_exposed_y": 6.0,
+   "prev_estimate": {
+    "floor_height_m": 3.6,
+    "height_above_ground_floor_m": 22.8,
+    "ground_floor_elev_m": 59.0,
+    "note": "P0 1차 추정값 (2026-12-02 1차 커밋)"
+   },
+   "vworld_basis": "건물 하부 DTM 54.0-55.8, 북측 지면 54.0. (73.9-54.0-1.2)/6 = 3.1. 남측 77.0 m 부분(약 100 m2) = 옥탑/박공.",
+   "roof_main_elev_m": 73.9,
+   "roof_top_elev_m": 77.4,
+   "height_top_above_ground_floor_m": 23.4,
+   "footprint_corrected": [
+    {
+     "x": 0.2,
+     "z": -61.2
+    },
+    {
+     "x": -1.2,
+     "z": -70.2
+    },
+    {
+     "x": 3.2,
+     "z": -70.2
+    },
+    {
+     "x": 4.8,
+     "z": -76.2
+    },
+    {
+     "x": 19.8,
+     "z": -77.8
+    },
+    {
+     "x": 22.8,
+     "z": -50.8
+    },
+    {
+     "x": 30.2,
+     "z": -49.2
+    },
+    {
+     "x": 30.2,
+     "z": -40.2
+    },
+    {
+     "x": 18.2,
+     "z": -38.8
+    },
+    {
+     "x": 16.8,
+     "z": -41.8
+    },
+    {
+     "x": 10.8,
+     "z": -41.8
+    },
+    {
+     "x": 10.8,
+     "z": -38.8
+    },
+    {
+     "x": 7.8,
+     "z": -37.2
+    },
+    {
+     "x": -2.8,
+     "z": -37.2
+    },
+    {
+     "x": -2.8,
+     "z": -46.2
+    },
+    {
+     "x": 1.8,
+     "z": -47.8
+    },
+    {
+     "x": 0.2,
+     "z": -59.8
+    }
+   ],
+   "footprint_corrected_area_m2": 891.0,
+   "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "roof_blocks": [
+    {
+     "roof_m": 73.9,
+     "roof_max_m": 74.7,
+     "area_m2": 720,
+     "center": {
+      "x": 12.3,
+      "z": -52.6
+     },
+     "dtm_under_p50_m": 54.7
+    },
+    {
+     "roof_m": 77.0,
+     "roof_max_m": 77.4,
+     "area_m2": 104,
+     "center": {
+      "x": 11.5,
+      "z": -73.4
+     },
+     "dtm_under_p50_m": 56.6
+    }
+   ]
   },
   {
    "code": "B05_Jideok",
@@ -460,34 +847,154 @@
    "floors_above": 7,
    "floors_below": 1,
    "floors_conf": "확정 (seoil.ac.kr 층별 안내)",
-   "floor_height_m": 3.6,
-   "basement_floor_height_m": 3.6,
+   "floor_height_m": 3.1,
+   "basement_floor_height_m": 3.2,
    "parapet_m": 1.2,
-   "floor_height_conf": "추정 (buildings.md 2절)",
-   "height_above_ground_floor_m": 26.4,
-   "height_conf": "추정 (층수 × 층고 + 파라펫)",
+   "floor_height_conf": "관측 계산 ((주 지붕 - 1층 바닥 - 파라펫 1.2) / 지상 층수)",
+   "height_above_ground_floor_m": 22.9,
+   "height_conf": "관측 (VWorld 3D 주 지붕고 - 1층 바닥)",
    "roof_type": "flat",
    "roof_notes": "",
    "facade_notes": "흰색 패널 + 파란 포인트, 계단식 발코니, 정면 외부 계단 (공식 사진 관측)",
-   "ground_floor_elev_m": 58.0,
-   "ground_floor_elev_min_m": 55,
-   "ground_floor_elev_max_m": 61,
-   "ground_floor_y": 10.0,
-   "ground_floor_elev_conf": "추정 (terrain.md 2절)",
+   "ground_floor_elev_m": 54.0,
+   "ground_floor_elev_min_m": 52.5,
+   "ground_floor_elev_max_m": 55.0,
+   "ground_floor_y": 6.0,
+   "ground_floor_elev_conf": "관측 (VWorld DEM/3D, vworld_measurements.json)",
    "entrances": [
     {
      "x": -27.027,
      "z": -22.52,
      "source": "OSM footway way/1416050574 끝점",
      "conf": "추정",
-     "note": "북측"
+     "note": "북측. 지면이 1F보다 약 2.5 m 낮아 B1 레벨일 가능성",
+     "ground_elev_m": 51.5,
+     "ground_y": 3.5,
+     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)"
     },
     {
      "x": -33.156,
      "z": -79.202,
      "source": "OSM footway way/1416050570 끝점",
      "conf": "추정",
-     "note": "남측"
+     "note": "남측. 1F 부근",
+     "ground_elev_m": 54.7,
+     "ground_y": 6.7,
+     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)"
+    }
+   ],
+   "basement_floor_height_conf": "관측 계산 (B1 노출 50.8, 1F 54.0)",
+   "lowest_exposed_floor": "B1",
+   "lowest_exposed_elev_m": 50.8,
+   "lowest_exposed_y": 2.8,
+   "prev_estimate": {
+    "floor_height_m": 3.6,
+    "height_above_ground_floor_m": 26.4,
+    "ground_floor_elev_m": 58.0,
+    "note": "P0 1차 추정값 (2026-12-02 1차 커밋)"
+   },
+   "vworld_basis": "북측 출입구 지면 50.8-51.5 = B1 노출, 1F ≈ 54.0 (공식 마커 지면 54.4, 남측 출입구 54.7). (76.9-54.0-1.2)/7 = 3.1. 남서 날개 72.1 m, 옥탑 80.3-82.2 m.",
+   "roof_main_elev_m": 76.9,
+   "roof_top_elev_m": 82.2,
+   "height_top_above_ground_floor_m": 28.2,
+   "footprint_corrected": [
+    {
+     "x": -37.2,
+     "z": -47.8
+    },
+    {
+     "x": -44.8,
+     "z": -64.2
+    },
+    {
+     "x": -41.8,
+     "z": -71.8
+    },
+    {
+     "x": -34.2,
+     "z": -76.2
+    },
+    {
+     "x": -25.2,
+     "z": -67.2
+    },
+    {
+     "x": -26.8,
+     "z": -64.2
+    },
+    {
+     "x": -20.8,
+     "z": -44.8
+    },
+    {
+     "x": -13.2,
+     "z": -46.2
+    },
+    {
+     "x": -10.2,
+     "z": -34.2
+    },
+    {
+     "x": -32.8,
+     "z": -28.2
+    },
+    {
+     "x": -37.2,
+     "z": -46.2
+    }
+   ],
+   "footprint_corrected_area_m2": 804.4,
+   "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "roof_blocks": [
+    {
+     "roof_m": 76.9,
+     "roof_max_m": 76.9,
+     "area_m2": 502,
+     "center": {
+      "x": -27.3,
+      "z": -46.6
+     },
+     "dtm_under_p50_m": 54.0
+    },
+    {
+     "roof_m": 72.1,
+     "roof_max_m": 72.1,
+     "area_m2": 200,
+     "center": {
+      "x": -36.2,
+      "z": -66.7
+     },
+     "dtm_under_p50_m": 54.2
+    },
+    {
+     "roof_m": 80.3,
+     "roof_max_m": 80.3,
+     "area_m2": 36,
+     "center": {
+      "x": -21.6,
+      "z": -37.0
+     },
+     "dtm_under_p50_m": 53.0
+    },
+    {
+     "roof_m": 82.2,
+     "roof_max_m": 82.2,
+     "area_m2": 32,
+     "center": {
+      "x": -23.1,
+      "z": -41.1
+     },
+     "dtm_under_p50_m": 54.1
+    },
+    {
+     "roof_m": 73.4,
+     "roof_max_m": 73.4,
+     "area_m2": 38,
+     "center": {
+      "x": -32.4,
+      "z": -32.5
+     },
+     "dtm_under_p50_m": 52.5
     }
    ]
   },
@@ -541,21 +1048,134 @@
    "floors_above": 7,
    "floors_below": 1,
    "floors_conf": "확정 (seoil.ac.kr 층별 안내)",
-   "floor_height_m": 3.6,
+   "floor_height_m": 3.3,
    "basement_floor_height_m": 3.6,
    "parapet_m": 1.2,
-   "floor_height_conf": "추정 (buildings.md 2절)",
-   "height_above_ground_floor_m": 26.4,
-   "height_conf": "추정 (층수 × 층고 + 파라펫)",
+   "floor_height_conf": "관측 계산 ((주 지붕 - 1층 바닥 - 파라펫 1.2) / 지상 층수)",
+   "height_above_ground_floor_m": 24.2,
+   "height_conf": "관측 (VWorld 3D 주 지붕고 - 1층 바닥)",
    "roof_type": "flat",
    "roof_notes": "저층 날개에 파란 지붕 (공식 사진 관측)",
    "facade_notes": "회색 노출콘크리트(시멘트) 외벽 (공식 사진 관측)",
-   "ground_floor_elev_m": 57.0,
-   "ground_floor_elev_min_m": 54,
-   "ground_floor_elev_max_m": 60,
-   "ground_floor_y": 9.0,
-   "ground_floor_elev_conf": "추정 (terrain.md 2절)",
-   "entrances": []
+   "ground_floor_elev_m": 49.5,
+   "ground_floor_elev_min_m": 48.0,
+   "ground_floor_elev_max_m": 51.0,
+   "ground_floor_y": 1.5,
+   "ground_floor_elev_conf": "관측 (VWorld DEM/3D, vworld_measurements.json)",
+   "entrances": [],
+   "lowest_exposed_floor": "B1(추정)",
+   "lowest_exposed_elev_m": 48.1,
+   "lowest_exposed_y": 0.1,
+   "prev_estimate": {
+    "floor_height_m": 3.6,
+    "height_above_ground_floor_m": 26.4,
+    "ground_floor_elev_m": 57.0,
+    "note": "P0 1차 추정값 (2026-12-02 1차 커밋)"
+   },
+   "vworld_basis": "7층 판상부 지붕 73.7-73.8 m (U01과 같은 높이). 1F ≈ 49.5 (공식 마커 지면 49.7). (73.7-49.5-1.2)/7 = 3.3. 저층 날개 62.5 m(약 330 m2, 3-4층), 코어 옥탑 78.8-79.3 m.",
+   "roof_main_elev_m": 73.7,
+   "roof_top_elev_m": 79.3,
+   "height_top_above_ground_floor_m": 29.8,
+   "footprint_corrected": [
+    {
+     "x": -71.8,
+     "z": -34.2
+    },
+    {
+     "x": -82.2,
+     "z": -56.8
+    },
+    {
+     "x": -76.2,
+     "z": -61.2
+    },
+    {
+     "x": -71.8,
+     "z": -61.2
+    },
+    {
+     "x": -70.2,
+     "z": -58.2
+    },
+    {
+     "x": -71.8,
+     "z": -49.2
+    },
+    {
+     "x": -68.8,
+     "z": -49.2
+    },
+    {
+     "x": -68.8,
+     "z": -53.8
+    },
+    {
+     "x": -59.8,
+     "z": -56.8
+    },
+    {
+     "x": -59.8,
+     "z": -49.2
+    },
+    {
+     "x": -53.8,
+     "z": -38.8
+    },
+    {
+     "x": -53.8,
+     "z": -35.8
+    },
+    {
+     "x": -58.2,
+     "z": -35.8
+    },
+    {
+     "x": -64.2,
+     "z": -31.2
+    },
+    {
+     "x": -70.2,
+     "z": -29.8
+    },
+    {
+     "x": -71.8,
+     "z": -32.8
+    }
+   ],
+   "footprint_corrected_area_m2": 478.1,
+   "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "roof_blocks": [
+    {
+     "roof_m": 62.5,
+     "roof_max_m": 62.5,
+     "area_m2": 328,
+     "center": {
+      "x": -69.2,
+      "z": -44.2
+     },
+     "dtm_under_p50_m": 48.3
+    },
+    {
+     "roof_m": 78.8,
+     "roof_max_m": 79.3,
+     "area_m2": 45,
+     "center": {
+      "x": -63.4,
+      "z": -52.7
+     },
+     "dtm_under_p50_m": 49.3
+    },
+    {
+     "roof_m": 73.7,
+     "roof_max_m": 73.7,
+     "area_m2": 79,
+     "center": {
+      "x": -63.6,
+      "z": -46.5
+     },
+     "dtm_under_p50_m": 49.5
+    }
+   ]
   },
   {
    "code": "B07_Library",
@@ -675,21 +1295,132 @@
    "floors_above": 12,
    "floors_below": 0,
    "floors_conf": "확정 (seoil.ac.kr 층별 안내)",
-   "floor_height_m": 3.6,
+   "floor_height_m": 3.4,
    "basement_floor_height_m": 3.6,
    "parapet_m": 1.2,
-   "floor_height_conf": "추정 (buildings.md 2절)",
-   "height_above_ground_floor_m": 44.4,
-   "height_conf": "추정 (층수 × 층고 + 파라펫)",
+   "floor_height_conf": "관측 계산 ((주 지붕 - 1층 바닥 - 파라펫 1.2) / 지상 층수)",
+   "height_above_ground_floor_m": 42.4,
+   "height_conf": "관측 (VWorld 3D 주 지붕고 - 1층 바닥)",
    "roof_type": "flat",
    "roof_notes": "원통형 계단 타워가 지붕 위로 돌출 (공식 사진 관측)",
    "facade_notes": "흰색 타워 + 청록빛 유리 원통형 계단 타워 (공식 사진 관측)",
-   "ground_floor_elev_m": 64.0,
-   "ground_floor_elev_min_m": 60,
-   "ground_floor_elev_max_m": 68,
-   "ground_floor_y": 16.0,
-   "ground_floor_elev_conf": "추정 (terrain.md 2절)",
-   "entrances": []
+   "ground_floor_elev_m": 59.0,
+   "ground_floor_elev_min_m": 56.4,
+   "ground_floor_elev_max_m": 60.6,
+   "ground_floor_y": 11.0,
+   "ground_floor_elev_conf": "관측 (VWorld DEM/3D, vworld_measurements.json)",
+   "entrances": [],
+   "lowest_exposed_floor": "1F",
+   "lowest_exposed_elev_m": 56.4,
+   "lowest_exposed_y": 8.4,
+   "prev_estimate": {
+    "floor_height_m": 3.6,
+    "height_above_ground_floor_m": 44.4,
+    "ground_floor_elev_m": 64.0,
+    "note": "P0 1차 추정값 (2026-12-02 1차 커밋)"
+   },
+   "vworld_basis": "하부 DTM 57.8-62.7, 북측 지면 56.4, 공식 마커 지면 60.3 -> 1F ≈ 59.0. (101.4-59.0-1.2)/12 = 3.4. 113.7 m = 원통형 계단 타워 상단(약 47 m2), 104.3 m = 옥탑.",
+   "roof_main_elev_m": 101.4,
+   "roof_top_elev_m": 113.7,
+   "height_top_above_ground_floor_m": 54.7,
+   "footprint_corrected": [
+    {
+     "x": 0.2,
+     "z": -80.8
+    },
+    {
+     "x": -14.8,
+     "z": -94.2
+    },
+    {
+     "x": -14.8,
+     "z": -97.2
+    },
+    {
+     "x": -11.8,
+     "z": -100.2
+    },
+    {
+     "x": -8.8,
+     "z": -98.8
+    },
+    {
+     "x": -5.8,
+     "z": -104.8
+    },
+    {
+     "x": 3.2,
+     "z": -112.2
+    },
+    {
+     "x": 7.8,
+     "z": -106.2
+    },
+    {
+     "x": 12.2,
+     "z": -106.2
+    },
+    {
+     "x": 15.2,
+     "z": -103.2
+    },
+    {
+     "x": 15.2,
+     "z": -98.8
+    },
+    {
+     "x": 3.2,
+     "z": -88.2
+    },
+    {
+     "x": 1.8,
+     "z": -80.8
+    }
+   ],
+   "footprint_corrected_area_m2": 478.1,
+   "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "roof_blocks": [
+    {
+     "roof_m": 101.4,
+     "roof_max_m": 101.4,
+     "area_m2": 358,
+     "center": {
+      "x": 1.7,
+      "z": -97.9
+     },
+     "dtm_under_p50_m": 60.6
+    },
+    {
+     "roof_m": 104.3,
+     "roof_max_m": 104.4,
+     "area_m2": 45,
+     "center": {
+      "x": -7.2,
+      "z": -93.2
+     },
+     "dtm_under_p50_m": 58.2
+    },
+    {
+     "roof_m": 113.7,
+     "roof_max_m": 113.7,
+     "area_m2": 47,
+     "center": {
+      "x": -6.9,
+      "z": -88.6
+     },
+     "dtm_under_p50_m": 56.8
+    },
+    {
+     "roof_m": 104.2,
+     "roof_max_m": 104.4,
+     "area_m2": 27,
+     "center": {
+      "x": 12.1,
+      "z": -103.0
+     },
+     "dtm_under_p50_m": 63.6
+    }
+   ]
   },
   {
    "code": "B08_Baeyang",
@@ -842,33 +1573,295 @@
    "floors_below": 3,
    "floors_conf": "확정 (seoil.ac.kr 층별 안내)",
    "floor_height_m": 3.6,
-   "basement_floor_height_m": 3.6,
+   "basement_floor_height_m": 3.0,
    "parapet_m": 1.2,
-   "floor_height_conf": "추정 (buildings.md 2절)",
-   "height_above_ground_floor_m": 26.4,
-   "height_conf": "추정 (층수 × 층고 + 파라펫)",
+   "floor_height_conf": "관측 계산 ((주 지붕 - 1층 바닥 - 파라펫 1.2) / 지상 층수)",
+   "height_above_ground_floor_m": 23.1,
+   "height_conf": "관측 (VWorld 3D 주 지붕고 - 1층 바닥)",
    "roof_type": "flat",
    "roof_notes": "입면 상단 박공 장식 여러 개, 7층 하늘공원 (공식 사진 관측 + 층별 안내)",
    "facade_notes": "아이보리 고전풍 외벽, 박공, 입구 열주, 청록 창 (공식 사진 관측)",
-   "ground_floor_elev_m": 62.0,
-   "ground_floor_elev_min_m": 58,
-   "ground_floor_elev_max_m": 66,
-   "ground_floor_y": 14.0,
-   "ground_floor_elev_conf": "추정 (terrain.md 2절)",
+   "ground_floor_elev_m": 59.3,
+   "ground_floor_elev_min_m": 59.0,
+   "ground_floor_elev_max_m": 59.6,
+   "ground_floor_y": 11.3,
+   "ground_floor_elev_conf": "관측 (VWorld DEM/3D, vworld_measurements.json)",
    "entrances": [
     {
      "x": -39.542,
      "z": -102.465,
      "source": "OSM footway way/1416050571 끝점",
      "conf": "추정",
-     "note": "북측 보행 출입"
+     "note": "북측 보행 출입. 1F",
+     "ground_elev_m": 59.3,
+     "ground_y": 11.3,
+     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)"
     },
     {
      "x": -62.533,
      "z": -77.847,
      "source": "OSM 도로 way/239719824(용마산로86길) 끝점",
      "conf": "추정",
-     "note": "북서측 차량 진입, 하부층(B층) 레벨일 가능성"
+     "note": "북서측 차량 진입. 지면 50.2 = B3 레벨",
+     "ground_elev_m": 50.2,
+     "ground_y": 2.2,
+     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)"
+    }
+   ],
+   "basement_floor_height_conf": "관측 계산 (B3 노출 50.2, 1F 59.3)",
+   "lowest_exposed_floor": "B3",
+   "lowest_exposed_elev_m": 50.2,
+   "lowest_exposed_y": 2.2,
+   "prev_estimate": {
+    "floor_height_m": 3.6,
+    "height_above_ground_floor_m": 26.4,
+    "ground_floor_elev_m": 62.0,
+    "note": "P0 1차 추정값 (2026-12-02 1차 커밋)"
+   },
+   "vworld_basis": "1F = 북측 출입구 지면 59.3. 좌우 날개 지붕 82.4 m = 6개 층 -> (82.4-59.3-1.2)/6 = 3.65. 중앙 파빌리온 89.7-95.1 m = 7층(가람실) + 박공. 7층 하늘공원 = 6층 날개 지붕 위 옥상정원으로 해석. 북서 날개 지붕 74.6 m, 86길 쪽 지면 50.2 = B3 노출(B3~B1 각 약 3.0 m).",
+   "roof_main_elev_m": 82.4,
+   "roof_top_elev_m": 95.1,
+   "height_top_above_ground_floor_m": 35.8,
+   "footprint_corrected": [
+    {
+     "x": -1.2,
+     "z": -115.2
+    },
+    {
+     "x": -11.8,
+     "z": -103.2
+    },
+    {
+     "x": -14.8,
+     "z": -103.2
+    },
+    {
+     "x": -25.2,
+     "z": -115.2
+    },
+    {
+     "x": -32.8,
+     "z": -113.8
+    },
+    {
+     "x": -34.2,
+     "z": -107.8
+    },
+    {
+     "x": -46.2,
+     "z": -101.8
+    },
+    {
+     "x": -53.8,
+     "z": -104.8
+    },
+    {
+     "x": -47.8,
+     "z": -86.8
+    },
+    {
+     "x": -50.8,
+     "z": -86.8
+    },
+    {
+     "x": -50.8,
+     "z": -83.8
+    },
+    {
+     "x": -53.8,
+     "z": -82.2
+    },
+    {
+     "x": -58.2,
+     "z": -83.8
+    },
+    {
+     "x": -62.8,
+     "z": -80.8
+    },
+    {
+     "x": -77.8,
+     "z": -112.2
+    },
+    {
+     "x": -52.2,
+     "z": -125.8
+    },
+    {
+     "x": -52.2,
+     "z": -118.2
+    },
+    {
+     "x": -55.2,
+     "z": -116.8
+    },
+    {
+     "x": -55.2,
+     "z": -113.8
+    },
+    {
+     "x": -53.8,
+     "z": -110.8
+    },
+    {
+     "x": -50.8,
+     "z": -110.8
+    },
+    {
+     "x": -50.8,
+     "z": -125.8
+    },
+    {
+     "x": -47.8,
+     "z": -125.8
+    },
+    {
+     "x": -47.8,
+     "z": -128.8
+    },
+    {
+     "x": -44.8,
+     "z": -130.2
+    },
+    {
+     "x": -38.8,
+     "z": -128.8
+    },
+    {
+     "x": -35.8,
+     "z": -131.8
+    },
+    {
+     "x": -32.8,
+     "z": -128.8
+    },
+    {
+     "x": -26.8,
+     "z": -128.8
+    },
+    {
+     "x": -25.2,
+     "z": -131.8
+    },
+    {
+     "x": -22.2,
+     "z": -131.8
+    },
+    {
+     "x": -19.2,
+     "z": -125.8
+    },
+    {
+     "x": -11.8,
+     "z": -127.2
+    },
+    {
+     "x": -1.2,
+     "z": -116.8
+    }
+   ],
+   "footprint_corrected_area_m2": 1699.9,
+   "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "roof_blocks": [
+    {
+     "roof_m": 82.5,
+     "roof_max_m": 82.5,
+     "area_m2": 479,
+     "center": {
+      "x": -21.3,
+      "z": -119.2
+     },
+     "dtm_under_p50_m": 61.0
+    },
+    {
+     "roof_m": 92.1,
+     "roof_max_m": 95.1,
+     "area_m2": 218,
+     "center": {
+      "x": -46.3,
+      "z": -116.9
+     },
+     "dtm_under_p50_m": 59.1
+    },
+    {
+     "roof_m": 82.4,
+     "roof_max_m": 82.4,
+     "area_m2": 241,
+     "center": {
+      "x": -60.8,
+      "z": -110.6
+     },
+     "dtm_under_p50_m": 56.1
+    },
+    {
+     "roof_m": 74.6,
+     "roof_max_m": 74.6,
+     "area_m2": 407,
+     "center": {
+      "x": -62.7,
+      "z": -96.8
+     },
+     "dtm_under_p50_m": 53.3
+    },
+    {
+     "roof_m": 86.4,
+     "roof_max_m": 88.5,
+     "area_m2": 81,
+     "center": {
+      "x": -16.6,
+      "z": -111.9
+     },
+     "dtm_under_p50_m": 59.8
+    },
+    {
+     "roof_m": 90.2,
+     "roof_max_m": 93.0,
+     "area_m2": 50,
+     "center": {
+      "x": -38.4,
+      "z": -112.9
+     },
+     "dtm_under_p50_m": 59.4
+    },
+    {
+     "roof_m": 67.6,
+     "roof_max_m": 67.9,
+     "area_m2": 45,
+     "center": {
+      "x": -42.2,
+      "z": -106.1
+     },
+     "dtm_under_p50_m": 59.4
+    },
+    {
+     "roof_m": 85.4,
+     "roof_max_m": 85.8,
+     "area_m2": 47,
+     "center": {
+      "x": -23.9,
+      "z": -127.6
+     },
+     "dtm_under_p50_m": 63.5
+    },
+    {
+     "roof_m": 77.5,
+     "roof_max_m": 77.5,
+     "area_m2": 29,
+     "center": {
+      "x": -53.8,
+      "z": -86.5
+     },
+     "dtm_under_p50_m": 52.1
+    },
+    {
+     "roof_m": 89.9,
+     "roof_max_m": 92.0,
+     "area_m2": 45,
+     "center": {
+      "x": -55.0,
+      "z": -121.1
+     },
+     "dtm_under_p50_m": 58.3
     }
    ]
   },
@@ -922,27 +1915,96 @@
    "floors_above": 2,
    "floors_below": 2,
    "floors_conf": "확정 (seoil.ac.kr 층별 안내)",
-   "floor_height_m": 4.5,
-   "basement_floor_height_m": 3.6,
+   "floor_height_m": 4.0,
+   "basement_floor_height_m": 3.9,
    "parapet_m": 1.2,
-   "floor_height_conf": "추정 (buildings.md 2절)",
-   "height_above_ground_floor_m": 10.2,
-   "height_conf": "추정 (층수 × 층고 + 파라펫)",
+   "floor_height_conf": "관측 계산 ((주 지붕 - 1층 바닥 - 파라펫 1.2) / 지상 층수)",
+   "height_above_ground_floor_m": 9.0,
+   "height_conf": "관측 (VWorld 3D 주 지붕고 - 1층 바닥)",
    "roof_type": "flat",
    "roof_notes": "",
    "facade_notes": "짙은 갈색(브론즈) 금속 수직 루버 + 유리, 1층 청록 유리 (공식 사진 관측)",
-   "ground_floor_elev_m": 50.0,
-   "ground_floor_elev_min_m": 47,
-   "ground_floor_elev_max_m": 54,
-   "ground_floor_y": 2.0,
-   "ground_floor_elev_conf": "추정 (terrain.md 2절)",
+   "ground_floor_elev_m": 48.0,
+   "ground_floor_elev_min_m": 47.5,
+   "ground_floor_elev_max_m": 48.5,
+   "ground_floor_y": 0.0,
+   "ground_floor_elev_conf": "관측 (VWorld DEM/3D, vworld_measurements.json)",
    "entrances": [
     {
      "x": -11.597,
      "z": 21.987,
      "source": "OSM footway way/1416050578 끝점",
      "conf": "추정",
-     "note": "북측"
+     "note": "북측. 지면 42.2 = B2와 B1 사이 레벨(경사로)",
+     "ground_elev_m": 42.2,
+     "ground_y": -5.8,
+     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)"
+    }
+   ],
+   "basement_floor_height_conf": "관측 계산 (B2 = 도로 40.3, 1F 48.0)",
+   "lowest_exposed_floor": "B2",
+   "lowest_exposed_elev_m": 40.3,
+   "lowest_exposed_y": -7.7,
+   "prev_estimate": {
+    "floor_height_m": 4.5,
+    "height_above_ground_floor_m": 10.2,
+    "ground_floor_elev_m": 50.0,
+    "note": "P0 1차 추정값 (2026-12-02 1차 커밋)"
+   },
+   "vworld_basis": "지붕 57.0 m 평탄. 2F = 운동장 52.0과 연결(대학저널 2021: 2층 주 출입구, 잔디마당 연결, 학생식당). 1F ≈ 48.0 (공식 마커 지면 47.9). B2 = 서측 도로 40.3.",
+   "roof_main_elev_m": 57.0,
+   "roof_top_elev_m": 57.2,
+   "height_top_above_ground_floor_m": 9.2,
+   "footprint_corrected": [
+    {
+     "x": -23.8,
+     "z": 4.8
+    },
+    {
+     "x": -29.8,
+     "z": -8.8
+    },
+    {
+     "x": -16.2,
+     "z": -13.2
+    },
+    {
+     "x": -8.8,
+     "z": 3.2
+    },
+    {
+     "x": -8.8,
+     "z": 10.8
+    },
+    {
+     "x": -4.2,
+     "z": 10.8
+    },
+    {
+     "x": -1.2,
+     "z": 16.8
+    },
+    {
+     "x": -16.2,
+     "z": 22.8
+    },
+    {
+     "x": -23.8,
+     "z": 6.2
+    }
+   ],
+   "footprint_corrected_area_m2": 489.4,
+   "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존",
+   "roof_blocks": [
+    {
+     "roof_m": 57.0,
+     "roof_max_m": 57.2,
+     "area_m2": 479,
+     "center": {
+      "x": -16.1,
+      "z": 4.8
+     },
+     "dtm_under_p50_m": 47.7
     }
    ]
   },
@@ -968,31 +2030,41 @@
     "x": 1.645,
     "z": 80.485
    },
-   "floors_above": 1,
+   "floors_above": 0,
    "floors_below": 0,
-   "floors_conf": "추정 (공식 사진: 단층 경비동)",
-   "floor_height_m": 3.5,
+   "floors_conf": "관측 (건물 없음: 차단기 게이트)",
+   "floor_height_m": 0,
    "basement_floor_height_m": 3.6,
    "parapet_m": 1.2,
    "floor_height_conf": "추정 (buildings.md 2절)",
-   "height_above_ground_floor_m": 4.7,
-   "height_conf": "추정 (층수 × 층고 + 파라펫)",
-   "roof_type": "flat",
-   "roof_notes": "",
-   "facade_notes": "흰색 저층 경비동 + 파란 간판, 차량 차단기 (공식 사진 관측)",
-   "ground_floor_elev_m": 48.0,
-   "ground_floor_elev_min_m": 47,
-   "ground_floor_elev_max_m": 49,
-   "ground_floor_y": 0.0,
-   "ground_floor_elev_conf": "추정 (terrain.md 2절)",
-   "entrances": []
+   "height_above_ground_floor_m": 0,
+   "height_conf": "관측 (구조물 없음)",
+   "roof_type": "none",
+   "roof_notes": "독립 경비동 없음 (VWorld 3D: 3 m 이상 구조물 없음, 로드뷰 2026-07)",
+   "facade_notes": "차량 차단기 2개(입·출) + 보행 구간. 남측에 부설어린이집 건물(U02)이 붙어 있음 (로드뷰 2026-07 관측)",
+   "ground_floor_elev_m": 39.9,
+   "ground_floor_elev_min_m": 39.5,
+   "ground_floor_elev_max_m": 40.3,
+   "ground_floor_y": -8.1,
+   "ground_floor_elev_conf": "관측 (VWorld DEM/3D, vworld_measurements.json)",
+   "entrances": [],
+   "lowest_exposed_floor": "-",
+   "lowest_exposed_elev_m": 39.9,
+   "lowest_exposed_y": -8.1,
+   "prev_estimate": {
+    "floor_height_m": 0,
+    "height_above_ground_floor_m": 1.2,
+    "ground_floor_elev_m": 48.0,
+    "note": "P0 1차 추정값 (2026-12-02 1차 커밋)"
+   },
+   "vworld_basis": "공식 마커 지점 DEM 39.9 m. 반경 10 m 안에 높이 3 m 이상 구조물 없음 -> 독립 경비동 없음(차단기만). 로드뷰 2026-07과 일치."
   }
  ],
  "unidentified_buildings": [
   {
    "osm_id": "way/1079180604",
    "code": "U01_Way1079180604",
-   "name": "미확인 동 (누리관-지덕관 사이, 누리관 부속동 가능성)",
+   "name": "누리관 주동(7층 판상부)으로 판단 (누리관-지덕관 사이)",
    "obb": {
     "length": 36.6,
     "width": 10.7,
@@ -1029,7 +2101,162 @@
     "x": -50.0,
     "z": -57.14
    },
-   "status": "미확보 (정체 미확인, 층수·높이 정보 없음)"
+   "status": "관측 기반 추정: B06_Nuri의 일부 (지붕 73.8 m = 누리관 7층부 73.7 m, 맞붙어 있음). P2에서 B06과 합쳐 모델링 권장",
+   "belongs_to": "B06_Nuri",
+   "roof_main_elev_m": 73.8,
+   "ground_elev_m": 50.7,
+   "height_m": 23.1,
+   "height_conf": "관측 (VWorld 3D)",
+   "footprint_corrected": [
+    {
+     "x": -46.2,
+     "z": -49.2
+    },
+    {
+     "x": -43.2,
+     "z": -44.8
+    },
+    {
+     "x": -43.2,
+     "z": -41.8
+    },
+    {
+     "x": -46.2,
+     "z": -40.2
+    },
+    {
+     "x": -47.8,
+     "z": -44.8
+    },
+    {
+     "x": -53.8,
+     "z": -41.8
+    },
+    {
+     "x": -59.8,
+     "z": -56.8
+    },
+    {
+     "x": -68.8,
+     "z": -53.8
+    },
+    {
+     "x": -68.8,
+     "z": -50.8
+    },
+    {
+     "x": -71.8,
+     "z": -52.2
+    },
+    {
+     "x": -70.2,
+     "z": -55.2
+    },
+    {
+     "x": -61.2,
+     "z": -58.2
+    },
+    {
+     "x": -64.2,
+     "z": -68.8
+    },
+    {
+     "x": -61.2,
+     "z": -68.8
+    },
+    {
+     "x": -59.8,
+     "z": -73.2
+    },
+    {
+     "x": -55.2,
+     "z": -73.2
+    },
+    {
+     "x": -55.2,
+     "z": -68.8
+    },
+    {
+     "x": -46.2,
+     "z": -50.8
+    }
+   ],
+   "footprint_corrected_area_m2": 328.5,
+   "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적 (vworld_measurements.json)"
+  },
+  {
+   "osm_id": "",
+   "code": "U02_Kindergarten",
+   "name": "서일대학교 부설어린이집 (정문 남측, 카카오맵 용마산로90길 28-5)",
+   "status": "OSM 외곽선 없음. VWorld 3D로 발견. PLAN B01~B10 목록 밖이라 브레인 결정 필요",
+   "belongs_to": "",
+   "footprint": [],
+   "area_m2": 0,
+   "centroid": {
+    "x": -14.3,
+    "z": 75.3
+   },
+   "obb": {
+    "length": 0,
+    "width": 0,
+    "azimuth_deg": 0
+   },
+   "roof_main_elev_m": 53.7,
+   "ground_elev_m": 39.5,
+   "height_m": 14.2,
+   "height_conf": "관측 (VWorld 3D)",
+   "footprint_corrected": [
+    {
+     "x": -13.2,
+     "z": 60.2
+    },
+    {
+     "x": -11.8,
+     "z": 55.8
+    },
+    {
+     "x": -8.8,
+     "z": 61.8
+    },
+    {
+     "x": -10.2,
+     "z": 72.2
+    },
+    {
+     "x": -5.8,
+     "z": 72.2
+    },
+    {
+     "x": -4.2,
+     "z": 79.8
+    },
+    {
+     "x": -23.8,
+     "z": 87.2
+    },
+    {
+     "x": -26.8,
+     "z": 79.8
+    },
+    {
+     "x": -13.2,
+     "z": 73.8
+    },
+    {
+     "x": -13.2,
+     "z": 67.8
+    },
+    {
+     "x": -16.2,
+     "z": 63.2
+    },
+    {
+     "x": -14.8,
+     "z": 60.2
+    }
+   ],
+   "footprint_corrected_area_m2": 254.2,
+   "footprint_corrected_basis": "VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적 (vworld_measurements.json)"
   }
  ],
  "surrounding_buildings": [

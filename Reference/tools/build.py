@@ -86,8 +86,11 @@ def obb(pts):
     return dict(length=round(w, 1), width=round(h, 1), azimuth_deg=round((90 - math.degrees(ang)) % 180, 1))
 
 
-def ent(x, z, source, conf, note):
-    return dict(x=x, z=z, source=source, conf=conf, note=note)
+def ent(x, z, source, conf, note, elev=None):
+    e = dict(x=x, z=z, source=source, conf=conf, note=note)
+    if elev is not None:
+        e.update(ground_elev_m=elev, ground_y=round(elev - ELEV_DATUM, 1), ground_elev_source='VWorld DEM 2026-12-02 (관측)')
+    return e
 
 
 # ---- campus buildings (code = campus-map number, Docs/PLAN.md 2.2) ----
@@ -95,20 +98,20 @@ def ent(x, z, source, conf, note):
 SPECS = [
     dict(code='B01_Heunghak', map_no=1, name='흥학관', name_en='Heunghak Hall', osm='1416050558', official='흥학관',
          floor_height_m=4.2, roof_type='flat', roof_notes='태양광 패널 (위성사진 관측)',
-         facade_notes='청록빛 유리 커튼월 + 흰색/밝은 회색 수직 프레임, 상부 돌출 박스 매스 (공식 사진 관측)',
+         facade_notes='차콜(짙은 회색) 금속 격자 프레임 + 청록빛 유리 커튼월, 2층 후퇴(기둥 노출) + 3-4층 돌출 박스, 서측에 운동장 레벨로 오르는 대계단 (로드뷰 2026-07 관측, facades.md)',
          ground_elev=48.5, ground_range=[47, 51],
-         entrances=[ent(8.673, 59.013, 'OSM node/13013239350 (entrance=yes)', 'OSM', '서측, 정문 진입마당 쪽'),
-                    ent(44.718, 62.919, 'OSM node/13013239477 (entrance=yes)', 'OSM', '동측, 계단 way/1416050581 옆')]),
+         entrances=[ent(8.673, 59.013, 'OSM node/13013239350 (entrance=yes)', 'OSM', '서측, 정문 쪽. 지면 레벨 = B2', 40.5),
+                    ent(44.718, 62.919, 'OSM node/13013239477 (entrance=yes)', 'OSM', '동측, 계단 way/1416050581 옆. 지면 레벨 = 1F 부근', 47.6)]),
     dict(code='B02_Hocheon', map_no=2, name='호천관', name_en='Hocheon Hall', osm='1079180597', official='호천관',
          floor_height_m=3.5, roof_type='flat', roof_notes='옥상 설비 (위성사진 관측). 높이 상한 40 m (2013 서울시 도시계획위원회)',
          facade_notes='회색 유리 커튼월 + 회색 패널, 저층 포디움과 외부 계단 (공식 사진 관측)',
          ground_elev=48.0, ground_range=[47, 49],
-         entrances=[ent(24.616, 105.029, 'OSM node/13013239351 (entrance=yes)', 'OSM', '북서측, 용마산로90길 쪽')]),
+         entrances=[ent(24.616, 105.029, 'OSM node/13013239351 (entrance=yes)', 'OSM', '북서측, 용마산로90길 쪽. 1F (로드뷰: 유리 출입구 + 캐노피, 왼쪽에 B1 주차장 램프)', 40.0)]),
     dict(code='B03_Sejong', map_no=3, name='세종관', name_en='Sejong Hall', osm='1079180598', official='세종관',
          floor_height_m=3.6, roof_type='flat', roof_notes='',
          facade_notes='흰색 외벽 + 파란 수직 띠, 연청색 창 (공식 사진 관측)',
          ground_elev=53.0, ground_range=[48, 58],
-         entrances=[ent(58.682, 31.143, 'OSM node/13013239478 (entrance=yes)', 'OSM', '서측, 운동장 쪽')]),
+         entrances=[ent(58.682, 31.143, 'OSM node/13013239478 (entrance=yes)', 'OSM', '서측, 운동장 쪽. 1F', 51.4)]),
     dict(code='B04_Seoil', map_no=4, name='서일관', name_en='Seoil Hall', osm='1079180601', official='서일관',
          floor_height_m=3.6, roof_type='flat', roof_notes='옥상정원(위성사진 녹지) + 정면 중앙 삼각 박공 파라펫 (공식 사진 관측)',
          facade_notes='아이보리 석재풍 외벽, 파란 유리, 중앙 유리 계단실 (공식 사진 관측)',
@@ -117,8 +120,8 @@ SPECS = [
          floor_height_m=3.6, roof_type='flat', roof_notes='',
          facade_notes='흰색 패널 + 파란 포인트, 계단식 발코니, 정면 외부 계단 (공식 사진 관측)',
          ground_elev=58.0, ground_range=[55, 61],
-         entrances=[ent(-27.027, -22.52, 'OSM footway way/1416050574 끝점', '추정', '북측'),
-                    ent(-33.156, -79.202, 'OSM footway way/1416050570 끝점', '추정', '남측')]),
+         entrances=[ent(-27.027, -22.52, 'OSM footway way/1416050574 끝점', '추정', '북측. 지면이 1F보다 약 2.5 m 낮아 B1 레벨일 가능성', 51.5),
+                    ent(-33.156, -79.202, 'OSM footway way/1416050570 끝점', '추정', '남측. 1F 부근', 54.7)]),
     dict(code='B06_Nuri', map_no=6, name='누리관', name_en='Nuri Hall', osm='1079180603', official='누리관',
          floor_height_m=3.6, roof_type='flat', roof_notes='저층 날개에 파란 지붕 (공식 사진 관측)',
          facade_notes='회색 노출콘크리트(시멘트) 외벽 (공식 사진 관측)',
@@ -131,24 +134,29 @@ SPECS = [
          floor_height_m=3.6, roof_type='flat', roof_notes='입면 상단 박공 장식 여러 개, 7층 하늘공원 (공식 사진 관측 + 층별 안내)',
          facade_notes='아이보리 고전풍 외벽, 박공, 입구 열주, 청록 창 (공식 사진 관측)',
          ground_elev=62.0, ground_range=[58, 66],
-         entrances=[ent(-39.542, -102.465, 'OSM footway way/1416050571 끝점', '추정', '북측 보행 출입'),
-                    ent(-62.533, -77.847, 'OSM 도로 way/239719824(용마산로86길) 끝점', '추정', '북서측 차량 진입, 하부층(B층) 레벨일 가능성')]),
+         entrances=[ent(-39.542, -102.465, 'OSM footway way/1416050571 끝점', '추정', '북측 보행 출입. 1F', 59.3),
+                    ent(-62.533, -77.847, 'OSM 도로 way/239719824(용마산로86길) 끝점', '추정', '북서측 차량 진입. 지면 50.2 = B3 레벨', 50.2)]),
     dict(code='B09_Club', map_no=9, name='동아리관', name_en='Club Building (학생회관)', osm='1416050566', official='학생회관',
          floor_height_m=4.5, roof_type='flat', roof_notes='',
          facade_notes='짙은 갈색(브론즈) 금속 수직 루버 + 유리, 1층 청록 유리 (공식 사진 관측)',
          ground_elev=50.0, ground_range=[47, 54],
-         entrances=[ent(-11.597, 21.987, 'OSM footway way/1416050578 끝점', '추정', '북측')]),
+         entrances=[ent(-11.597, 21.987, 'OSM footway way/1416050578 끝점', '추정', '북측. 지면 42.2 = B2와 B1 사이 레벨(경사로)', 42.2)]),
     dict(code='B10_MainGate', map_no=10, name='정문', name_en='Main Gate', osm=None, official='정문',
-         floor_height_m=3.5, roof_type='flat', roof_notes='',
-         facade_notes='흰색 저층 경비동 + 파란 간판, 차량 차단기 (공식 사진 관측)',
-         ground_elev=48.0, ground_range=[47, 49], entrances=[], floors_above_est=1),
+         floor_height_m=0, roof_type='none', roof_notes='독립 경비동 없음 (VWorld 3D: 3 m 이상 구조물 없음, 로드뷰 2026-07)',
+         facade_notes='차량 차단기 2개(입·출) + 보행 구간. 남측에 부설어린이집 건물(U02)이 붙어 있음 (로드뷰 2026-07 관측)',
+         ground_elev=48.0, ground_range=[47, 49], entrances=[], floors_above_est=0),
 ]
-UNIDENTIFIED = {'1079180604': dict(code='U01_Way1079180604', name='미확인 동 (누리관-지덕관 사이, 누리관 부속동 가능성)')}
+UNIDENTIFIED = {'1079180604': dict(code='U01_Way1079180604', name='누리관 주동(7층 판상부)으로 판단 (누리관-지덕관 사이)')}
 NEIGHBOR_SCHOOL = {'1079180606', '1079180607', '1079180609', '1079180610', '1079180611', '1079180612'}
 OSM_TO_SPEC = {s['osm']: s for s in SPECS if s['osm']}
 OFFICIAL = json.load(open(markers_path, encoding='utf-8'))  # seoil.ac.kr markers + floor counts
 PARAPET = 1.2
 BASEMENT_FLOOR_HEIGHT = 3.6
+BASEMENT_H = {'B01_Heunghak': (4.1, '관측 계산 (B2 = 도로 40.3, 1F 48.5)'), 'B05_Jideok': (3.2, '관측 계산 (B1 노출 50.8, 1F 54.0)'),
+              'B08_Baeyang': (3.0, '관측 계산 (B3 노출 50.2, 1F 59.3)'), 'B09_Club': (3.9, '관측 계산 (B2 = 도로 40.3, 1F 48.0)')}
+import os
+_vwp = os.path.join(out_dir, 'vworld_measurements.json')
+VW = json.load(open(_vwp, encoding='utf-8'))['buildings'] if os.path.exists(_vwp) else {}
 
 BBOX = (37.5844, 37.5892, 127.0950, 127.1000)
 
@@ -215,8 +223,15 @@ for wid, (refs, tags, ver, ts) in ways.items():
     if role == 'campus_building':
         footprints[wid] = (ring, geo)
     elif role == 'unidentified_building':
-        local['unidentified_buildings'].append(dict(osm_id=f'way/{wid}', **UNIDENTIFIED[wid], obb=obb(ring), **geo,
-                                                    status='미확보 (정체 미확인, 층수·높이 정보 없음)'))
+        u = dict(osm_id=f'way/{wid}', **UNIDENTIFIED[wid], obb=obb(ring), **geo,
+                 status='관측 기반 추정: B06_Nuri의 일부 (지붕 73.8 m = 누리관 7층부 73.7 m, 맞붙어 있음). P2에서 B06과 합쳐 모델링 권장', belongs_to='B06_Nuri')
+        v = VW.get(UNIDENTIFIED[wid]['code'], {})
+        if v:
+            u.update(roof_main_elev_m=v['roof_main_m'], ground_elev_m=v['ground_floor_elev_m'],
+                     height_m=round(v['roof_main_m'] - v['ground_floor_elev_m'], 1), height_conf='관측 (VWorld 3D)',
+                     footprint_corrected=v.get('footprint_vworld', []), footprint_corrected_area_m2=v.get('footprint_vworld_area_m2', 0),
+                     footprint_corrected_basis='VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적 (vworld_measurements.json)')
+        local['unidentified_buildings'].append(u)
     elif role in ('surrounding_building', 'neighbor_school'):
         local['surrounding_buildings'].append(dict(
             osm_id=f'way/{wid}', role=role, name=tags.get('name', ''), kind=tags.get('building', ''),
@@ -230,7 +245,7 @@ for s in SPECS:
     off = OFFICIAL[s['official']]
     fa = off['floors_above'] if off['floors_above'] is not None else s.get('floors_above_est')
     fb = off['floors_below'] if off['floors_below'] is not None else 0
-    floors_conf = '확정 (seoil.ac.kr 층별 안내)' if off['floors_above'] is not None else '추정 (공식 사진: 단층 경비동)'
+    floors_conf = '확정 (seoil.ac.kr 층별 안내)' if off['floors_above'] is not None else '관측 (건물 없음: 차단기 게이트)'
     e = dict(code=s['code'], map_no=s['map_no'], name=s['name'], name_en=s['name_en'],
              osm_id=f"way/{s['osm']}" if s['osm'] else '',
              outline_status='OSM' if s['osm'] else '미확보 (OSM 외곽선 없음, 위치는 공식 마커)')
@@ -251,7 +266,43 @@ for s in SPECS:
         ground_floor_elev_m=s['ground_elev'], ground_floor_elev_min_m=s['ground_range'][0], ground_floor_elev_max_m=s['ground_range'][1],
         ground_floor_y=round(s['ground_elev'] - ELEV_DATUM, 1), ground_floor_elev_conf='추정 (terrain.md 2절)',
         entrances=s['entrances'])
+    bh = BASEMENT_H.get(s['code'])
+    if bh:
+        e.update(basement_floor_height_m=bh[0], basement_floor_height_conf=bh[1])
+    v = VW.get(s['code'])
+    if v:
+        prev = dict(floor_height_m=e['floor_height_m'], height_above_ground_floor_m=e['height_above_ground_floor_m'],
+                    ground_floor_elev_m=e['ground_floor_elev_m'], note='P0 1차 추정값 (2026-12-02 1차 커밋)')
+        g0 = v['ground_floor_elev_m']
+        e.update(ground_floor_elev_m=g0, ground_floor_elev_min_m=v['ground_floor_range'][0], ground_floor_elev_max_m=v['ground_floor_range'][1],
+                 ground_floor_y=round(g0 - ELEV_DATUM, 1), ground_floor_elev_conf='관측 (VWorld DEM/3D, vworld_measurements.json)',
+                 lowest_exposed_floor=v['lowest_exposed_floor'], lowest_exposed_elev_m=v['lowest_exposed_elev_m'],
+                 lowest_exposed_y=round(v['lowest_exposed_elev_m'] - ELEV_DATUM, 1), prev_estimate=prev, vworld_basis=v['basis'])
+        if v['roof_main_m'] is not None:
+            e.update(roof_main_elev_m=v['roof_main_m'], roof_top_elev_m=v['roof_top_m'],
+                     height_above_ground_floor_m=round(v['roof_main_m'] - g0, 1),
+                     height_top_above_ground_floor_m=round(v['roof_top_m'] - g0, 1),
+                     height_conf='관측 (VWorld 3D 주 지붕고 - 1층 바닥)' + (' / 서울시 40 m 상한과 일치' if s['code'] == 'B02_Hocheon' else ''))
+        else:
+            e.update(height_above_ground_floor_m=0, height_conf='관측 (구조물 없음)')
+        if v['floor_height_m']:
+            e.update(floor_height_m=v['floor_height_m'], floor_height_conf='관측 계산 ((주 지붕 - 1층 바닥 - 파라펫 1.2) / 지상 층수)')
+        if v.get('footprint_vworld'):
+            e.update(footprint_corrected=v['footprint_vworld'], footprint_corrected_area_m2=v['footprint_vworld_area_m2'],
+                     footprint_corrected_basis='VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존',
+                     roof_blocks=v.get('blocks', []))
     local['buildings'].append(e)
+
+v = VW.get('U02_Kindergarten')
+if v:
+    local['unidentified_buildings'].append(dict(
+        osm_id='', code='U02_Kindergarten', name='서일대학교 부설어린이집 (정문 남측, 카카오맵 용마산로90길 28-5)',
+        status='OSM 외곽선 없음. VWorld 3D로 발견. PLAN B01~B10 목록 밖이라 브레인 결정 필요', belongs_to='',
+        footprint=[], area_m2=0, centroid=dict(x=-14.3, z=75.3), obb=dict(length=0, width=0, azimuth_deg=0),
+        roof_main_elev_m=v['roof_main_m'], ground_elev_m=v['ground_floor_elev_m'],
+        height_m=round(v['roof_main_m'] - v['ground_floor_elev_m'], 1), height_conf='관측 (VWorld 3D)',
+        footprint_corrected=v.get('footprint_vworld', []), footprint_corrected_area_m2=v.get('footprint_vworld_area_m2', 0),
+        footprint_corrected_basis='VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적 (vworld_measurements.json)'))
 
 for nid, tg in node_tags.items():
     p = nodes[nid]

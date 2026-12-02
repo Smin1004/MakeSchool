@@ -32,6 +32,9 @@ for l in d['lines']:
     o.append(f'<polyline points="{" ".join(P(*p) for p in [(q["x"],q["z"]) for q in l["points"]])}" fill="none" stroke="{col}" stroke-width="{1.5 if col=="#999" else 3}" stroke-opacity="0.8"/>')
 for b in d['surrounding_buildings'] + d['unidentified_buildings']:
     o.append(f'<polygon points="{" ".join(P(*p) for p in [(q["x"],q["z"]) for q in b["footprint"]])}" fill="#bbb" fill-opacity="{fillop}" stroke="#888" stroke-width="1.5"/>')
+for b in d['buildings'] + d['unidentified_buildings']:
+    if b.get('footprint_corrected'):
+        o.append(f'<polygon points="{" ".join(P(q["x"], q["z"]) for q in b["footprint_corrected"])}" fill="none" stroke="#d22" stroke-width="2" stroke-dasharray="6,3"/>')
 for b in d['buildings']:
     if not b['footprint']:
         continue
@@ -58,7 +61,7 @@ for gz in range(-150, 136, 50):
 ox, oy = P(0, 0).split(',')
 o.append(f'<circle cx="{ox}" cy="{oy}" r="6" fill="none" stroke="#09f" stroke-width="2"/>')
 o.append(f'<text x="{W-40}" y="30" font-size="22" font-weight="bold" fill="#000" stroke="#fff" stroke-width="3" paint-order="stroke">N ↑</text>')
-o.append(f'<text x="8" y="20" font-size="12" fill="#000" stroke="#fff" stroke-width="3" paint-order="stroke">Local plan, 1 unit = 1 m, origin {d["meta"]["origin"]["lat"]},{d["meta"]["origin"]["lon"]}. Data (c) OpenStreetMap contributors (ODbL). Magenta = seoil.ac.kr markers, yellow = OSM entrances.</text>')
+o.append(f'<text x="8" y="20" font-size="12" fill="#000" stroke="#fff" stroke-width="3" paint-order="stroke">Local plan, 1 unit = 1 m, origin {d["meta"]["origin"]["lat"]},{d["meta"]["origin"]["lon"]}. Data (c) OpenStreetMap contributors (ODbL). Blue = OSM outline, red dashed = VWorld-corrected outline, magenta = seoil.ac.kr markers, yellow = OSM entrances.</text>')
 o.append('</svg>')
 open(out, 'w', encoding='utf-8').write('\n'.join(o))
 lonmin = d['meta']['origin']['lon'] + X0 / d['meta']['KX_m_per_deg_lon']

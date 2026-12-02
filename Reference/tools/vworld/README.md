@@ -1,0 +1,37 @@
+# VWorld 3D 측정 도구 (P0 보강 A1/A5)
+
+`map.vworld.kr` 공개 웹 3D 화면을 헤드리스 Edge로 열어, 화면의 Cesium 엔진으로 높이를 읽는 스크립트입니다. API 키는 쓰지 않습니다.
+
+**출력 관리**
+- 출력(밀집 격자)은 VWorld 약관 제19조 6항 때문에 **리포지토리 밖(스크래치)**에만 둡니다.
+- 추출한 수치만 `assemble_vw.py`로 `Reference/vworld_measurements.json`에 기록합니다.
+
+**실행 순서**: 아래 명령은 출력 폴더 안에서 실행합니다.
+
+1. 건물별 통계(검증점 포함)를 뽑습니다.
+
+```powershell
+node vw_cdp2.mjs out_bld.json payload_bld.js
+```
+
+2. 캠퍼스 1.5 m 격자를 받습니다. 약 25분 걸립니다.
+
+```powershell
+node vw_cdp2.mjs vw_grid.json payload_grid.js
+```
+
+3. 블록 분할과 외곽선 추적을 합니다. `sel.json`은 코드별 블록 id 목록이며, 2단계 출력의 블록 id를 보고 고릅니다.
+
+```powershell
+python grid_analyze.py vw_grid.json ../../campus_local.json grid_stats.json sel.json
+```
+
+4. 추출한 수치를 리포지토리 파일로 정리합니다. `vw_full.json`은 2 m 지형 격자로, 단면용입니다.
+
+```powershell
+python assemble_vw.py grid_stats_outlines.json grid_stats.json vw_apt.json vw_full.json ../../vworld_measurements.json
+```
+
+**측정값 검증**
+- 헤드리스 실행이 가끔 모든 점을 57~59 m 평면으로 잘못 반환합니다.
+- 그래서 `vw_cdp2.mjs`가 정문 검증점이 45 m 미만인지 확인하고, 아니면 페이지를 다시 열어 최대 4회 재시도합니다.
