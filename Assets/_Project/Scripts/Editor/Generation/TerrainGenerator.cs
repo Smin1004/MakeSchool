@@ -53,11 +53,11 @@ namespace MakeSchool.EditorTools.Generation
                 }
             log.Add($"지형 메시: X {x0}…{x1}, Z {z0}…{z1}, 격자 {Cell} m, 청크 {chunks}개");
 
-            // 단 가장자리 덮개 + 옹벽
+            // 단 덮개(전면) + 옹벽
             foreach (var pl in t.platforms)
             {
                 var mb = new MeshBuilder(2);
-                mb.Ring(0, pl.poly, pl.inner, pl.y, up: true);
+                if (!mb.Cap(0, pl.poly, pl.y, up: true)) log.Add($"경고: 단 {pl.id} 덮개 삼각분할 면적 불일치");
                 int walls = BuildWalls(mb, t, pl, out float maxDrop, out float maxRise);
                 var mesh = mb.ToMesh("Platform_" + pl.id);
                 meshes.Add(mesh);
@@ -144,15 +144,17 @@ namespace MakeSchool.EditorTools.Generation
                 for (int s = 0; s < segs; s++)
                 {
                     Vector2 p0 = Vector2.Lerp(a, b, (float)s / segs), p1 = Vector2.Lerp(a, b, (float)(s + 1) / segs);
+                    Vector2 mid = (p0 + p1) * 0.5f + on * 0.6f;
+                    if (t.platforms.Exists(q => q != pl && q.y >= pl.y - 0.01f && Polygon2D.Contains(q.poly, mid))) continue; // 옆 단과 이어짐
                     float o0 = t.BaseHeight(p0.x + on.x * 0.6f, p0.y + on.y * 0.6f);
                     float o1 = t.BaseHeight(p1.x + on.x * 0.6f, p1.y + on.y * 0.6f);
                     float y = pl.y;
-                    if (Mathf.Min(o0, o1) < y - pl.wallMinDiff)
+                    if (Mathf.Min(o0, o1) < y - 0.02f) // 이어 붙인 경계의 작은 틈까지 막는다
                     {
                         float l0 = Mathf.Min(o0, y) - 0.5f, l1 = Mathf.Min(o1, y) - 0.5f;
                         mb.Quad(1, V(p0, l0), V(p1, l1), V(p1, y), V(p0, y), nOut,
                             new Vector2(0, l0), new Vector2(1, l1), new Vector2(1, y), new Vector2(0, y));
-                        maxDrop = Mathf.Max(maxDrop, y - Mathf.Min(o0, o1)); count++;
+                        maxDrop = Mathf.Max(maxDrop, y - Mathf.Min(o0, o1)); if (y - Mathf.Min(o0, o1) >= pl.wallMinDiff) count++;
                     }
                     else if (Mathf.Max(o0, o1) > y + pl.wallMinDiff)
                     {

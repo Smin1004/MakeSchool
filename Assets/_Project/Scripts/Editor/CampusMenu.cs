@@ -28,6 +28,9 @@ namespace MakeSchool.EditorTools
             GenerateEverything(captures: false);
         }
 
+        [MenuItem("MakeSchool/현재 Data로 재생성 + 캡처 (데이터 복사 없음)", priority = 1)]
+        public static void GenerateFromCurrentData() => GenerateEverything(captures: true);
+
         public static void GenerateEverything(bool captures)
         {
             var model = LoadModel();
@@ -41,6 +44,7 @@ namespace MakeSchool.EditorTools
                 log.Add($"{r.code}: 삼각형 {r.triangles} → {r.prefabPath}");
                 foreach (var n in r.notes) log.Add($"  {r.code} {n}");
             }
+            foreach (var e in SupportCheck.Run(model)) if (!e.Ok) { log.Add("경고 " + e); Debug.LogWarning("[MakeSchool] " + e); }
             CampusSceneBuilder.Build(model, terrain);
             ValidationReport.Write(model, terrain, log);
             if (captures) CampusCapture.CaptureAll(model);
@@ -109,7 +113,7 @@ namespace MakeSchool.EditorTools
         public static void Capture() => CampusCapture.CaptureAll(LoadModel());
 
         [MenuItem("MakeSchool/검증/보고서 작성 (Docs/P1/validation_report.md)", priority = 61)]
-        public static void Report() { var m = LoadModel(); ValidationReport.Write(m, LoadTerrain(m), new List<string>(m.warnings)); }
+        public static void Report() { UnityEditor.SceneManagement.EditorSceneManager.OpenScene(ProjectPaths.CampusScene); var m = LoadModel(); ValidationReport.Write(m, LoadTerrain(m), new List<string>(m.warnings)); }
 
         [MenuItem("MakeSchool/검증/건물 라벨 표시 토글", priority = 62)]
         public static void ToggleLabels() { MakeSchool.Validation.BuildingInfo.showLabels = !MakeSchool.Validation.BuildingInfo.showLabels; SceneView.RepaintAll(); }

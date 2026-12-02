@@ -63,6 +63,22 @@ namespace MakeSchool.EditorTools.Validation
                             // 파라펫 안쪽면(0.25 m 안쪽)·지붕 캡 꼭짓점은 안쪽이므로 바깥으로 벗어난 거리만 오차로 본다
                             if (!inside) plan = Mathf.Max(plan, d);
                         }
+                        // 반대 방향: 데이터 외곽선 꼭짓점마다 메시 꼭짓점이 있어야 한다 (줄어들거나 빠진 메시 검출)
+                        foreach (var q in outline)
+                        {
+                            float near = verts.Min(v => (new Vector2(v.x + o.x, v.z + o.z) - q).magnitude);
+                            plan = Mathf.Max(plan, near);
+                        }
+                        if (SupportCheck.IsElevated(b, k))
+                        {
+                            var sup = SupportCheck.Supporters(b, k);
+                            float slab = sup.Count > 0 ? sup.Min(q => q.RoofSlabY) : k.groundFloorY;
+                            if (meshBottom < slab - 0.05f)
+                            {
+                                string w = $"경고: {b.code}/{k.id} 올라선 블록의 메시 바닥 {meshBottom:0.00}이 지지 슬래브 {slab:0.00}보다 낮음";
+                                log.Add(w); Debug.LogWarning("[MakeSchool] " + w);
+                            }
+                        }
                         worstH = Mathf.Max(worstH, Mathf.Abs(meshTop - k.TopY));
                         worstPlan = Mathf.Max(worstPlan, plan);
                     }
@@ -70,7 +86,7 @@ namespace MakeSchool.EditorTools.Validation
                 }
             }
             sb.AppendLine();
-            sb.AppendLine($"**최대 높이 차 {worstH:0.00} m, 메시가 외곽선 밖으로 벗어난 최대 거리 {worstPlan:0.000} m.** (메시 바닥이 1층·지하보다 낮은 것은 기초 스커트)");
+            sb.AppendLine($"**최대 높이 차 {worstH:0.00} m, 메시↔블록 외곽선 최대 거리(양방향) {worstPlan:0.000} m.** (메시 바닥이 1층·지하보다 낮은 것은 기초 스커트)");
             sb.AppendLine();
 
             // ---------------------------------------------------------------- 평면
@@ -82,7 +98,7 @@ namespace MakeSchool.EditorTools.Validation
             sb.AppendLine("|---|---|---|---|---|---|---|");
             foreach (var b in m.buildings)
             {
-                var outs = b.blocks.Where(k => k.kind != "rooftop").Select(k => Polygon2D.Clean(k.Outline())).Where(p => p.Count >= 3).ToList();
+                var outs = b.blocks.Where(k => !SupportCheck.IsElevated(b, k)).Select(k => Polygon2D.Clean(k.Outline())).Where(p => p.Count >= 3).ToList();
                 float area = outs.Sum(p => Polygon2D.Area(p));
                 (float mean, float max) Dist(List<Vector2> pts)
                 {
@@ -100,7 +116,7 @@ namespace MakeSchool.EditorTools.Validation
             // ---------------------------------------------------------------- 레벨
             sb.AppendLine("## 3. 지형 ↔ 건물 레벨");
             sb.AppendLine();
-            sb.AppendLine("출입구: 지형 표면 Y(생성) vs 관측 지면 Y, 그리고 가장 가까운 층 바닥과의 차 (계단·경사로가 필요한 높이).");
+            sb.AppendLine("출입구: 지형 표면 Y(생성) vs 관측 지면 Y, 그리고 가장 가까운 층 바닥과의 차 (계단·경사로가 필요한 높이). 출입구 지면 표고는 지형 제어점이기도 하므로, 단 밖에서 Δ≈0은 구성상 당연하며 독립 검증이 아니다.");
             sb.AppendLine();
             sb.AppendLine("| 건물 | 출입구 (x, z) | 관측 지면 Y | 생성 지형 Y | Δ | 가장 가까운 층 | 층 바닥 Y | 층과의 차 |");
             sb.AppendLine("|---|---|---|---|---|---|---|---|");
@@ -145,7 +161,18 @@ namespace MakeSchool.EditorTools.Validation
                 }
             sb.AppendLine();
 
-            sb.AppendLine("## 4. 생성 로그");
+            sb.AppendLine("## 4. 옥탑 지지 검사");
+            sb.AppendLine();
+            sb.AppendLine($"옥탑·계단실처럼 다른 블록 위에 서는 블록의 면적 중 아래 몸통 외곽선이 받치는 비율 (0.5 m 표본). {SupportCheck.MinCoverage * 100:0}% 미만이면 몸통에 구멍이 있다는 뜻이며 데이터(P0)를 고쳐야 한다.");
+            sb.AppendLine();
+            sb.AppendLine("| 건물 | 블록 | kind | 면적 ㎡ | supported_by | 받침 비율 | 판정 |");
+            sb.AppendLine("|---|---|---|---|---|---|---|");
+            foreach (var e in SupportCheck.Run(m))
+                sb.AppendLine($"| {e.building} | {e.block} | {e.kind} | {F(e.areaM2, "0")} | {(string.IsNullOrEmpty(e.supportedBy) ? "–" : e.supportedBy)} | {F(e.coverage * 100, "0")}% | {(e.Ok ? "통과" : "**경고**")} |");
+            sb.AppendLine();
+
+            SceneCheck.Append(sb, m, t);
+            sb.AppendLine("## 6. 생성 로그");
             sb.AppendLine();
             sb.AppendLine("```");
             foreach (var l in log) sb.AppendLine(l);

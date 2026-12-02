@@ -20,6 +20,14 @@ Unity 메뉴 **`MakeSchool/전체 재생성`**
 unity command script eval --project-path <프로젝트 경로> 'MakeSchool.EditorTools.CampusMenu.RegenerateAll();'
 ```
 
+에디터를 닫은 상태에서 배치 모드로 (GPU가 필요하므로 `-nographics`는 쓰지 않음. `GenerateFromCurrentData`는 데이터 복사 없이 재생성 + 캡처):
+
+```powershell
+& "C:/Program Files/Unity/Hub/Editor/6000.0.66f2/Editor/Unity.exe" -batchmode -quit -projectPath <프로젝트 경로> -executeMethod MakeSchool.EditorTools.CampusMenu.GenerateFromCurrentData -logFile regen.log
+```
+
+새 클론을 처음 GUI로 열면 "URP Material upgrade" 대화상자(OK만 있음)가 떠서 CLI 명령이 멈춥니다. 먼저 배치 모드로 한 번 열면 뜨지 않습니다.
+
 ## 입력 데이터
 
 | 파일 | 쓰는 곳 |
@@ -42,8 +50,8 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - 층: 지하층(`floors_below × basement_floor_height_m`, 갈색 재질)부터 지상층까지 층마다 벽 띠, 각 층 바닥에 0.3 m 어두운 띠(층 구분선).
 - 지붕 슬래브 = `top_y − parapet_m`. 지상층 높이는 1층~슬래브를 층수로 균등 분배(관측 지붕고 우선).
 - 파라펫: 바깥면·안쪽면(두께 0.25 m)·상단.
-- 옥탑(`kind: rooftop`): 데이터의 `ground_floor_y`가 아래 블록의 파라펫 상단이라, 벽을 아래 블록 지붕 슬래브까지 내림.
-- 기초 스커트: 블록 바닥보다 지면(`lowest_ground_y` 또는 생성 지형)이 낮으면 지면 아래 0.5 m까지 벽 연장.
+- 옥탑(`kind: rooftop`): 데이터의 `ground_floor_y`가 아래 블록의 파라펫 상단이라, 벽을 받치는 블록(`supported_by`, 없으면 높이·위치로 찾음)의 지붕 슬래브까지만, 즉 파라펫 높이만큼만 내림. 지면까지는 절대 내리지 않음.
+- 기초 스커트(지면에 서는 블록만): 블록 바닥보다 지면(`lowest_ground_y` 또는 생성 지형)이 낮으면 지면 아래 0.5 m까지 벽 연장.
 - 감기 방향: 면마다 원하는 법선으로 삼각형 순서를 맞춰서, 데이터 감기(CCW)와 Unity 앞면(시계) 규칙 차이에 영향받지 않음.
 - 메시는 `Models/<코드>_Exterior_Generated.asset`의 하위 에셋. 재생성해도 프리팹·메시 에셋 GUID 유지 → 씬 참조 유지.
 - **주의**: 이 프리팹은 재생성 때 덮어씁니다. P2 이후 손 작업은 별도 프리팹/자식으로 분리해야 합니다(브레인 결정 필요).
@@ -53,10 +61,12 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - Unity Terrain(높이맵)은 셀 사이를 보간해 **수직 옹벽을 만들 수 없음**. 운동장 북쪽 11.6 m 단차(옹벽 #1), 서쪽 7 m(#2)가 경사면으로 뭉개짐.
 - 메시는 관측 제어점을 **정확히 통과**하는 TIN을 쓰고, 단 경계에서 수직 옹벽 면을 따로 만들 수 있음.
 - 1 m 격자, 40 m 청크 → 이후 LOD·스트리밍 단위로 사용 가능. 청크마다 MeshCollider.
-- 단 가장자리 1.5 m 띠는 단 높이 덮개로 덮고, 바깥 관측 지형과 1 m 이상 차이 나는 구간에 옹벽(낙차면/절토면)을 만듦.
+- 단은 다각형 전체를 덮개 메시로 덮고 지형 메시는 그 아래로 내림. 바깥 관측 지형과의 차가 1 m 미만이면 경계를 매끈하게 잇고, 이상이면 옹벽(낙차면/절토면)을 만듦.
+- `terrain_platforms.json`의 "추정" 표시(운동장 단 동쪽 경계 X 55, OSM 운동장 북쪽 호의 지지)는 관측이 아니므로 더 좋은 자료가 오면 교체.
 
 ## 검증
 
 - 씬 `[Validation]`의 `FootprintOverlay`: 파랑 OSM 원본, 빨강 VWorld 보정안, 초록 생성기 블록, 노랑 출입구, 주황 VWorld 표고점. `BuildingInfo` 라벨: 층수·층고·1층/최고 Y와 해발.
+- `validation_report.md`: 블록 높이·평면, 지형 레벨, **옥탑 지지 검사**(받침 비율 95% 미만이면 콘솔 경고), 씬 충돌체 레이캐스트 검사(건물 영역, 지면 구멍, 정문에서 이어지는 보행 면적). 보행 검사는 격자 근사이며 실제 플레이를 대신하지 않음.
 - 탑뷰 캡처(`topview_campus_overlay.png`): 직교 렌더에 같은 색으로 외곽선 래스터, 10 m 격자. 위성사진은 라이선스상 임포트하지 않으며 위성 대조는 브라우저 화면 비교로만.
 - 1인칭: 씬의 `Player`(정문 마커에서 남쪽을 봄). WASD, Shift 달리기(4 m/s, 걷기 1.4 m/s), Space 점프, F 비행 토글(Q/E 상하), Esc 커서 해제. 눈높이 1.6 m, 계단 0.35 m, 경사 45°.

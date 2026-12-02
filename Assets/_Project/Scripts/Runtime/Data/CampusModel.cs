@@ -59,6 +59,8 @@ namespace MakeSchool.Data
         /// <summary>블록 아래 가장 낮은 지면 Y (관측). 기초 스커트 깊이에 사용.</summary>
         public float lowestGroundY = float.NaN;
         public float areaM2 = float.NaN;
+        /// <summary>이 블록을 받치는 블록의 id (옥탑·계단실). 없으면 null.</summary>
+        public string supportedBy;
 
         public float Parapet => float.IsNaN(parapet) ? 0f : parapet;
         public float BasementH => float.IsNaN(basementFloorHeight) ? floorHeight : basementFloorHeight;

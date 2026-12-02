@@ -20,12 +20,17 @@ namespace MakeSchool.EditorTools.Validation
         public static List<string> CaptureAll(CampusModel m)
         {
             Directory.CreateDirectory(OutDir);
+            // 첫 렌더에서 셰이더가 비동기 컴파일 중이면 물체가 빠질 수 있어 동기 컴파일 + 예열 렌더
+            bool asyncPrev = ShaderUtil.allowAsyncCompilation;
+            ShaderUtil.allowAsyncCompilation = false;
             var files = new List<string>();
             // 캠퍼스 범위 (건물 블록 외곽 + 여유 20 m)
             var pts = new List<Vector2>();
             foreach (var b in m.buildings) { foreach (var k in b.blocks) pts.AddRange(k.Outline()); pts.AddRange(b.footprintOsm); }
             Rect r = Polygon2D.Bounds(pts);
             r = Rect.MinMaxRect(Mathf.Floor(r.xMin - 20), Mathf.Floor(r.yMin - 20), Mathf.Ceil(r.xMax + 20), Mathf.Ceil(r.yMax + 20));
+            for (int i = 0; i < 2; i++) TopView(m, r, 2, "__warmup.png", overlay: false);
+            File.Delete(Path.Combine(OutDir, "__warmup.png"));
             files.Add(TopView(m, r, 6, "topview_campus_overlay.png", overlay: true));
             files.Add(TopView(m, r, 6, "topview_campus_plain.png", overlay: false));
 
@@ -36,6 +41,7 @@ namespace MakeSchool.EditorTools.Validation
             files.Add(FirstPerson(Eye(0f, -20f), new Vector3(0, 20, 0), "fp_playground_north.png"));
             files.Add(FirstPerson(Eye(0f, -76f), new Vector3(-5, 180, 0), "fp_library_north.png"));
             files.Add(FirstPerson(new Vector3(-150, 90, 140), new Vector3(25, 135, 0), "aerial_northwest.png", 50));
+            ShaderUtil.allowAsyncCompilation = asyncPrev;
             Debug.Log("[MakeSchool] 캡처 저장:\n" + string.Join("\n", files));
             return files;
         }

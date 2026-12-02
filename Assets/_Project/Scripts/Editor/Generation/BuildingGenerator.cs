@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using MakeSchool.Data;
 using MakeSchool.Geo;
+using MakeSchool.EditorTools.Validation;
 using MakeSchool.Validation;
 using UnityEditor;
 using UnityEngine;
@@ -80,7 +81,7 @@ namespace MakeSchool.EditorTools.Generation
                 if (supportNote != null) res.notes.Add(supportNote);
                 float groundMin = GroundMin(k, outline, terrain);
                 var mb = new MeshBuilder(4) { origin = pivot };
-                if (!BuildBlock(mb, k, outline, baseY, groundMin, res)) continue;
+                if (!BuildBlock(mb, k, outline, baseY, groundMin, SupportCheck.IsElevated(b, k), res)) continue;
 
                 var mesh = mb.ToMesh($"{b.code}_{SafeId(k.id)}");
                 meshes.Add(mesh);
@@ -144,13 +145,15 @@ namespace MakeSchool.EditorTools.Generation
             note = null;
             float baseY = k.BottomY;
             if (k.floorsBelow > 0) return baseY;
+            if (!SupportCheck.IsElevated(b, k)) return baseY;
             float bestSlab = float.NaN;
             var c = Polygon2D.Centroid(k.Outline());
-            foreach (var o in b.blocks)
+            foreach (var o in SupportCheck.Supporters(b, k))
             {
-                if (o == k) continue;
-                if (Mathf.Abs(o.TopY - k.groundFloorY) > 0.15f) continue;
-                if (!Polygon2D.Contains(Polygon2D.Clean(o.Outline()), c) && Polygon2D.DistanceToEdges(Polygon2D.Clean(o.Outline()), c) > 3f) continue;
+                // supported_by가 없으면 높이만 같은 떨어진 블록을 지지 블록으로 오인하지 않도록 평면 위치도 본다
+                var op = Polygon2D.Clean(o.Outline());
+                if (string.IsNullOrEmpty(k.supportedBy) && !Polygon2D.Contains(op, c) && Polygon2D.DistanceToEdges(op, c) > 3f) continue;
+                if (Mathf.Abs(o.TopY - k.groundFloorY) > 0.15f) continue; // 파라펫 높이만큼만 내린다. 그보다 큰 틈은 데이터 문제
                 if (float.IsNaN(bestSlab) || o.RoofSlabY < bestSlab) bestSlab = o.RoofSlabY;
             }
             if (!float.IsNaN(bestSlab) && bestSlab < baseY - 0.01f)
@@ -180,7 +183,7 @@ namespace MakeSchool.EditorTools.Generation
             return g;
         }
 
-        static bool BuildBlock(MeshBuilder mb, BlockSpec k, List<Vector2> outline, float baseY, float groundMin, Result res)
+        static bool BuildBlock(MeshBuilder mb, BlockSpec k, List<Vector2> outline, float baseY, float groundMin, bool elevated, Result res)
         {
             if (float.IsNaN(k.groundFloorY)) { res.notes.Add($"{k.id}: 1층 Y 없음 → 건너뜀"); return false; }
             float slab = k.RoofSlabY, top = k.TopY;
@@ -196,7 +199,7 @@ namespace MakeSchool.EditorTools.Generation
                 float y0 = levels[i];
                 float y1 = i + 1 < levels.Count ? levels[i + 1] : slab;
                 if (y1 <= y0 + 0.01f) continue;
-                bool below = y0 < k.groundFloorY - 0.01f;
+                bool below = i < k.floorsBelow;
                 int sub = below ? SubBasement : SubWall;
                 if (i > 0 && y1 - y0 > BandHeight * 2)
                 {
@@ -223,9 +226,10 @@ namespace MakeSchool.EditorTools.Generation
                 if (!mb.Cap(SubRoof, outline, slab, up: true)) res.notes.Add($"{k.id}: 지붕 삼각분할 면적 불일치 (외곽선 확인 필요)");
             }
 
-            // 기초 스커트: 블록 바닥보다 지면이 낮으면 지면 아래 0.5 m까지
+            // 기초 스커트: 지면에 서는 블록만, 블록 바닥보다 지면이 낮으면 지면 아래 0.5 m까지.
+            // 옥탑 등 올라선 블록은 지면까지 내리지 않는다 (몸통의 구멍을 가리게 됨 → SupportCheck가 경고).
             float bottom = levels[0];
-            if (!float.IsInfinity(groundMin) && groundMin < bottom - 0.05f)
+            if (!elevated && !float.IsInfinity(groundMin) && groundMin < bottom - 0.05f)
             {
                 float skirt = groundMin - 0.5f;
                 mb.Walls(SubBasement, outline, skirt, bottom);

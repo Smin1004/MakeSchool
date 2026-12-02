@@ -18,7 +18,7 @@ namespace MakeSchool.EditorTools.Generation
     {
         public class Platform
         {
-            public string id, basis; public float y; public List<Vector2> poly; public List<Vector2> inner;
+            public string id, basis; public float y; public List<Vector2> poly;
             public float wallMinDiff = 1.0f;
         }
 
@@ -33,7 +33,8 @@ namespace MakeSchool.EditorTools.Generation
         Delaunay _tin;
         DemGrid _dem;
 
-        public const float PlatformRim = 1.5f; // 단 가장자리 경사 숨김 폭 (지형 격자 1 m보다 크게)
+        /// <summary>단 덮개 아래로 지형 메시를 내리는 깊이 (z-fighting 방지).</summary>
+        public const float UnderCap = 0.05f;
 
         public static TerrainModel Build(CampusModel m, string platformsJson, float demFarDistance = 20f)
         {
@@ -47,10 +48,12 @@ namespace MakeSchool.EditorTools.Generation
                     {
                         id = (string)p["id"], basis = (string)p["basis"],
                         y = CampusGeo.ElevToY(p["elev_m"].Value<float>()),
-                        poly = Polygon2D.Clean(CampusDataLoader.Pts(p["polygon"])),
+                        poly = Polygon2D.Clean(p["osm_area"] != null
+                            ? m.areas.Find(a => a.id == (string)p["osm_area"])?.footprint ?? new List<Vector2>()
+                            : CampusDataLoader.Pts(p["polygon"])),
                     };
                     if (p["wall_min_diff_m"] != null) pl.wallMinDiff = p["wall_min_diff_m"].Value<float>();
-                    pl.inner = Polygon2D.Offset(pl.poly, -PlatformRim);
+                    if (pl.poly.Count < 3) { t.log.Add($"경고: 단 {pl.id} 외곽선 없음 → 생략"); continue; }
                     t.platforms.Add(pl);
                 }
             }
@@ -66,6 +69,9 @@ namespace MakeSchool.EditorTools.Generation
             foreach (var s in m.profilePoints) Add(s.pos, s.y, "VWorld profile: " + s.name);
             foreach (var b in m.buildings)
                 foreach (var e in b.entrances) Add(e.pos, e.groundY, $"entrance {b.code} ({e.source})");
+            if (!string.IsNullOrEmpty(platformsJson))
+                foreach (JObject c in (JObject.Parse(platformsJson)["control_points"] as JArray) ?? new JArray())
+                    Add(new Vector2(c["x"].Value<float>(), c["z"].Value<float>()), CampusGeo.ElevToY(c["elev_m"].Value<float>()), (string)c["basis"]);
             int observed = t.controls.Count;
 
             // DEM 편차 보정 + 원경 채움
@@ -100,6 +106,7 @@ namespace MakeSchool.EditorTools.Generation
             }
 
             t._tin = new Delaunay(t.controls.Select(c => new Vector2(c.x, c.z)).ToList());
+            t.TiePlatformEdges();
             t.log.Add($"제어점: 관측 {observed}개 + SRTM {t.demPointsUsed}개 (VWorld 제어점에서 {demFarDistance} m 이상 떨어진 곳만, 편차 {t.demBias:+0.0;-0.0} m 보정)");
             t.log.Add($"TIN 삼각형 {t._tin.TriangleCount}개, 단 {t.platforms.Count}개");
             return t;
@@ -113,25 +120,51 @@ namespace MakeSchool.EditorTools.Generation
             return 0;
         }
 
-        /// <summary>최종 지형 높이. 단 안쪽(가장자리 PlatformRim 제외)은 단 높이.</summary>
-        public float Height(float x, float z)
+        /// <summary>
+        /// 단 경계 처리. 바깥 관측 지형과의 차가 wallMinDiff 미만이면 경계에 단 높이 제어점을 넣어 바깥 지형을 매끈하게 잇고,
+        /// 그 이상이면 현재 높이를 고정해 옹벽 단차를 유지한다.
+        /// </summary>
+        void TiePlatformEdges()
         {
-            var p = new Vector2(x, z);
+            var add = new List<Vector3>();
             foreach (var pl in platforms)
-            {
-                if (Polygon2D.Contains(pl.inner, p)) return pl.y;
-                // 가장자리 띠는 덮개(단 높이) 아래로만 → 경사면이 덮개 밖으로 튀어나오지 않음
-                if (Polygon2D.Contains(pl.poly, p)) return Mathf.Min(BaseHeight(x, z), pl.y - 0.05f);
-            }
-            return BaseHeight(x, z);
+                for (int i = 0; i < pl.poly.Count; i++)
+                {
+                    Vector2 a = pl.poly[i], b = pl.poly[(i + 1) % pl.poly.Count];
+                    Vector2 on = Polygon2D.OutwardNormal(a, b);
+                    int n = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / 2f));
+                    for (int s = 0; s < n; s++)
+                    {
+                        Vector2 p = Vector2.Lerp(a, b, (float)s / n), o = p + on * 0.6f;
+                        if (platforms.Any(q => q != pl && Polygon2D.Contains(q.poly, o))) continue;
+                        bool Near(Vector3 c) => (new Vector2(c.x, c.z) - p).sqrMagnitude < 0.25f;
+                        if (controls.Any(Near) || add.Any(Near)) continue;
+                        float outside = BaseHeight(o.x, o.y);
+                        bool tie = Mathf.Abs(outside - pl.y) < pl.wallMinDiff;
+                        add.Add(new Vector3(p.x, tie ? pl.y : outside, p.y));
+                    }
+                }
+            foreach (var c in add) { controls.Add(c); controlSources.Add("platform edge"); }
+            _tin = new Delaunay(controls.Select(c => new Vector2(c.x, c.z)).ToList());
         }
 
-        /// <summary>보행 표면 높이 (단 가장자리 덮개 포함).</summary>
-        public float SurfaceHeight(float x, float z)
+        /// <summary>지형 메시 높이. 단 안쪽은 덮개 메시가 표면이므로 지형은 그 아래로만 둔다.</summary>
+        public float Height(float x, float z)
         {
-            var p = new Vector2(x, z);
-            foreach (var pl in platforms) if (Polygon2D.Contains(pl.poly, p)) return pl.y;
-            return BaseHeight(x, z);
+            float h = BaseHeight(x, z);
+            if (TryPlatform(new Vector2(x, z), out var pl)) h = Mathf.Min(h, pl.y) - UnderCap;
+            return h;
+        }
+
+        /// <summary>보행 표면 높이 (단은 덮개 높이).</summary>
+        public float SurfaceHeight(float x, float z) => TryPlatform(new Vector2(x, z), out var pl) ? pl.y : BaseHeight(x, z);
+
+        /// <summary>p를 덮는 단 (경계선 위 포함).</summary>
+        public bool TryPlatform(Vector2 p, out Platform hit)
+        {
+            foreach (var pl in platforms)
+                if (Polygon2D.Contains(pl.poly, p) || Polygon2D.DistanceToEdges(pl.poly, p) < 0.01f) { hit = pl; return true; }
+            hit = null; return false;
         }
 
         // ------------------------------------------------------------------ Delaunay (Bowyer–Watson)
