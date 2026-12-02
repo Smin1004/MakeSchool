@@ -96,7 +96,7 @@ namespace MakeSchool.EditorTools.Validation
             // ---------------------------------------------------------------- 평면
             sb.AppendLine("## 2. 평면: 블록 합 vs 외곽선 데이터");
             sb.AppendLine();
-            sb.AppendLine("보정안(VWorld)·OSM 외곽선의 각 꼭짓점에서 가장 가까운 블록 외곽선 변까지의 거리. 블록은 P0가 보정안에서 나눈 것이라 보정안과는 0에 가까워야 한다. OSM과의 차는 데이터 간 차이(참고).");
+            sb.AppendLine("보정안(VWorld)·OSM 외곽선의 각 꼭짓점에서 가장 가까운 블록 외곽선 변까지의 거리. 블록은 P0가 보정안과 함께 정리한 것이라 보정안과는 0에 가까워야 한다. OSM과의 차는 데이터 간 차이(참고).");
             sb.AppendLine();
             sb.AppendLine("| 건물 | 블록 합 면적 ㎡ | 보정안 ㎡ | OSM ㎡ | 보정안 꼭짓점→블록 평균/최대 m | OSM 꼭짓점→블록 평균/최대 m | OSM↔보정안 중심 차 m |");
             sb.AppendLine("|---|---|---|---|---|---|---|");
@@ -116,6 +116,23 @@ namespace MakeSchool.EditorTools.Validation
                     ? (Polygon2D.Centroid(b.footprintCorrected) - Polygon2D.Centroid(b.footprintOsm)).magnitude : float.NaN;
                 sb.AppendLine($"| {b.code} | {F(area, "0")} | {F(b.footprintCorrected.Count >= 3 ? Polygon2D.Area(b.footprintCorrected) : float.NaN, "0")} | {F(b.footprintOsm.Count >= 3 ? Polygon2D.Area(b.footprintOsm) : float.NaN, "0")} | {F(dc.mean)} / {F(dc.max)} | {F(dosm.mean)} / {F(dosm.max)} | {F(cdiff)} |");
             }
+            sb.AppendLine();
+
+            sb.AppendLine("### 정리한 외곽선 vs 측정 외곽선 (footprint vs footprint_measured)");
+            sb.AppendLine();
+            sb.AppendLine("생성은 `footprint`만 쓴다. `footprint_measured`(1.5 m 칸 경계)는 여기서 비교만 한다. 거리는 양방향 꼭짓점→변 최대값. 보류 블록 제외.");
+            sb.AppendLine();
+            sb.AppendLine("| 블록 | footprint_status | 꼭짓점 수 측정→정리 | 최대 거리 m | 면적 측정→정리 ㎡ |");
+            sb.AppendLine("|---|---|---|---|---|");
+            var meas = new List<(string id, float d)>();
+            foreach (var b in m.buildings)
+                foreach (var k in b.blocks)
+                {
+                    if (k.footprint.Count < 3 || k.footprintMeasured.Count < 3) { sb.AppendLine($"| {k.id} | {k.footprintStatus} | – | – | – |"); continue; }
+                    float d = Mathf.Max(k.footprint.Max(p => Polygon2D.DistanceToEdges(k.footprintMeasured, p)), k.footprintMeasured.Max(p => Polygon2D.DistanceToEdges(k.footprint, p)));
+                    meas.Add((k.id, d));
+                    sb.AppendLine($"| {k.id} | {k.footprintStatus} | {k.footprintMeasured.Count}→{k.footprint.Count} | {F(d)} | {F(Polygon2D.Area(k.footprintMeasured), "0")}→{F(Polygon2D.Area(k.footprint), "0")} |");
+                }
             sb.AppendLine();
 
             // ---------------------------------------------------------------- 레벨
@@ -205,7 +222,12 @@ namespace MakeSchool.EditorTools.Validation
             sum.AppendLine("## 0. 요약: 이 수치가 말하는 것과 말하지 않는 것");
             sum.AppendLine();
             sum.AppendLine($"- 높이 차 {worstH:0.00} m, 평면 오차 {worstPlan:0.000} m는 **생성 메시가 입력 블록 데이터와 같다는 뜻일 뿐, 현실과의 오차가 아닙니다.**");
-            sum.AppendLine("- 현실과의 오차는 이 보고서로 알 수 없습니다. 블록 데이터는 VWorld 3D에서 뽑은 1.5 m 격자 외곽선(높이 ±2 m)이고, 벽의 톱니 모양도 그 격자에서 온 것이라 생성기에서 펴지 않았습니다.");
+            sum.AppendLine("- 현실과의 오차는 이 보고서로 알 수 없습니다. 블록 데이터는 VWorld 3D에서 뽑은 1.5 m 격자 측정(높이 ±2 m)을 P0가 건물 주축에 맞춰 정리한 외곽선입니다. 생성기는 외곽선을 바꾸지 않습니다.");
+            if (meas.Count > 0)
+            {
+                var big = meas.Where(x => x.d > 1.51f).ToList();
+                sum.AppendLine($"- 정리한 외곽선과 측정 외곽선의 거리: 최대 {F(meas.Max(x => x.d))} m. 1.5 m를 넘는 블록: {(big.Count == 0 ? "없음" : string.Join(", ", big.Select(x => $"{x.id} {F(x.d)} m")))}. (도서관 #31은 측정 외곽선이 원통 계단 타워를 포함해서 차이가 큼)");
+            }
             sum.AppendLine("- 독립 자료인 OSM 외곽선과의 차이(OSM 꼭짓점에서 블록 외곽선까지 최대 거리): " + string.Join(", ", osmMax.Select(o => $"{o.code} {o.max:0.0} m")) + ". 어느 쪽이 맞는지는 이 수치로 판단할 수 없습니다.");
             sum.AppendLine("- 위성사진·로드뷰와의 대조는 아직 하지 않았습니다.");
             sb.Replace("@@SUMMARY@@", sum.ToString());

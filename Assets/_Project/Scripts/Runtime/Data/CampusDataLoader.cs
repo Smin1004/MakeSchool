@@ -134,6 +134,8 @@ namespace MakeSchool.Data
 
             var fpTok = o["footprint"] ?? o["outline"] ?? o["footprint_xz"] ?? o["footprint_corrected"] ?? o["polygon"];
             k.footprint = Polygon2D.Clean(Pts(fpTok));
+            k.footprintMeasured = Pts(o["footprint_measured"]);
+            k.footprintStatus = S(o, "footprint_status");
             var c = o["center"] as JObject;
             if (c != null) k.center = new Vector2(F(c, "x"), F(c, "z"));
             k.radius = F(o, "radius_m", "radius");

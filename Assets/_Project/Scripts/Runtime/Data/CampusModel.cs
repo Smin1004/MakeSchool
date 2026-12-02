@@ -51,6 +51,9 @@ namespace MakeSchool.Data
     {
         public string id, name, kind, shape = "prism", conf, basis;
         public List<Vector2> footprint = new();
+        /// <summary>P0가 정리하기 전 측정 외곽선(1.5 m 칸 경계). 검증 보고서의 거리 비교에만 쓰고 생성에는 쓰지 않는다.</summary>
+        public List<Vector2> footprintMeasured = new();
+        public string footprintStatus;
         public Vector2 center; public float radius;
         public float groundFloorY = float.NaN;
         public int floorsAbove, floorsBelow;

@@ -190,6 +190,11 @@ namespace MakeSchool.EditorTools.Generation
                 mb.Walls(SubBand, outline, slab, slab + BandHeight);          // 지붕 슬래브 끝선
                 mb.Walls(SubWall, outline, slab + BandHeight, top);           // 파라펫 바깥면
                 var inner = Polygon2D.Offset(outline, -ParapetThickness);
+                // 폭이 파라펫 두께보다 좁은 목에서는 안쪽 점이 외곽선 밖으로 나간다 → 그 점은 외곽선에 붙인다(외곽선은 바꾸지 않음)
+                int pinched = 0;
+                for (int i = 0; i < inner.Count; i++)
+                    if (!Polygon2D.Contains(outline, inner[i])) { inner[i] = outline[i]; pinched++; }
+                if (pinched > 0) res.notes.Add($"{k.id}: 폭이 파라펫 두께({ParapetThickness} m)보다 좁은 곳의 꼭짓점 {pinched}개에서 파라펫 두께 0 (외곽선 확인 필요)");
                 mb.Walls(SubWall, inner, slab, top, outward: false);          // 파라펫 안쪽면
                 mb.Ring(SubBand, outline, inner, top, up: true);              // 파라펫 상단
                 if (!mb.Cap(SubRoof, inner, slab, up: true))
