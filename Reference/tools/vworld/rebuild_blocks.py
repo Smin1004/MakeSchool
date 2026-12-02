@@ -1,17 +1,20 @@
-"""Rebuild ground blocks so that every rooftop has a mass under it. OFFLINE: reads an already collected grid, contacts nothing.
+"""Rebuild blocks so that rooftops have a mass under them and walls are straight. OFFLINE: reads an already collected grid.
 
-usage: rebuild_blocks.py <vw_grid.json (outside the repo)> block_selection.json ../../vworld_measurements.json
+usage: python -X utf8 rebuild_blocks.py <vw_grid.json (outside the repo)> block_selection.json ../../vworld_measurements.json   (needs numpy)
 
 For each building:
   1. ground blocks (main/wing/pavilion) take over the cells of the rooftop standing on them -> supported_by
-  2. unselected rim cells (parapet edges, small steps) next to the building are given to the nearest ground block,
-     unless they were measured more than 3 m lower than that block's roof (left out and reported)
-  3. masses that the first selection missed are added as wings (ADD_WING) - measured, ownership is a judgement
-  4. a lower block is extended one cell under a taller neighbour, so no gap is left between blocks
-Rooftop footprints are not changed.
+  2. unselected rim cells next to the building go to the nearest ground block, unless measured more than 3 m lower
+  3. masses the first selection missed are added as wings (ADD_WING) - measured, ownership is a judgement
+  4. every cell belongs to one ground block; outlines.py straightens the walls along the building axes with shared borders
+footprint_measured keeps the cell outline. Where straightening would move a wall more than 1.5 m the spot keeps the measured cells;
+where it would change the area by more than 5 % the block keeps its measured outline (footprint_status tells which).
 """
-import sys, json, math
+import sys, os, json, math, itertools
 from collections import Counter, deque
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import outlines as OL
 
 grid_path, sel_path, out_path = sys.argv[1:4]
 g = json.load(open(grid_path))
@@ -166,6 +169,11 @@ def in_poly(x, z, r):
     return c
 
 
+LOCAL = {b['code']: b for b in json.load(open(os.path.join(os.path.dirname(os.path.abspath(out_path)), 'campus_local.json'), encoding='utf-8'))['buildings']}
+SET_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outline_settings.json')   # chosen detail per building; delete to search again (minutes)
+SETTINGS = json.load(open(SET_PATH, encoding='utf-8')) if os.path.exists(SET_PATH) else {}
+CYLINDER = {'B07_Library': (0.24, -84.42, 5.43)}   # real curve, kept as a cylinder block
+
 owned = {i for ids in SEL.values() for i in ids} | {'284p'} | set(FRAME_IDS)
 OFFICIAL_FLOORS = {'B02_Hocheon': 11, 'B06_Nuri': 7}
 for code, ids in SEL.items():
@@ -219,10 +227,7 @@ for code, ids in SEL.items():
         most = reach.most_common(1)[0][1]
         sup = max((c for c, n in reach.items() if n >= 0.2 * most), key=lambda c: roof[c])
         q['supported_by'] = f'{code}#{sup}'
-        # grid cells touched by the (unchanged) rooftop polygon, so the simplified outline is carried as well
-        touch = {k for k in range(NX * NZ) if M[k] and (k not in home or roof[home[k]] < roof[sup]) and any(
-            in_poly(X(k) + dx * ST / 3, Z(k) + dz * ST / 3, q['footprint']) for dx in (-1, 0, 1) for dz in (-1, 0, 1))}
-        ground[sup] |= set(seg[i]) | touch
+        ground[sup] |= set(seg[i])
     # where two ground blocks share a cell the taller one counts
     home = {}
     for i in sorted(ground, key=lambda i: roof[i]):
@@ -247,18 +252,99 @@ for code, ids in SEL.items():
     skipped -= set(home)
     union = set(home)
 
-    # 4. lower blocks reach one cell under a taller neighbour
-    grow = {i: {m for k in c for m in nb(k) if m in home and roof[home[m]] > roof[i] + 0.05} for i, c in ground.items()}
-    report = []
-    for i, c in ground.items():
-        fp, a, other, holes = outline(c | grow[i])
-        blocks[i].update(footprint=fp, area_m2=a)
-        if other or holes:
-            report.append(f'#{i} detached {other} holes {holes}')
-    prev = b.get('footprint_vworld_area_m2')
-    fp, a, other, holes = outline(union)
-    b.update(footprint_vworld=fp, footprint_vworld_area_m2=a, footprint_vworld_method='지상 블록 셀 합집합의 바깥 경계 (옥탑 아래·테두리 셀 포함, 2026-12-03 재구성)',
+    # 4. partition (every cell belongs to one ground block) -> straight walls with shared borders
+    part = {i: {k for k, h in home.items() if h == i} for i in ground}
+    tops = {i: set(seg[i]) for i, q in blocks.items() if q['role'] == 'rooftop' and q['mass_status'] == 'include'}
+    osm = [[(p['x'], p['z']) for p in f] for f in [LOCAL[code]['footprint']] + [q['footprint'] for q in LOCAL[code].get('osm_parts', []) if q.get('footprint')]]
+    axes_source = 'OSM 외곽선의 긴 변'
+    if not LOCAL[code]['osm_id']:
+        axes_source = '측정 외곽선의 약 12 m 현 방향 (OSM 외곽선 없음)'
+    chord = OL.chord_axis(max(trace(set(home)), key=area))
+    axis_sets = [OL.axes_from_rings(osm), OL.axes_from_rings(osm, 0.1, 5)] if LOCAL[code]['osm_id'] else [[(chord, 1.0)]]
+    cyl = CYLINDER.get(code)
+
+    fix = lambda r: [dict(x=round(x, 2), z=round(z, 2)) for x, z in r]
+    carry = {}
+    for i, c in tops.items():
+        carry.setdefault(next(j for j in ground if f'{code}#{j}' == blocks[i]['supported_by']), []).append(c)
+
+    def best(name, cells, **kw):
+        """Try several amounts of detail; weigh limit violations against corners and short wall pieces (teeth)."""
+        run = lambda ax, lam, tau, **k2: OL.regularize(cells, lambda k: (X(k), Z(k)), ST, simplify, trace, [tuple(q) for q in ax], lam=lam, tau=tau, refine=True, **kw, **k2)
+        if name not in SETTINGS:
+            found = []
+            for ax, lam, tau in itertools.product(axis_sets, (1.5, 1.0, 0.6, 0.35), (4.0, 3.0, 2.0, 1.0, 0.5)):
+                # judge the finished outline: corners and short wall pieces (teeth) after the fallback to measured cells
+                cost = 0.0
+                for r in run(ax, lam, tau, repair=True)[0].values():
+                    ring = r['ring'] or []
+                    cost += (50 if r['pieces'] != 1 or r['holes'] or not ring else 0) + 3 * r['loose']
+                    if r['status'].startswith('measured'):      # giving up the building axes costs more for big blocks
+                        cost += 3 + 25 * area(r['raw']) / sum(len(c) * ST * ST for c in cells.values())
+                    cost += 0.25 * len(ring) + 0.75 * sum(math.dist(p, q) < 1.6 for p, q in zip(ring, ring[1:] + ring[:1])) + 1.0 * r['dist'] + 20 * abs(r['area'])
+                found.append((round(cost, 3), len(found), ax, lam, tau))
+            _, _, ax, lam, tau = min(found)
+            SETTINGS[name] = dict(axes=ax, lam=lam, tau=tau)
+        q = SETTINGS[name]
+        return 0, run(q['axes'], q['lam'], q['tau'], repair=True), (q['lam'], q['tau']), 0
+
+    bad, (res, lines, uni, tuned), setting, _ = best(code, part, dont_care=cyl, carry=carry)
+    top_res = {i: best(f'{code}#{i}', {i: c}, fixed_lines=lines)[1][0][i] for i, c in tops.items()}
+    for i, c in tops.items():
+        if top_res[i]['status'] == 'measured':      # no neighbours to share with: take the cells exactly
+            top_res[i]['ring'] = simplify(max(trace(c), key=area), 1e-6)
+    must = {}
+    for i, c in tops.items():                       # rooftops whose final outline still hangs over the straightened wall
+        sup = next(j for j in ground if f'{code}#{j}' == blocks[i]['supported_by'])
+        ring_s = fix(res[sup]['ring'])
+
+        def on_support(r):
+            xs, zs, q = [p[0] for p in r], [p[1] for p in r], fix(r)
+            pts = [(x / 8 + 0.0625, z / 8 + 0.0625) for x in range(math.floor(min(xs) * 8), math.ceil(max(xs) * 8)) for z in range(math.floor(min(zs) * 8), math.ceil(max(zs) * 8))]
+            pts = [p for p in pts if in_poly(*p, q)]
+            return sum(in_poly(*p, ring_s) for p in pts) / len(pts)
+        share = on_support(top_res[i]['ring'])
+        if share < 0.9505:                          # cut the overhanging strip parallel to the wall below, if that stays inside the limits
+            full, opts = len(c) * ST * ST, []
+            rs = res[sup]['ring']
+            for k in range(len(rs)):
+                for step in range(40, -1, -1):
+                    r = OL.clip_ring(top_res[i]['ring'], rs[k - 1], rs[k], step * 0.05)
+                    if len(r) < 4 or abs(area(r) / full - 1) > 0.049:
+                        break
+                    if on_support(r) >= 0.9525:
+                        if OL.hausdorff(r, simplify(max(trace(c), key=area), 1e-6)) <= OL.MAX_DIST:
+                            opts.append((-area(r), k, step, r))
+                        break
+            if opts:
+                _, k, step, r = min(opts)
+                print(f'   rooftop {i}: {share:.1%} on {sup} -> cut parallel to the wall below, now {on_support(r):.1%}, area {area(r) / full - 1:+.1%}')
+                top_res[i]['ring'], share = r, on_support(r)
+        if share < 0.9505:
+            print(f'   rooftop {i}: {share:.1%} on {sup} -> wall below it keeps the measured cells')
+            must.setdefault(sup, []).append(c)
+    if must:
+        bad, (res, lines, uni, tuned), setting, _ = best(code, part, dont_care=cyl, must=must)
+    print(f'{code}: axes {tuned} chord {chord}, {len(lines)} lines, setting {setting}, over limit {bad}')
+    for i, r in res.items():
+        print(f'   {i} {blocks[i]["role"]} dist {r["dist"]} area {r["area"]:+.1%} pieces {r["pieces"]} holes {r["holes"]} {r["status"]} vertices {len(r["ring"] or [])} cells m2 {len(part[i]) * ST * ST}')
+    raw = lambda c: simplify(max(trace(c), key=area), 1e-6)
+
+    def put(i, r, c):
+        blocks[i].update(footprint=fix(r['ring']), footprint_measured=fix(raw(c)), footprint_status=r['status'], area_m2=round(area(r['ring']), 1))
+
+    for i, r in res.items():
+        put(i, r, part[i])
+    for i, c in tops.items():
+        put(i, top_res[i], c)
+    for i, q in blocks.items():
+        if q['mass_status'] == 'hold':
+            m = fix(raw(set(seg[i])))
+            q.update(footprint=m, footprint_measured=m, footprint_status='measured', area_m2=round(len(seg[i]) * ST * ST, 1))
+    b.update(footprint_vworld=fix(uni[0]), footprint_vworld_area_m2=round(area(uni[0]), 1), footprint_vworld_measured=fix(raw(set(home))),
+             footprint_vworld_method='지상 include 블록을 합친 바깥 경계. 벽은 건물 주축에 맞춰 직선으로 정리(관측 기반 정리)',
+             outline_axes_deg=tuned, outline_axes_source=axes_source, outline_chord_axis_deg=chord,
              blocks=sorted(blocks.values(), key=lambda q: (q['role'] == 'rooftop', -q['area_m2'])))
-    print(code, 'outline', prev, '->', a, '| rim filled m2', filled * ST * ST, '| rim left out (>3 m lower) m2', len(skipped) * ST * ST,
-          '| union detached', other, 'holes', holes, '|', '; '.join(report))
+    print('   union rings', len(uni), 'area', b['footprint_vworld_area_m2'])
 json.dump(vw, open(out_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump(SETTINGS, open(SET_PATH, 'w', encoding='utf-8'), indent=1)

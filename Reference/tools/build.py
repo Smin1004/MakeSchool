@@ -185,6 +185,11 @@ def num(v):
 
 BLOCK_KINDS = ('main', 'wing', 'pavilion', 'rooftop', 'stair_core')
 
+FP_CONF = {'straightened': '관측 기반 정리 (건물 주축에 맞춘 직선 벽)',
+           'straightened_except_spots': '관측 기반 정리 (직선 벽. 일부 구간은 측정 칸 경계 유지: 1.5 m를 넘게 벗어나는 모서리, 옥탑 받침, 측정 외곽선을 유지한 이웃과 맞닿은 곳)',
+           'measured_simplified': '관측 (칸 경계를 0.7~1.5 m로 단순화하고 면적을 측정값에 맞춘 선. 주축에 맞추면 면적이 5%를 넘게 바뀜. 단, B06 #102는 받침 밖으로 나간 띠를 잘라 면적 -4.7%)',
+           'measured': '관측 (칸 경계 그대로. 정리하면 면적이 5%를 넘게 바뀌거나 hold 블록)'}
+
 
 def gen_blocks(code, v, e):
     """Convert VWorld roof blocks into generator blocks (field names agreed with the P1 generator)."""
@@ -217,7 +222,8 @@ def gen_blocks(code, v, e):
             block_id=b['block_id'], kind=kind, shape='prism', supported_by=b['supported_by'],
             kind_conf='추정 (매스는 VWorld 관측, 이 건물 소속이라는 판단은 추정)' if b.get('added_2026_12_03') else '관측 (VWorld 지붕고·면적으로 분류)',
             supported_by_conf='관측 계산 (의미 있게 맞닿은 더 낮은 지상 블록 중 가장 높은 것)' if b['supported_by'] else '',
-            footprint=b['footprint'], footprint_conf='관측 (VWorld 1.5 m 격자 경계, ±1 m)',
+            footprint=b['footprint'], footprint_conf=FP_CONF[b['footprint_status']], footprint_status=b['footprint_status'],
+            footprint_measured=b['footprint_measured'], footprint_measured_conf='관측 (VWorld 1.5 m 격자의 칸 경계)',
             ground_floor_y=gy, ground_floor_y_conf=gy_conf,
             floors_above=floors, floors_above_conf=('관측 계산 (높이/층고, 공식 층수로 상한)' if kind not in ('rooftop', 'stair_core') else '추정 (옥탑 1개 층)'),
             floors_below=fbl, floors_below_conf=('확정 (건물 지하층수, seoil.ac.kr)' if kind == 'main' else '추정 (건물 지하층수 적용)' if fbl else '추정'),
@@ -232,7 +238,7 @@ def gen_blocks(code, v, e):
     if code == 'B07_Library':
         out.append(dict(
             block_id='B07_Library#cylinder', kind='stair_core', supported_by='', supported_by_conf='', kind_conf='관측 (공식 사진: 청록 유리 원통형 계단 타워)', shape='cylinder',
-            center=dict(x=0.24, z=-84.42), radius_m=5.43, footprint=[],
+            center=dict(x=0.24, z=-84.42), radius_m=5.43, footprint=[], footprint_status='curve', footprint_measured=[], footprint_measured_conf='',
             footprint_conf='관측 (OSM 외곽선 곡선부 10점에 원 맞춤)',
             ground_floor_y=round(g0 - ELEV_DATUM, 1), ground_floor_y_conf='관측 (건물 1층 바닥과 같음)',
             floors_above=12, floors_above_conf='관측 (공식 사진: 층마다 유리 띠, 본동과 같은 높이)', floors_below=0, floors_below_conf='확정',
@@ -377,8 +383,10 @@ for s in SPECS:
             e.update(floor_height_m=round((v['roof_main_m'] - g0) / n, 2), floor_height_conf='관측 계산 ((주 지붕 슬래브 - 1층 바닥) / 지상 층수)')
         if v.get('footprint_vworld'):
             e.update(footprint_corrected=v['footprint_vworld'], footprint_corrected_area_m2=v['footprint_vworld_area_m2'],
-                     footprint_corrected_basis='VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존',
-                     blocks_note='blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. 관측 지붕고 = 지붕 슬래브. floor_height_m = (슬래브 Y - ground_floor_y) / floors_above, top_y = 슬래브 Y + parapet_m = ground_floor_y + floors_above x floor_height_m + parapet_m. mass_status가 hold인 블록은 압출하지 않음(hold_reason 참조). 원통은 center + radius_m, footprint 생략. supported_by = 옥탑을 받치는 지상 블록의 block_id(지상 블록은 빈 문자열). 지상 블록 footprint는 옥탑 아래까지 포함하고, 낮은 블록은 높은 이웃 블록 밑으로 한 셀(1.5 m) 들어가 겹친다.')
+                     footprint_corrected_basis='VWorld 3D 모형에서 DSM-DTM>=3 m인 칸을 모은 뒤 건물 주축에 맞춰 직선으로 정리 (관측 기반 정리). 원본 OSM 외곽선은 footprint에 보존',
+                     footprint_corrected_measured=v['footprint_vworld_measured'], outline_axes_deg=v['outline_axes_deg'],
+                     outline_axes_source=v['outline_axes_source'], outline_chord_axis_deg=v['outline_chord_axis_deg'],
+                     blocks_note='blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. 관측 지붕고 = 지붕 슬래브. floor_height_m = (슬래브 Y - ground_floor_y) / floors_above, top_y = 슬래브 Y + parapet_m = ground_floor_y + floors_above x floor_height_m + parapet_m. mass_status가 hold인 블록은 압출하지 않음(hold_reason 참조). 원통은 center + radius_m, footprint 생략. supported_by = 옥탑을 받치는 지상 블록의 block_id(지상 블록은 빈 문자열). 지상 블록 footprint는 옥탑 아래까지 포함하고, 이웃 지상 블록과 같은 경계를 쓴다(틈·겹침 없음). footprint_measured = 정리 전 칸 경계.')
     e['blocks'] = gen_blocks(s['code'], v, e)
     g = GIS.get(s['code'])
     if g:

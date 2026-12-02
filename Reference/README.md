@@ -48,7 +48,9 @@ python -I -X utf8 Reference/tools/dem.py Reference/campus_local.json Reference
 | `kind` | 블록 종류. 사용한 값:<br>• `main`: 주동<br>• `wing`: 날개·저층부<br>• `pavilion`: 배양관 중앙 7층부. `top_y`에 박공이 포함되어 층고가 크게 계산됨<br>• `rooftop`: 옥탑·기계실·박공<br>• `stair_core`: 계단실 옥탑, 원통 계단 타워 |
 | `supported_by`, `supported_by_conf` | 옥탑(`rooftop`, prism `stair_core`)을 받치는 지상 블록의 `block_id`. 지상 블록과 원통은 빈 문자열 |
 | `shape` | `prism`(외곽선 압출) 또는 `cylinder`. 원통은 `center` {x,z} + `radius_m`을 쓰고 `footprint`는 빈 배열. 현재 원통은 도서관 원통 계단 타워 하나 |
-| `footprint` | [{x,z}…]. 위에서 볼 때 반시계, 닫는 점 반복 없음. VWorld 1.5 m 격자 경계라 ±1 m |
+| `footprint` | [{x,z}…]. 위에서 볼 때 반시계, 닫는 점 반복 없음. 건물 주축에 맞춰 직선으로 정리한 외곽선(관측 기반 정리). 측정 외곽선에서 1.5 m 이내, 면적 변화 5% 이내 |
+| `footprint_measured` | 정리하기 전 측정 외곽선(1.5 m 칸 경계 그대로) |
+| `footprint_status` | `straightened`, `straightened_except_spots`, `measured_simplified`, `measured`, `curve`(원통). 뜻과 블록 목록은 `buildings.md` 5-2절 |
 | `ground_floor_y` | 블록 1층 바닥 Y. `rooftop`·`stair_core`(prism)는 `supported_by` 블록의 지붕 슬래브 Y(`top_y − parapet_m`) |
 | `floors_above`, `floors_below` | 지상/지하 층수. 옥탑은 1/0 |
 | `floor_height_m`, `basement_floor_height_m` | 층고 |
@@ -60,8 +62,8 @@ python -I -X utf8 Reference/tools/dem.py Reference/campus_local.json Reference
 | `area_m2`, `center`, `note` | 면적, 중심, 메모 |
 | `*_conf` | 각 수치의 신뢰도 |
 
-- **겹침 규칙**: 지상 블록 외곽선은 옥탑 아래까지 포함합니다. 낮은 블록은 높은 이웃 밑으로 1.5 m 들어가 겹칩니다. 그래서 `area_m2`를 그냥 더하면 건물 면적보다 커집니다.
-- **검증**: 블록을 바꾸면 아래 명령을 돌립니다. 실패하면 종료 코드 1입니다. 검사 항목은 옥탑 지지 면적 95% 이상, `supported_by`, 옥탑 바닥이 받침 슬래브와 같은지, `mass_status`, 자기교차·방향, `top_y` 식, 지상 블록 합집합과 보정 외곽선의 차이 5% 이내입니다.
+- **경계 규칙**: 지상 include 블록은 경계를 공유하고 서로 겹치지 않습니다. 그래서 지상 include 블록의 `area_m2` 합이 건물 면적입니다. 예외는 도서관 주동과 원통의 겹침(51 ㎡, 의도)입니다. 지상 블록 외곽선은 옥탑 아래까지 포함하므로 옥탑 면적은 더하지 않습니다. 이전의 "이웃 밑으로 1.5 m 겹침" 규칙은 없어졌습니다.
+- **검증**: 블록을 바꾸면 아래 명령을 돌립니다. 실패하면 종료 코드 1입니다. 검사 항목은 옥탑 지지 면적 95% 이상(`hold` 옥탑은 표시만), 측정 외곽선과의 거리 1.5 m·면적 변화 5%, 블록 사이 겹침과 틈, `supported_by`, 옥탑 바닥이 받침 슬래브와 같은지, `mass_status`, 자기교차·방향, `top_y` 식, 지상 블록 합집합과 보정 외곽선의 차이 5% 이내입니다.
 
 ```powershell
 python -I -X utf8 Reference/tools/check_blocks.py Reference/campus_local.json
@@ -106,7 +108,7 @@ Unity 사용:
 - Esri 위성사진(CE90 8.47 m)은 이보다 크게 어긋나고 건물이 기울어 보여, 위치 대조에는 쓰지 않았습니다.
 - 외곽선 모양:
   - OSM 외곽선은 세부(돌출부, 포디움)가 단순화되어 있습니다.
-  - `footprint_corrected`는 1.5 m 격자 기반이라 모서리가 계단형일 수 있습니다(±1 m).
+  - `footprint_corrected`는 1.5 m 격자에서 얻은 벽을 주축에 맞춰 정리한 것입니다. 일부 구간은 계단형이 남아 있습니다(`buildings.md` 5-2절). 정리 전 외곽선은 `footprint_corrected_measured`에 있습니다.
 
 ## 출처와 라이선스
 
