@@ -146,11 +146,21 @@ def dp(pts, eps):
     return rec(0, far)[:-1] + rec(far, len(pts) - 1)[:-1] + [pts[-1]]
 
 
+CLOSE = 0
+
+
 def outline_for(block_ids, eps=1.6):
     cells = set()
     for b in block_ids:
         cells |= set(blocks[b])
-    # close small gaps: include cells with nd>=3 adjacent to set (one dilation restricted to building mask)
+    # morphological closing (dilate CLOSE cells, then erode) so separate blocks of one building join into one ring
+    for _ in range(CLOSE):
+        cells = cells | {K(i + di, j + dj) for k in cells for (i, j) in [(k % NX, k // NX)] for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                         if 0 <= i + di < NX and 0 <= j + dj < NZ}
+    for _ in range(CLOSE):
+        cells = {k for k in cells if all(((k % NX) + di, (k // NX) + dj) and K((k % NX) + di, (k // NX) + dj) in cells
+                                         for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                                         if 0 <= (k % NX) + di < NX and 0 <= (k // NX) + dj < NZ)}
     ring = trace(cells)
     simp = dp(ring, eps)
     a = sum(simp[i][0] * simp[(i + 1) % len(simp)][1] - simp[(i + 1) % len(simp)][0] * simp[i][1] for i in range(len(simp))) / 2
@@ -162,6 +172,7 @@ def outline_for(block_ids, eps=1.6):
 sel = json.loads(open(sys.argv[4], encoding='utf-8').read()) if len(sys.argv) > 4 else {}
 outl = {}
 for name, ids in sel.items():
+    CLOSE = 2 if name.endswith('@union') else 0
     pts, ar = outline_for(ids)
     outl[name] = dict(blocks=ids, area_m2=ar, n_vertices=len(pts), footprint=pts,
                       roof=[bid[i]['roof']['p50'] for i in ids if i in bid])

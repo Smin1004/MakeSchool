@@ -1,5 +1,7 @@
 # VWorld 3D 측정 도구 (P0 보강 A1/A5)
 
+> **기록용입니다. 다시 실행하지 마세요.** VWorld 약관을 고려해 자동 수집은 2026-12-02 한 번으로 끝냈습니다(브레인 지시). 필요한 수치는 이미 `Reference/vworld_measurements.json`에 있습니다. `grid_analyze.py`와 `assemble_vw.py`는 이미 받은 스크래치 결과를 오프라인으로 다시 정리할 때만 씁니다.
+
 `map.vworld.kr` 공개 웹 3D 화면을 헤드리스 Edge로 열어, 화면의 Cesium 엔진으로 높이를 읽는 스크립트입니다. API 키는 쓰지 않습니다.
 
 **출력 관리**

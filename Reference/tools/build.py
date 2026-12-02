@@ -35,7 +35,7 @@ M = A * (1 - E2) / W ** 3          # meridional radius of curvature
 N = A / W                          # prime-vertical radius of curvature
 KX = math.radians(1) * N * math.cos(phi0)   # metres per degree of longitude
 KZ = math.radians(1) * M                    # metres per degree of latitude
-ELEV_DATUM = 48.0                           # Y = H(asl) - 48.0  (see README)
+ELEV_DATUM = 40.0                           # Y = H(asl) - 40.0  (README; changed from 48.0 by brain decision 2026-12-02)
 
 
 def to_local(lat, lon):
@@ -143,10 +143,17 @@ SPECS = [
          entrances=[ent(-11.597, 21.987, 'OSM footway way/1416050578 끝점', '추정', '북측. 지면 42.2 = B2와 B1 사이 레벨(경사로)', 42.2)]),
     dict(code='B10_MainGate', map_no=10, name='정문', name_en='Main Gate', osm=None, official='정문',
          floor_height_m=0, roof_type='none', roof_notes='독립 경비동 없음 (VWorld 3D: 3 m 이상 구조물 없음, 로드뷰 2026-07)',
-         facade_notes='차량 차단기 2개(입·출) + 보행 구간. 남측에 부설어린이집 건물(U02)이 붙어 있음 (로드뷰 2026-07 관측)',
+         facade_notes='차량 차단기 2개(입·출) + 보행 구간. 남측에 부설어린이집 건물(B11)이 붙어 있음 (로드뷰 2026-07 관측)',
          ground_elev=48.0, ground_range=[47, 49], entrances=[], floors_above_est=0),
+    dict(code='B11_Kindergarten', map_no=None, name='부설어린이집', name_en='Seoil University Kindergarten', osm=None, official=None,
+         floor_height_m=3.3, roof_type='flat', roof_notes='',
+         facade_notes='아이보리 석재 + 청색 유리 커튼월 + 학교 엠블럼, 1층 어린이집 출입구와 녹색 사인 (로드뷰 2026-07 관측)',
+         ground_elev=39.5, ground_range=[38.7, 40.0], entrances=[], floors_above_est=4,
+         marker=(37.5866911 + 75.3 / 110988.6703, 127.0976238 - 14.3 / 88323.1143)),
 ]
-UNIDENTIFIED = {'1079180604': dict(code='U01_Way1079180604', name='누리관 주동(7층 판상부)으로 판단 (누리관-지덕관 사이)')}
+UNIDENTIFIED = {}
+MERGED_PARTS = {'1079180604': 'B06_Nuri'}  # OSM way merged into a coded building (brain decision 2026-12-02)
+parts = {}
 NEIGHBOR_SCHOOL = {'1079180606', '1079180607', '1079180609', '1079180610', '1079180611', '1079180612'}
 OSM_TO_SPEC = {s['osm']: s for s in SPECS if s['osm']}
 OFFICIAL = json.load(open(markers_path, encoding='utf-8'))  # seoil.ac.kr markers + floor counts
@@ -156,7 +163,10 @@ BASEMENT_H = {'B01_Heunghak': (4.1, '관측 계산 (B2 = 도로 40.3, 1F 48.5)')
               'B08_Baeyang': (3.0, '관측 계산 (B3 노출 50.2, 1F 59.3)'), 'B09_Club': (3.9, '관측 계산 (B2 = 도로 40.3, 1F 48.0)')}
 import os
 _vwp = os.path.join(out_dir, 'vworld_measurements.json')
-VW = json.load(open(_vwp, encoding='utf-8'))['buildings'] if os.path.exists(_vwp) else {}
+_vwd = json.load(open(_vwp, encoding='utf-8')) if os.path.exists(_vwp) else {}
+VW = _vwd.get('buildings', {})
+GIS = (_vwd.get('gis_building_info') or {}).get('buildings', {})
+_GIS_SRC = (_vwd.get('gis_building_info') or {}).get('source', '')
 
 BBOX = (37.5844, 37.5892, 127.0950, 127.1000)
 
@@ -192,6 +202,8 @@ for wid, (refs, tags, ver, ts) in ways.items():
         role = 'campus_boundary'
     elif wid in OSM_TO_SPEC:
         role = 'campus_building'
+    elif wid in MERGED_PARTS:
+        role = 'campus_building_part'
     elif wid in UNIDENTIFIED:
         role = 'unidentified_building'
     elif wid in NEIGHBOR_SCHOOL:
@@ -207,6 +219,8 @@ for wid, (refs, tags, ver, ts) in ways.items():
     if wid in OSM_TO_SPEC:
         s = OSM_TO_SPEC[wid]
         props.update(code=s['code'], map_no=s['map_no'], name_ko=s['name'])
+    if wid in MERGED_PARTS:
+        props.update(code=MERGED_PARTS[wid], merged_into=MERGED_PARTS[wid])
     coords = [[p[1], p[0]] for p in pts]
     geom = dict(type='Polygon', coordinates=[coords]) if is_area else dict(type='LineString', coordinates=coords)
     features.append(dict(type='Feature', id=f'way/{wid}', properties=props, geometry=geom))
@@ -222,6 +236,8 @@ for wid, (refs, tags, ver, ts) in ways.items():
     geo = dict(footprint=[xz(p) for p in ring], area_m2=round(ring_area(ring), 1), centroid=xz(centroid(ring)))
     if role == 'campus_building':
         footprints[wid] = (ring, geo)
+    elif role == 'campus_building_part':
+        parts.setdefault(MERGED_PARTS[wid], []).append(dict(osm_id=f'way/{wid}', **geo))
     elif role == 'unidentified_building':
         u = dict(osm_id=f'way/{wid}', **UNIDENTIFIED[wid], obb=obb(ring), **geo,
                  status='관측 기반 추정: B06_Nuri의 일부 (지붕 73.8 m = 누리관 7층부 73.7 m, 맞붙어 있음). P2에서 B06과 합쳐 모델링 권장', belongs_to='B06_Nuri')
@@ -242,16 +258,24 @@ for wid, (refs, tags, ver, ts) in ways.items():
                                    kind=tags.get('leisure') or tags.get('landuse') or tags.get('amenity') or '', **geo, tags=tags))
 
 for s in SPECS:
-    off = OFFICIAL[s['official']]
+    off = OFFICIAL[s['official']] if s['official'] else dict(marker=s['marker'], floors_above=None, floors_below=None)
     fa = off['floors_above'] if off['floors_above'] is not None else s.get('floors_above_est')
     fb = off['floors_below'] if off['floors_below'] is not None else 0
-    floors_conf = '확정 (seoil.ac.kr 층별 안내)' if off['floors_above'] is not None else '관측 (건물 없음: 차단기 게이트)'
+    floors_conf = ('확정 (seoil.ac.kr 층별 안내)' if off['floors_above'] is not None else
+                   '관측 (건물 없음: 차단기 게이트)' if s['code'] == 'B10_MainGate' else '추정 (높이 14.2 m / 층고 약 3.3 m, 층수 미확보)')
     e = dict(code=s['code'], map_no=s['map_no'], name=s['name'], name_en=s['name_en'],
              osm_id=f"way/{s['osm']}" if s['osm'] else '',
-             outline_status='OSM' if s['osm'] else '미확보 (OSM 외곽선 없음, 위치는 공식 마커)')
+             outline_status='OSM' if s['osm'] else ('VWorld 3D (OSM 외곽선 없음)' if s['code'] == 'B11_Kindergarten' else '미확보 (OSM 외곽선 없음, 위치는 공식 마커)'))
     if s['osm']:
         ring, geo = footprints[s['osm']]
         e.update(geo, obb=obb(ring))
+        if parts.get(s['code']):
+            e.update(osm_parts=[dict(osm_id=e['osm_id'], role='primary')] + [dict(osm_id=q['osm_id'], role='merged', area_m2=q['area_m2'], footprint=q['footprint']) for q in parts[s['code']]],
+                     merged_note='OSM way 1079180604(구 U01)를 이 건물의 7층 주동으로 통합(브레인 결정 2026-12-02). 근거: VWorld 지붕고 73.8 m = 누리관 7층부 73.7 m, 맞붙어 있음. GIS건물통합정보 건축면적 997.6 m2도 통합 규모와 부합')
+    elif s['code'] == 'B11_Kindergarten' and VW.get('B11_Kindergarten', {}).get('footprint_vworld'):
+        fpv = [(q['x'], q['z']) for q in VW['B11_Kindergarten']['footprint_vworld']]
+        e.update(footprint=[xz(q) for q in fpv], area_m2=round(ring_area(fpv), 1), centroid=xz(centroid(fpv)), obb=obb(fpv),
+                 footprint_source='VWorld 3D 보정 외곽선(vworld_measurements.json). OSM에 없음')
     else:
         e.update(footprint=[], area_m2=0, centroid=xz(to_local(*off['marker'])), obb=dict(length=0, width=0, azimuth_deg=0))
     above = round(fa * s['floor_height_m'] + PARAPET, 1)
@@ -290,19 +314,12 @@ for s in SPECS:
         if v.get('footprint_vworld'):
             e.update(footprint_corrected=v['footprint_vworld'], footprint_corrected_area_m2=v['footprint_vworld_area_m2'],
                      footprint_corrected_basis='VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적, 1.5 m 격자 (vworld_measurements.json). 원본 OSM 외곽선은 footprint에 보존',
-                     roof_blocks=v.get('blocks', []))
+                     blocks=v.get('blocks', []),
+                     blocks_note='blocks[]: 지붕고가 다른 매스 단위. role = main/wing/rooftop. footprint는 VWorld 1.5 m 격자 경계(±1 m). base_elev_m = 블록 아래 가장 낮은 지면(노출 하부층 시작), floors_from_1f_est = 1층 바닥부터 지붕까지 층수(관측 계산, 공식 층수로 상한)')
+    g = GIS.get(s['code'])
+    if g:
+        e['gis_building_info'] = g
     local['buildings'].append(e)
-
-v = VW.get('U02_Kindergarten')
-if v:
-    local['unidentified_buildings'].append(dict(
-        osm_id='', code='U02_Kindergarten', name='서일대학교 부설어린이집 (정문 남측, 카카오맵 용마산로90길 28-5)',
-        status='OSM 외곽선 없음. VWorld 3D로 발견. PLAN B01~B10 목록 밖이라 브레인 결정 필요', belongs_to='',
-        footprint=[], area_m2=0, centroid=dict(x=-14.3, z=75.3), obb=dict(length=0, width=0, azimuth_deg=0),
-        roof_main_elev_m=v['roof_main_m'], ground_elev_m=v['ground_floor_elev_m'],
-        height_m=round(v['roof_main_m'] - v['ground_floor_elev_m'], 1), height_conf='관측 (VWorld 3D)',
-        footprint_corrected=v.get('footprint_vworld', []), footprint_corrected_area_m2=v.get('footprint_vworld_area_m2', 0),
-        footprint_corrected_basis='VWorld 3D 메시에서 DSM-DTM>=3 m 셀 경계 추적 (vworld_measurements.json)'))
 
 for nid, tg in node_tags.items():
     p = nodes[nid]
@@ -329,7 +346,7 @@ meta = dict(
     origin=dict(lat=LAT0, lon=LON0, definition='center of the bounding box of OSM way 416825608 (campus boundary)'),
     units='metre', axes=dict(x='east', y='up', z='north'),
     elevation_datum_m=ELEV_DATUM,
-    y_definition='Y = 해발고도(m) - 48.0. 고정 규약이며, 더 나은 DEM이 들어와도 바뀌지 않는다 (README 좌표계 절).',
+    y_definition='Y = 해발고도(m) - 40.0. 2026-12-02 브레인 결정으로 48.0에서 변경(정문 해발 39.9 m -> Y -0.1). README 좌표계 절.',
     projection='local tangent plane on WGS84: x=(lon-lon0)*KX, z=(lat-lat0)*KZ, KX=N*cos(lat0)*pi/180, KZ=M*pi/180 (N, M = prime-vertical / meridional radii at lat0). Error < 1 cm within 300 m of the origin.',
     KX_m_per_deg_lon=round(KX, 4), KZ_m_per_deg_lat=round(KZ, 4),
     winding='footprints are open rings (no repeated last vertex), counter-clockwise seen from above (+Y)',

@@ -11,7 +11,7 @@
 | 파일 | 내용 |
 |---|---|
 | `campus.geojson` | WGS84 GeoJSON (lon, lat)<br>• 캠퍼스 경계, 캠퍼스 건물 10개, 운동장, 교내 도로·계단<br>• 주변 도로·건물·공원, 이웃 학교<br>• OSM 출입구 노드, 학교 공식 마커<br>• 각 피처에 `role`(`campus_boundary`, `campus_building`, `campus_feature`, `context`, `context_building`, `neighbor_school`, `point`, `official_marker`)과 OSM 태그·버전이 붙어 있습니다 |
-| `campus_local.json` | 같은 데이터를 **로컬 미터 좌표**로 바꾼 것으로, Unity `JsonUtility`로 바로 읽을 수 있는 형태입니다(점은 모두 `{x, z}` 객체이고 중첩 배열이 없음)<br>• `buildings`: B01~B10, `code` 순서. 외곽선, 면적, 중심, OBB, 공식 마커, 층수, 층고, 높이, 지붕, 외장 메모, 1층 바닥 해발·Y, 출입구. 값마다 `*_conf`(확정/OSM/관측/추정)가 붙음<br>• 보강 필드: `footprint_corrected`(VWorld 보정 외곽선, 원본 OSM `footprint`는 보존), `roof_main_elev_m`, `roof_top_elev_m`, `height_top_above_ground_floor_m`, `lowest_exposed_floor/elev_m/y`, `roof_blocks`, `prev_estimate`(1차 추정값), `vworld_basis`. 출입구에는 `ground_elev_m`, `ground_y`<br>• `unidentified_buildings`: U01(누리관 주동으로 판단), U02(부설어린이집)<br>• `surrounding_buildings`: 주변 블록. OSM 층수·높이 숫자 필드<br>• `areas`, `lines`, `points` |
+| `campus_local.json` | 같은 데이터를 **로컬 미터 좌표**로 바꾼 것으로, Unity `JsonUtility`로 바로 읽을 수 있는 형태입니다(점은 모두 `{x, z}` 객체이고 중첩 배열이 없음)<br>• `buildings`: B01~B11, `code` 순서. 외곽선, 면적, 중심, OBB, 공식 마커, 층수, 층고, 높이, 지붕, 외장 메모, 1층 바닥 해발·Y, 출입구. 값마다 `*_conf`(확정/OSM/관측/추정)가 붙음<br>• 보강 필드: `footprint_corrected`(VWorld 보정 외곽선, 원본 OSM `footprint`는 보존), `roof_main_elev_m`, `roof_top_elev_m`, `height_top_above_ground_floor_m`, `lowest_exposed_floor/elev_m/y`, `blocks[]`(지붕고가 다른 매스 단위: role·footprint·roof_elev_m·base_elev_m·floors_from_1f_est), `osm_parts`(통합된 OSM way), `gis_building_info`(A6), `prev_estimate`(1차 추정값), `vworld_basis`. 출입구에는 `ground_elev_m`, `ground_y`<br>• `unidentified_buildings`: 현재 비어 있음(구 U01은 B06에 통합, 구 U02는 B11)<br>• `surrounding_buildings`: 주변 블록. OSM 층수·높이 숫자 필드<br>• `areas`, `lines`, `points` |
 | `campus_plan.svg` | 로컬 좌표 평면도(50 m 격자). OSM 외곽선(파랑)과 VWorld 보정 외곽선(빨강 점선) |
 | `vworld_measurements.json` | **VWorld 3D 측정 결과**(A1)<br>• 건물별 지붕고·1층 레벨·층고 근거(`basis`)<br>• 보정 외곽선, 지붕 블록<br>• 아파트 보정(A2), 주요 지점 표고, 단면<br>• 밀집 격자 원자료는 약관상 저장하지 않음 |
 | `facades.md` | 건물별·면별 입면 관측(A3): 층 구성, 창 배열, 재질·색, 출입구 |
@@ -45,17 +45,13 @@ python -I -X utf8 Reference/tools/dem.py Reference/campus_local.json Reference
 | 원점 | **위도 37.5866911, 경도 127.0976238** (WGS84). OSM 캠퍼스 경계 way 416825608의 bbox 중심 |
 | 축 | **+X = 동쪽, +Y = 위, +Z = 북쪽, 1 unit = 1 m** |
 | 투영 | WGS84 타원체 위 국소 접평면(등장방형) |
-| **기준고도** | **Y = 0 ↔ 해발 48.0 m. `Y = 해발고도 − 48.0`** (확정 규약) |
+| **기준고도** | **Y = 0 ↔ 해발 40.0 m. `Y = 해발고도 − 40.0`** (확정 규약, 2026-12-02 브레인 결정으로 48.0에서 변경) |
 
-기준고도 48.0 m를 고른 근거:
-- 1차에서 정문 지점의 30 m DEM 값(SRTM 49 / ASTER 48)을 보고 고른 고정 상수입니다.
-- 해발고도는 평균해수면 기준 표고입니다. 보강 측정은 VWorld 지형(해발, 한강 수면 3.4 m로 확인)을 기준으로 했습니다.
-
-**브레인 결정 필요: 기준고도**
-- 보강 측정(VWorld)으로 실제 정문 표고는 **39.9 m**였습니다. 그래서 지금 규약에서는 정문이 Y −8.1입니다.
-- 규약대로 상수는 바꾸지 않았고, 모든 값이 48.0 기준입니다.
-- P1 전에 기준을 **40.0**으로 바꾸면 정문이 Y ≈ 0이 됩니다.
-- 바꾸려면 `tools/build.py`의 `ELEV_DATUM` 한 줄을 고치고 다시 생성하면 됩니다. 모든 `*_y` 필드에 8.0이 더해집니다.
+기준고도 40.0 m:
+- VWorld 지형(해발, 한강 수면 3.4 m로 확인)으로 잰 정문 표고 39.9 m에 맞춘 고정 상수입니다. **정문은 Y −0.1**입니다.
+- 변경 이력: 1차에는 30 m DEM 기준 48.0이었습니다. 2026-12-02 브레인 결정으로 40.0으로 바꾸고 모든 Y를 다시 생성했습니다(+8.0).
+- 이후로는 상수를 바꾸지 않습니다. 더 좋은 DEM이 들어오면 각 지점의 Y만 갱신합니다.
+- 코드 위치: `tools/build.py`의 `ELEV_DATUM`.
 
 투영식:
 - `x = (lon − lon0) · KX`, `z = (lat − lat0) · KZ`
@@ -116,7 +112,8 @@ Unity 사용:
 **보강으로 메운 것**
 - 건물 높이·층고·1층 레벨: **관측**(VWorld 3D, ±2 m)
 - 지형·단: **관측**(VWorld 지형)
-- U01 정체: **관측 기반 추정**(누리관 주동)
+- U01 정체: **관측 기반 추정**(누리관 주동) → B06에 통합
+- 건물정보 팝업(GIS건물통합정보, A6): 호천관·세종관 높이 **확정**, 그 밖은 참고 또는 미채택(`buildings.md` 3절)
 - 정문: **관측**(경비동 없음)
 - 지덕관·호천관 외곽선 보정안: **관측**
 
@@ -134,10 +131,10 @@ Unity 사용:
 | 8 | 설계 도면(단면·입면) | 공개 자료에서 찾지 못함(`buildings.md` 3절 A4) |
 | 9 | 캠퍼스 서쪽 주택가 외곽선 | OSM에 거의 없음(배경용) |
 
-**브레인 결정 필요**
-- **U02 부설어린이집**을 모델링 대상에 넣을지(코드 부여 여부). 정문 바로 옆이라 정문 경관에 영향이 큽니다.
-- **기준고도** 48.0 → 40.0 변경 여부(좌표계 절)
-- U01을 B06 누리관과 합쳐 하나의 건물로 모델링할지. 권장은 합치는 것입니다.
+**브레인 결정 반영 (2026-12-02)**
+- 기준고도 48.0 → **40.0**
+- 부설어린이집 → **`B11_Kindergarten`**으로 모델링 대상에 포함
+- U01 → **`B06_Nuri`에 통합**. `blocks[]`로 저층 날개와 7층 주동을 나눠 표현
 
 현장 사진·실측은 PLAN D2에 따라 이번 단계에서 요청하지 않습니다. 후반 품질 향상 단계에서 위 공백을 메우는 데 씁니다.
 
