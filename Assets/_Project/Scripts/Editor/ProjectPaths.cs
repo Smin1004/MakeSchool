@@ -1,0 +1,69 @@
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace MakeSchool.EditorTools
+{
+    public static class ProjectPaths
+    {
+        public const string Root = "Assets/_Project";
+        public const string Data = Root + "/Data";
+        public const string CampusJson = Data + "/campus_local.json";
+        public const string VWorldJson = Data + "/vworld_measurements.json";
+        public const string DemJson = Data + "/terrain_dem30m.json";
+        public const string PlatformsJson = Data + "/terrain_platforms.json";
+        public const string Buildings = Root + "/Buildings";
+        public const string Environment = Root + "/Environment";
+        public const string Greybox = Root + "/Shared/Greybox";
+        public const string Scenes = Root + "/Scenes";
+        public const string CampusScene = Scenes + "/Campus_Main.unity";
+
+        public static string RepoRoot => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        public static string ReferenceDir => Path.Combine(RepoRoot, "Reference");
+        public static string DocsP1 => Path.Combine(RepoRoot, "Docs", "P1");
+
+        public static string BuildingPrefab(string code) => $"{Buildings}/{code}/Prefabs/{code}_Exterior.prefab";
+        public static string BuildingMeshes(string code) => $"{Buildings}/{code}/Models/{code}_Exterior_Generated.asset";
+
+        public static void EnsureFolder(string assetPath)
+        {
+            if (AssetDatabase.IsValidFolder(assetPath)) return;
+            string parent = Path.GetDirectoryName(assetPath).Replace('\\', '/');
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, Path.GetFileName(assetPath));
+        }
+    }
+
+    /// <summary>그레이박스 재질 (URP Lit). 실제 색은 P3에서 정한다. 여기서는 구분용 중성 회색 계열만.</summary>
+    public static class GreyboxMaterials
+    {
+        public static Material Get(string name, Color color, float smoothness = 0.1f)
+        {
+            ProjectPaths.EnsureFolder(ProjectPaths.Greybox);
+            string path = $"{ProjectPaths.Greybox}/Greybox_{name}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                var sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                mat = new Material(sh) { name = "Greybox_" + name };
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_BaseColor", color);
+            mat.color = color;
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
+            mat.enableInstancing = true;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        public static Material Wall => Get("Wall", new Color(0.78f, 0.78f, 0.76f));
+        public static Material FloorBand => Get("FloorBand", new Color(0.32f, 0.32f, 0.34f));
+        public static Material Roof => Get("Roof", new Color(0.55f, 0.55f, 0.56f));
+        public static Material Basement => Get("Basement", new Color(0.52f, 0.47f, 0.42f));
+        public static Material Ground => Get("Ground", new Color(0.46f, 0.50f, 0.42f));
+        public static Material RetainingWall => Get("RetainingWall", new Color(0.62f, 0.60f, 0.56f));
+        public static Material Pitch => Get("Pitch", new Color(0.36f, 0.48f, 0.34f));
+        public static Material Context => Get("Context", new Color(0.70f, 0.70f, 0.72f));
+    }
+}

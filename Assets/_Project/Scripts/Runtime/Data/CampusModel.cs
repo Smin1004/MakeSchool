@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace MakeSchool.Data
+{
+    /// <summary>
+    /// campus_local.json을 정규화한 모델. 모든 Y는 프로젝트 기준(해발 − 40.0)으로 변환된 값.
+    /// 값이 없으면 float.NaN.
+    /// </summary>
+    [Serializable]
+    public class CampusModel
+    {
+        public float dataDatumM = float.NaN;          // 데이터 파일의 elevation_datum_m
+        public float yCorrection;                     // 데이터 *_y 값에 더한 보정 (dataDatum − 40)
+        public List<BuildingSpec> buildings = new();  // B01~B11 (+ 병합된 U 동)
+        public List<BuildingSpec> unidentified = new();
+        public List<SurroundingSpec> surroundings = new();
+        public List<AreaSpec> areas = new();
+        public List<LineSpec> lines = new();
+        public List<SpotElevation> spots = new();      // VWorld 주요 지점 표고
+        public List<SpotElevation> profilePoints = new(); // VWorld 단면 점
+        public DemGrid dem;                             // 30 m DEM (보조)
+        public List<string> warnings = new();
+
+        public BuildingSpec Find(string code) => buildings.Find(b => b.code == code);
+    }
+
+    [Serializable]
+    public class BuildingSpec
+    {
+        public string code, name, nameEn;
+        public string schema;                 // "blocks" | "legacy"
+        public List<BlockSpec> blocks = new();
+        public List<Vector2> footprintOsm = new();
+        public List<Vector2> footprintCorrected = new();
+        public List<EntranceSpec> entrances = new();
+        public Vector2 marker = new(float.NaN, float.NaN);
+        public float groundFloorY = float.NaN;
+        public float lowestExposedY = float.NaN;
+        public string notes;
+        public bool HasMass => blocks.Count > 0;
+    }
+
+    [Serializable]
+    public class BlockSpec
+    {
+        public string id, name, kind, shape = "prism", conf, basis;
+        public List<Vector2> footprint = new();
+        public Vector2 center; public float radius;
+        public float groundFloorY = float.NaN;
+        public int floorsAbove, floorsBelow;
+        public float floorHeight = float.NaN, basementFloorHeight = float.NaN;
+        public float parapet = float.NaN;
+        /// <summary>관측 최고점(파라펫 상단) Y. 없으면 NaN.</summary>
+        public float topY = float.NaN;
+
+        public float Parapet => float.IsNaN(parapet) ? 0f : parapet;
+        public float BasementH => float.IsNaN(basementFloorHeight) ? floorHeight : basementFloorHeight;
+
+        /// <summary>지붕 슬래브 상면 Y.</summary>
+        public float RoofSlabY
+        {
+            get
+            {
+                if (!float.IsNaN(topY)) return topY - Parapet;
+                return groundFloorY + floorsAbove * floorHeight;
+            }
+        }
+        public float TopY => float.IsNaN(topY) ? RoofSlabY + Parapet : topY;
+        /// <summary>가장 아래 층 바닥 Y (지하층 포함).</summary>
+        public float BottomY => groundFloorY - floorsBelow * (float.IsNaN(BasementH) ? 0f : BasementH);
+
+        /// <summary>층 바닥 Y 목록 (최하층부터, 지붕 슬래브 제외).</summary>
+        public List<float> FloorLevels()
+        {
+            var l = new List<float>();
+            for (int k = floorsBelow; k >= 1; k--) l.Add(groundFloorY - k * BasementH);
+            if (floorsAbove <= 0) { l.Add(groundFloorY); return l; }
+            // 관측 지붕고가 있으면 위층 층고를 관측 지붕에 맞춘다 (마지막 층이 흡수하지 않고 균등 배분).
+            float fh = floorHeight;
+            if (!float.IsNaN(topY) && floorsAbove > 0) fh = (RoofSlabY - groundFloorY) / floorsAbove;
+            for (int i = 0; i < floorsAbove; i++) l.Add(groundFloorY + i * fh);
+            return l;
+        }
+
+        public List<Vector2> Outline()
+        {
+            if (shape == "cylinder" && radius > 0) return Geo.Polygon2D.Circle(center, radius, 32);
+            return footprint;
+        }
+    }
+
+    [Serializable]
+    public class EntranceSpec
+    {
+        public Vector2 pos; public float groundY = float.NaN; public string source, conf, note;
+    }
+
+    [Serializable]
+    public class SurroundingSpec
+    {
+        public string id, name, kind, role, heightSource;
+        public List<Vector2> footprint = new();
+        public float heightM = float.NaN; public float levels = float.NaN;
+    }
+
+    [Serializable]
+    public class AreaSpec { public string id, role, name, kind; public List<Vector2> footprint = new(); }
+
+    [Serializable]
+    public class LineSpec { public string id, role, name, kind; public List<Vector2> points = new(); }
+
+    [Serializable]
+    public class SpotElevation { public string name; public Vector2 pos; public float y; }
+
+    [Serializable]
+    public class DemGrid
+    {
+        public float x0, z0, step; public int nx, nz; public float[] y; // 프로젝트 Y
+        public float Sample(float x, float z)
+        {
+            float fx = Mathf.Clamp((x - x0) / step, 0, nx - 1.001f), fz = Mathf.Clamp((z - z0) / step, 0, nz - 1.001f);
+            int ix = (int)fx, iz = (int)fz; float tx = fx - ix, tz = fz - iz;
+            float a = y[iz * nx + ix], b = y[iz * nx + ix + 1], c = y[(iz + 1) * nx + ix], d = y[(iz + 1) * nx + ix + 1];
+            return Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), tz);
+        }
+        public bool Covers(float x, float z) => x >= x0 && z >= z0 && x <= x0 + (nx - 1) * step && z <= z0 + (nz - 1) * step;
+    }
+}
