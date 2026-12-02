@@ -32,6 +32,8 @@ namespace MakeSchool.Data
         public string code, name, nameEn;
         public string schema;                 // "blocks" | "legacy"
         public List<BlockSpec> blocks = new();
+        /// <summary>mass_status = "hold": 매스를 만들지 않고 보고서에만 남기는 블록.</summary>
+        public List<BlockSpec> heldBlocks = new();
         public List<Vector2> footprintOsm = new();
         public List<Vector2> footprintCorrected = new();
         public List<EntranceSpec> entrances = new();
@@ -61,6 +63,7 @@ namespace MakeSchool.Data
         public float areaM2 = float.NaN;
         /// <summary>이 블록을 받치는 블록의 id (옥탑·계단실). 없으면 null.</summary>
         public string supportedBy;
+        public string massStatus = "include", holdReason;
 
         public float Parapet => float.IsNaN(parapet) ? 0f : parapet;
         public float BasementH => float.IsNaN(basementFloorHeight) ? floorHeight : basementFloorHeight;

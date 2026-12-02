@@ -50,7 +50,8 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - 층: 지하층(`floors_below × basement_floor_height_m`, 갈색 재질)부터 지상층까지 층마다 벽 띠, 각 층 바닥에 0.3 m 어두운 띠(층 구분선).
 - 지붕 슬래브 = `top_y − parapet_m`. 지상층 높이는 1층~슬래브를 층수로 균등 분배(관측 지붕고 우선).
 - 파라펫: 바깥면·안쪽면(두께 0.25 m)·상단.
-- 옥탑(`kind: rooftop`): 데이터의 `ground_floor_y`가 아래 블록의 파라펫 상단이라, 벽을 받치는 블록(`supported_by`, 없으면 높이·위치로 찾음)의 지붕 슬래브까지만, 즉 파라펫 높이만큼만 내림. 지면까지는 절대 내리지 않음.
+- 지붕 슬래브 = `top_y − parapet_m` (P0가 관측 지붕고를 슬래브로 봄). 옥탑의 `ground_floor_y`는 받치는 블록(`supported_by`)의 슬래브 Y이며, 생성기는 옥탑 바닥을 데이터 값 그대로 둔다. 0.15 m 넘게 어긋나거나 받침 비율이 95% 미만이면 보정하지 않고 경고한다.
+- `mass_status: "hold"` 블록은 압출하지 않고 검증 보고서의 "보류 블록"에만 적는다. 필드가 없으면 include.
 - 기초 스커트(지면에 서는 블록만): 블록 바닥보다 지면(`lowest_ground_y` 또는 생성 지형)이 낮으면 지면 아래 0.5 m까지 벽 연장.
 - 감기 방향: 면마다 원하는 법선으로 삼각형 순서를 맞춰서, 데이터 감기(CCW)와 Unity 앞면(시계) 규칙 차이에 영향받지 않음.
 - 메시는 `Models/<코드>_Exterior_Generated.asset`의 하위 에셋. 재생성해도 프리팹·메시 에셋 GUID 유지 → 씬 참조 유지.
@@ -63,6 +64,20 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - 1 m 격자, 40 m 청크 → 이후 LOD·스트리밍 단위로 사용 가능. 청크마다 MeshCollider.
 - 단은 다각형 전체를 덮개 메시로 덮고 지형 메시는 그 아래로 내림. 바깥 관측 지형과의 차가 1 m 미만이면 경계를 매끈하게 잇고, 이상이면 옹벽(낙차면/절토면)을 만듦.
 - `terrain_platforms.json`의 "추정" 표시(운동장 단 동쪽 경계 X 55, OSM 운동장 북쪽 호의 지지)는 관측이 아니므로 더 좋은 자료가 오면 교체.
+
+## 데이터 가져오기와 출처
+
+`Reference/`가 없는 브랜치에서는 P0 커밋을 지정해 꺼낸다. 세 파일을 같은 커밋에서 꺼내고 해시를 `Assets/_Project/Data/data_source.json`에 적으며, 보고서 첫머리에도 나온다.
+
+```powershell
+& "C:/Program Files/Unity/Hub/Editor/6000.0.66f2/Editor/Unity.exe" -batchmode -quit -projectPath <프로젝트 경로> -executeMethod MakeSchool.EditorTools.CampusMenu.ImportFromCommitArg -p0commit <해시> -logFile import.log
+```
+
+## 테스트와 성능
+
+- EditMode `BlockRulesTests`(블록 규칙), PlayMode `FirstPersonControllerTests`(속도·계단·경사), `CampusWalkTests`(정문 → 28개 지점, 결과 `Docs/P1/walk_test.md`).
+- 성능: 메뉴 `MakeSchool/검증/성능 측정용 빌드` 후 `Builds/PerfProbe/MakeSchool.exe -perfprobe <결과.md>`. 결과와 조건은 `Docs/P1/perf_baseline.md`.
+- 빌드하면 `Assets/Settings`와 `ProjectSettings`가 자동으로 바뀐다(프리필터 값 등). 의도한 변경이 아니면 커밋하지 말고 되돌린다.
 
 ## 검증
 

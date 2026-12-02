@@ -91,7 +91,11 @@ namespace MakeSchool.Data
             {
                 b.schema = "blocks";
                 int i = 0;
-                foreach (JObject bo in blocks) b.blocks.Add(ParseBlock(bo, def, b, m, i++));
+                foreach (JObject bo in blocks)
+                {
+                    var k = ParseBlock(bo, def, b, m, i++);
+                    (k.massStatus == "hold" ? b.heldBlocks : b.blocks).Add(k);
+                }
             }
             else
             {
@@ -156,6 +160,13 @@ namespace MakeSchool.Data
             k.lowestGroundY = Y(o, m, new[] { "lowest_ground_y" }, new[] { "lowest_ground_elev_m" });
             k.areaM2 = F(o, "area_m2");
             k.supportedBy = S(o, "supported_by");
+            k.massStatus = S(o, "mass_status") ?? "include";
+            k.holdReason = S(o, "hold_reason");
+            if (k.massStatus != "include" && k.massStatus != "hold")
+            {
+                m.warnings.Add($"{b.code}/{k.id}: 알 수 없는 mass_status '{k.massStatus}' → include로 처리");
+                k.massStatus = "include";
+            }
             if (float.IsNaN(k.floorHeight) && k.floorsAbove > 0 && !float.IsNaN(k.topY))
                 k.floorHeight = (k.topY - k.Parapet - k.groundFloorY) / k.floorsAbove;
             if (float.IsNaN(k.groundFloorY)) m.warnings.Add($"{b.code}/{k.id}: 1층 바닥 Y 없음");

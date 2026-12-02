@@ -167,10 +167,25 @@ namespace MakeSchool.EditorTools.Validation
             sb.AppendLine();
             sb.AppendLine($"옥탑·계단실처럼 다른 블록 위에 서는 블록의 면적 중 아래 몸통 외곽선이 받치는 비율 (0.5 m 표본). {SupportCheck.MinCoverage * 100:0}% 미만이면 몸통에 구멍이 있다는 뜻이며 데이터(P0)를 고쳐야 한다.");
             sb.AppendLine();
-            sb.AppendLine("| 건물 | 블록 | kind | 면적 ㎡ | supported_by | 받침 비율 | 판정 |");
-            sb.AppendLine("|---|---|---|---|---|---|---|");
+            sb.AppendLine("| 건물 | 블록 | kind | 면적 ㎡ | supported_by | 받침 비율 | 1층 Y − 지지 슬래브 Y | 판정 |");
+            sb.AppendLine("|---|---|---|---|---|---|---|---|");
             foreach (var e in SupportCheck.Run(m))
-                sb.AppendLine($"| {e.building} | {e.block} | {e.kind} | {F(e.areaM2, "0")} | {(string.IsNullOrEmpty(e.supportedBy) ? "–" : e.supportedBy)} | {F(e.coverage * 100, "0")}% | {(e.Ok ? "통과" : "**경고**")} |");
+                sb.AppendLine($"| {e.building} | {e.block} | {e.kind} | {F(e.areaM2, "0")} | {(string.IsNullOrEmpty(e.supportedBy) ? "–" : e.supportedBy)} | {F(e.coverage * 100, "0")}% | {F(e.levelGap, "+0.00;-0.00;0.00")} | {(e.Ok ? "통과" : "**경고**")} |");
+            sb.AppendLine();
+
+            sb.AppendLine("### 보류 블록 (mass_status = hold)");
+            sb.AppendLine();
+            var held = m.buildings.SelectMany(b => b.heldBlocks.Select(k => (b, k))).ToList();
+            if (held.Count == 0) sb.AppendLine("없음.");
+            else
+            {
+                sb.AppendLine("매스를 만들지 않았고 아래 수치·평면 검사에서도 빠져 있습니다.");
+                sb.AppendLine();
+                sb.AppendLine("| 건물 | 블록 | kind | 면적 ㎡ | 1층 Y | top_y | 보류 이유 |");
+                sb.AppendLine("|---|---|---|---|---|---|---|");
+                foreach (var (b, k) in held)
+                    sb.AppendLine($"| {b.code} | {k.id} | {k.kind} | {F(k.areaM2, "0")} | {F(k.groundFloorY)} | {F(k.topY)} | {k.holdReason} |");
+            }
             sb.AppendLine();
 
             SceneCheck.Append(sb, m, t);

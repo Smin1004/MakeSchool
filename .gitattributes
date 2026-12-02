@@ -75,6 +75,8 @@
 *.cubemap filter=lfs diff=lfs merge=lfs -text
 *.unitypackage filter=lfs diff=lfs merge=lfs -text
 LightingData.asset filter=lfs diff=lfs merge=lfs -text
+# 생성기 메시(재생성할 때마다 통째로 바뀌는 대용량 YAML)
+*_Generated.asset filter=lfs diff=lfs merge=lfs -text
 *.dll  filter=lfs diff=lfs merge=lfs -text
 
 # ---- 예외: P0 Reference/ 의 기존 이미지는 일반 blob으로 이미 커밋됨 (P0 병합 시 "수정됨" 오탐 방지) ----

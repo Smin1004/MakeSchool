@@ -22,10 +22,14 @@ namespace MakeSchool.EditorTools.Validation
             public string building, block, kind, supportedBy;
             public float areaM2, coverage;      // coverage 0~1
             public bool supportedByMissing;     // supported_by가 가리키는 블록이 없음
-            public bool Ok => coverage >= MinCoverage && !supportedByMissing;
+            /// <summary>옥탑 1층 Y − 지지 블록 지붕 슬래브 Y. 양수면 떠 있고 음수면 파묻힘. 지지 블록이 없으면 NaN.</summary>
+            public float levelGap = float.NaN;
+            public bool LevelOk => Mathf.Abs(levelGap) <= LevelTolerance;
+            public bool Ok => coverage >= MinCoverage && !supportedByMissing && LevelOk;
             public override string ToString() =>
                 $"지지 부족: {building}/{block} ({kind}) 면적 {areaM2:0} ㎡ 중 {coverage * 100f:0}%만 아래 블록이 받침"
-                + (supportedByMissing ? $", supported_by '{supportedBy}' 블록 없음" : "");
+                + (supportedByMissing ? $", supported_by '{supportedBy}' 블록 없음" : "")
+                + (LevelOk ? "" : float.IsNaN(levelGap) ? ", 지지 블록을 찾지 못함" : $", 1층 Y와 지지 슬래브 차 {levelGap:+0.00;-0.00} m");
         }
 
         /// <summary>1층이 건물 1층보다 1 m 넘게 높고 지하가 없으면 '올라선' 블록으로 본다.</summary>
@@ -41,7 +45,7 @@ namespace MakeSchool.EditorTools.Validation
                 return s == null ? new List<BlockSpec>() : new List<BlockSpec> { s };
             }
             return b.blocks.Where(o => o != k && o.groundFloorY < k.groundFloorY - 0.5f
-                && Mathf.Abs(o.TopY - k.groundFloorY) <= LevelTolerance).ToList();
+                && Mathf.Abs(o.RoofSlabY - k.groundFloorY) <= LevelTolerance).ToList();
         }
 
         public static List<Entry> Run(CampusModel m)
@@ -53,7 +57,8 @@ namespace MakeSchool.EditorTools.Validation
                     if (!IsElevated(b, k)) continue;
                     var poly = Polygon2D.Clean(k.Outline());
                     if (poly.Count < 3) continue;
-                    var sup = Supporters(b, k).Select(o => Polygon2D.Clean(o.Outline())).Where(p => p.Count >= 3).ToList();
+                    var supBlocks = Supporters(b, k);
+                    var sup = supBlocks.Select(o => Polygon2D.Clean(o.Outline())).Where(p => p.Count >= 3).ToList();
                     Rect r = Polygon2D.Bounds(poly);
                     int total = 0, hit = 0;
                     for (float x = r.xMin + SampleStep * 0.5f; x < r.xMax; x += SampleStep)
@@ -68,6 +73,7 @@ namespace MakeSchool.EditorTools.Validation
                     {
                         building = b.code, block = k.id, kind = k.kind, supportedBy = k.supportedBy,
                         areaM2 = Polygon2D.Area(poly), coverage = total > 0 ? (float)hit / total : 0f,
+                        levelGap = supBlocks.Count > 0 ? k.groundFloorY - supBlocks.OrderBy(o => Mathf.Abs(o.RoofSlabY - k.groundFloorY)).First().RoofSlabY : float.NaN,
                         supportedByMissing = !string.IsNullOrEmpty(k.supportedBy) && b.blocks.Find(o => o.id == k.supportedBy) == null,
                     });
                 }

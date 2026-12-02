@@ -77,8 +77,8 @@ namespace MakeSchool.EditorTools.Generation
             {
                 var outline = Polygon2D.Clean(k.Outline());
                 if (outline.Count < 3) { res.notes.Add($"{k.id}: 외곽선 없음 → 건너뜀"); continue; }
-                float baseY = SupportBase(b, k, out string supportNote);
-                if (supportNote != null) res.notes.Add(supportNote);
+                // 옥탑의 ground_floor_y = 받치는 블록의 지붕 슬래브 Y. 어긋나면 보정하지 않고 SupportCheck가 경고한다.
+                float baseY = k.BottomY;
                 float groundMin = GroundMin(k, outline, terrain);
                 var mb = new MeshBuilder(4) { origin = pivot };
                 if (!BuildBlock(mb, k, outline, baseY, groundMin, SupportCheck.IsElevated(b, k), res)) continue;
@@ -118,6 +118,8 @@ namespace MakeSchool.EditorTools.Generation
                 }
             }
 
+            foreach (var k in b.heldBlocks) res.notes.Add($"{k.id}: 보류(hold) → 매스 생성 안 함. {k.holdReason}");
+
             if (renderers.Count > 0)
             {
                 var lg = root.AddComponent<LODGroup>();
@@ -134,34 +136,6 @@ namespace MakeSchool.EditorTools.Generation
             PrefabUtility.SaveAsPrefabAsset(root, res.prefabPath);
             Object.DestroyImmediate(root);
             return res;
-        }
-
-        /// <summary>
-        /// 옥탑·계단실처럼 다른 블록 지붕 위에 선 블록: 데이터의 ground_floor_y는 아래 블록 top_y(파라펫 상단)이므로
-        /// 파라펫 안쪽 지붕 슬래브까지 벽을 내린다 (안 그러면 파라펫 높이만큼 떠 보임).
-        /// </summary>
-        static float SupportBase(BuildingSpec b, BlockSpec k, out string note)
-        {
-            note = null;
-            float baseY = k.BottomY;
-            if (k.floorsBelow > 0) return baseY;
-            if (!SupportCheck.IsElevated(b, k)) return baseY;
-            float bestSlab = float.NaN;
-            var c = Polygon2D.Centroid(k.Outline());
-            foreach (var o in SupportCheck.Supporters(b, k))
-            {
-                // supported_by가 없으면 높이만 같은 떨어진 블록을 지지 블록으로 오인하지 않도록 평면 위치도 본다
-                var op = Polygon2D.Clean(o.Outline());
-                if (string.IsNullOrEmpty(k.supportedBy) && !Polygon2D.Contains(op, c) && Polygon2D.DistanceToEdges(op, c) > 3f) continue;
-                if (Mathf.Abs(o.TopY - k.groundFloorY) > 0.15f) continue; // 파라펫 높이만큼만 내린다. 그보다 큰 틈은 데이터 문제
-                if (float.IsNaN(bestSlab) || o.RoofSlabY < bestSlab) bestSlab = o.RoofSlabY;
-            }
-            if (!float.IsNaN(bestSlab) && bestSlab < baseY - 0.01f)
-            {
-                note = $"{k.id}: 지지 블록 지붕 슬래브 Y {bestSlab:0.00}까지 벽 연장 (데이터 1층 Y {k.groundFloorY:0.00} = 아래 블록 파라펫 상단)";
-                return bestSlab;
-            }
-            return baseY;
         }
 
         static float GroundMin(BlockSpec k, List<Vector2> outline, TerrainModel terrain)
