@@ -106,13 +106,14 @@ namespace MakeSchool.EditorTools.Validation
             finally { Object.DestroyImmediate(c.gameObject); }
         }
 
-        public static string FirstPerson(Vector3 pos, Vector3 euler, string file, float fov = 60f)
+        public static string FirstPerson(Vector3 pos, Vector3 euler, string file, float fov = 60f, int w = 1920, int h = 1080)
         {
             var c = TempCamera();
             try
             {
                 c.fieldOfView = fov; c.transform.position = pos; c.transform.rotation = Quaternion.Euler(euler);
-                var tex = Render(c, 1920, 1080);
+                c.aspect = (float)w / h;
+                var tex = Render(c, w, h);
                 string path = Path.Combine(OutDir, file);
                 File.WriteAllBytes(path, tex.EncodeToPNG());
                 Object.DestroyImmediate(tex);

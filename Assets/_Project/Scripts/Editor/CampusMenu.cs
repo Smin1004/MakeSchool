@@ -48,7 +48,7 @@ namespace MakeSchool.EditorTools
             foreach (var e in SupportCheck.Run(model)) if (!e.Ok) { log.Add("경고 " + e); Debug.LogWarning("[MakeSchool] " + e); }
             log.AddRange(CampusSceneBuilder.Build(model, terrain));
             ValidationReport.Write(model, terrain, log);
-            if (captures) CampusCapture.CaptureAll(model);
+            if (captures) { CampusCapture.CaptureAll(model); CompareCapture.CaptureAll(model); }
             LastLog = string.Join("\n", log);
             Debug.Log("[MakeSchool] 재생성 완료\n" + LastLog);
         }
@@ -80,7 +80,7 @@ namespace MakeSchool.EditorTools
             ImportFromRevision(a[i + 1]);
         }
 
-        static string Git(string args)
+        public static string Git(string args)
         {
             var psi = new ProcessStartInfo("git", args)
             {

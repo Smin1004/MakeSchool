@@ -17,6 +17,8 @@ namespace MakeSchool.EditorTools
         public const string WalkRoutes = Data + "/walk_routes.json";
         public const string PlatformsJson = Data + "/terrain_platforms.json";
         public const string PathWidthsJson = Data + "/path_widths.json";
+        public const string CompareViewsJson = Data + "/compare_views.json";
+        public const string CompareViewsSource = Data + "/compare_views_source.json";
         public const string Buildings = Root + "/Buildings";
         public const string Environment = Root + "/Environment";
         public const string Greybox = Root + "/Shared/Greybox";
