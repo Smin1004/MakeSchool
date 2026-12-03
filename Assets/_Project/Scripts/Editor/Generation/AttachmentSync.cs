@@ -12,16 +12,13 @@ using UnityEngine;
 namespace MakeSchool.EditorTools.Generation
 {
     /// <summary>
-    /// BuildingAttachment를 현재 데이터의 벽에 맞춘다. 변은 번호가 아니라 기준을 잡았을 때의 양 끝 좌표로 찾는다.
-    ///  - 후보: 같은 block_id의 외곽선에서 방향 차 15° 이하이고, 시작 모서리나 끝 모서리가 원래 자리에서 3 m 이하인 변
-    ///  - 고르기: 두 모서리 이동량(각각 최대 3 m로 자름)의 합이 가장 작은 변. 0.25 m 안에서 비기면 모호한 것으로 보고 옮기지 않음
+    /// BuildingAttachment를 현재 데이터의 벽에 맞춘다. 변은 번호가 아니라 기준을 잡았을 때의 양 끝 좌표로 찾는다(EdgeFinder).
     ///  - 위치: 더 적게 움직인 모서리에서 잰 거리를 유지. 변 밖이면 못 찾은 것으로 봄
     /// 못 찾으면 부품은 그 자리에 두고 경고만 남긴다. 저장된 기준은 바꾸지 않으므로 데이터를 되돌리면 부품도 정확히 돌아온다.
     /// </summary>
     public static class AttachmentSync
     {
         public const string RootName = "[Attachments]";
-        public const float MaxCornerMove = 3f, MaxAngle = 15f, Tie = 0.25f;
 
         public struct Anchor { public Vector3 pos; public Quaternion rot; public Vector2 a, b; public float cornerMove; }
 
@@ -34,24 +31,11 @@ namespace MakeSchool.EditorTools.Generation
             var k = bd.blocks.Find(x => x.id == t.blockId);
             if (k == null) { error = bd.heldBlocks.Exists(x => x.id == t.blockId) ? $"블록 '{t.blockId}'가 보류(hold) 상태" : $"블록 '{t.blockId}' 없음"; return false; }
             if (!TryFloorY(k, t.floor, out float y)) { error = $"층 '{t.floor}' 없음 (지상 {k.floorsAbove}, 지하 {k.floorsBelow})"; return false; }
-            if ((t.edgeEnd - t.edgeStart).magnitude < 0.01f) { error = "기준 변이 비어 있음"; return false; }
 
             var o = Polygon2D.Clean(k.Outline());
-            var found = new List<(float score, Vector2 a, Vector2 b)>();
-            for (int i = 0; i < o.Count; i++)
-            {
-                Vector2 a = o[i], b = o[(i + 1) % o.Count];
-                if (Vector2.Angle(b - a, t.edgeEnd - t.edgeStart) > MaxAngle) continue;
-                float da = (a - t.edgeStart).magnitude, db = (b - t.edgeEnd).magnitude;
-                if (Mathf.Min(da, db) > MaxCornerMove) continue;
-                found.Add((Mathf.Min(da, MaxCornerMove) + Mathf.Min(db, MaxCornerMove), a, b));
-            }
-            if (found.Count == 0) { error = $"맞는 변 없음 (방향 {MaxAngle}° 이하, 모서리 이동 {MaxCornerMove} m 이하)"; return false; }
-            found.Sort((x, z) => x.score.CompareTo(z.score));
-            if (found.Count > 1 && found[1].score - found[0].score < Tie) { error = "맞는 변이 둘 이상이라 모호함"; return false; }
-
-            var e = found[0];
-            float len = (e.b - e.a).magnitude, moveA = (e.a - t.edgeStart).magnitude, moveB = (e.b - t.edgeEnd).magnitude;
+            if (!EdgeFinder.TryFind(o, t.edgeStart, t.edgeEnd, false, out int ei, out float moveA, out float moveB, out error)) return false;
+            (Vector2 a, Vector2 b) e = (o[ei], o[(ei + 1) % o.Count]);
+            float len = (e.b - e.a).magnitude;
             float s = moveA <= moveB ? t.distance : len - ((t.edgeEnd - t.edgeStart).magnitude - t.distance);
             if (s < -0.01f || s > len + 0.01f) { error = $"변이 짧아져 거리 {s:0.0} m가 변(길이 {len:0.0} m) 밖"; return false; }
             Vector2 n = Polygon2D.OutwardNormal(e.a, e.b), p = e.a + (e.b - e.a) / len * s + n * t.outward;

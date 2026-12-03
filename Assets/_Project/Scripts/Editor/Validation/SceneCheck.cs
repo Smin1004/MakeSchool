@@ -152,7 +152,7 @@ namespace MakeSchool.EditorTools.Validation
                 if (bi >= 0) routes.routes.Add(MakeRoute(name, best, bi, from, At));
                 sb.AppendLine($"| {name} | ({p.x:0.0}, {p.y:0.0}) | {(best > 1e6f ? "–" : best.ToString("0.0"))} |");
             }
-            foreach (var b in m.buildings) foreach (var e in b.entrances) Row("출입구 " + b.code, e.pos);
+            foreach (var b in m.buildings) foreach (var e in b.entrances) if (!e.IsCandidate) Row("출입구 " + b.code, e.pos);
             foreach (var s in m.spots) Row(s.name, s.pos);
             sb.AppendLine();
             System.IO.File.WriteAllText(System.IO.Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.WalkRoutes), JsonUtility.ToJson(routes, true) + "\n");

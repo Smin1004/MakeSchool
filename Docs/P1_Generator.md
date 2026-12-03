@@ -61,6 +61,23 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - 메시는 `Models/<코드>_Exterior_Generated.asset`의 하위 에셋. 재생성해도 프리팹·메시 에셋 GUID 유지 → 씬 참조 유지.
 - **주의**: 이 프리팹은 재생성 때 덮어씁니다. 손 작업은 생성 프리팹 밖의 부착 부품으로 둡니다(아래 "부착 부품").
 
+### 새 모양 (`BlockShapes`, 값은 P0 데이터에서만)
+
+| 모양 | 데이터 | 규칙 |
+|---|---|---|
+| 박공 | `block.roof` = `type: gable`, `eave_y`, `ridge_y`, `ridge_from`, `ridge_to`, `conf` | 슬래브 = `eave_y`, 최고 = `ridge_y`, 파라펫 0. 용마루는 외곽선까지 연장하고, 용마루에서 가장 먼 꼭짓점이 처마 높이가 되게 양쪽에 평면 하나씩. 외곽선이 직사각형이 아니면 일부 벽이 처마보다 높아지며 로그에 남김. `roof`가 없으면 평지붕 |
+| 고리 | `shape: ring`, `center`, `outer_radius_m`, `inner_radius_m` | 안쪽이 빈 원통. 받침 검사도 고리 부분만 셈 |
+| 물린 층 | `block.recess_bands[]` = `y0`, `y1`, `edges[]`(`edge`, `x0`, `z0`, `x1`, `z1`), `inset_m` | 적힌 변만 그 Y 구간에서 안으로 물리고 바닥·천장 면을 만듦. 변은 `EdgeFinder`로 좌표를 보고 찾으며(부착 부품과 같은 규칙, 방향이 반대로 적혀도 됨), 두 모서리가 모두 3 m 안이어야 함 |
+| 후보 출입구 | `entrances[].status: candidate` | 마커(`Entrance_n_Candidate`)만. 지형 제어점·보행 목적지로 쓰지 않음 |
+
+- `inner_radius_m`이나 `inset_m`이 −1이면 `Assets/_Project/Data/shape_defaults.json`의 **추정(임시)** 값을 씁니다. 실측이 아니며 보고서 0절과 4절에 표시됩니다.
+- 변을 못 찾거나, 한쪽 모서리만 맞거나, Y 구간이 겹치거나, 물리면 외곽선이 꼬이면 만들지 않고 경고합니다.
+- 1층이 물린 곳의 빈 공간은 보행 격자에서 여전히 건물 안으로 셉니다(실제 컨트롤러는 들어갈 수 있음).
+
+## 로드뷰 시점 캡처 (`CompareCapture`)
+
+메뉴 `MakeSchool/검증/로드뷰 시점 캡처`. 시점은 `Data/compare_views.json`(P0), 출력은 `Docs/P1/compare/`. 세로 화각 94.5°는 추정입니다. 로드뷰 이미지는 저장하지 않습니다. `F1`은 높이 비교에 쓰지 않습니다(파일 이름과 목록에 표시). 시점 파일만 다시 가져올 때: `-executeMethod MakeSchool.EditorTools.Validation.CompareCapture.ImportViewsArg -p0commit <해시>`.
+
 ## 지형 (`TerrainModel`, `TerrainGenerator`) — 메시 지형을 고른 이유
 
 - Unity Terrain(높이맵)은 셀 사이를 보간해 **수직 옹벽을 만들 수 없음**. 운동장 북쪽 11.6 m 단차(옹벽 #1), 서쪽 7 m(#2)가 경사면으로 뭉개짐.
@@ -150,7 +167,7 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 
 ## 테스트와 성능
 
-- EditMode `BlockRulesTests`(블록 규칙, 지형), `AttachmentTests`(부착 부품), PlayMode `FirstPersonControllerTests`(속도·계단·경사), `CampusWalkTests`(정문 → 28개 지점, 결과 `Docs/P1/walk_test.md`, 계단 2곳 오르기).
+- EditMode `BlockRulesTests`(블록 규칙, 지형), `AttachmentTests`(부착 부품), `ShapeTests`(박공·고리·물린 층·후보 출입구), PlayMode `FirstPersonControllerTests`(속도·계단·경사), `CampusWalkTests`(정문 → 28개 지점, 결과 `Docs/P1/walk_test.md`, 계단 2곳 오르기).
 - 성능: 메뉴 `MakeSchool/검증/성능 측정용 빌드` 후 `Builds/PerfProbe/MakeSchool.exe -perfprobe <결과.md>`. 결과와 조건은 `Docs/P1/perf_baseline.md`.
 - 빌드하면 `Assets/Settings`와 `ProjectSettings`가 자동으로 바뀐다(프리필터 값 등). 의도한 변경이 아니면 커밋하지 말고 되돌린다.
 

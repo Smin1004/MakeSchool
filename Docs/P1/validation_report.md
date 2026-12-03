@@ -191,6 +191,10 @@
 | B08_Baeyang | B08_Baeyang#3 | rooftop | 46 | B08_Baeyang#1 | 100% | 0.00 | 통과 |
 | B08_Baeyang | B08_Baeyang#9 | rooftop | 44 | B08_Baeyang#15 | 100% | 0.00 | 통과 |
 
+### 박공·고리·물린 층
+
+해당 블록 없음.
+
 ### 보류 블록 (mass_status = hold)
 
 매스를 만들지 않았고 아래 수치·평면 검사에서도 빠져 있습니다.

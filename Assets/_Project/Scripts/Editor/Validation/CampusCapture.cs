@@ -93,7 +93,7 @@ namespace MakeSchool.EditorTools.Validation
                         Poly(tex, r, ppm, b.footprintOsm, OsmColor, 2);
                         Poly(tex, r, ppm, b.footprintCorrected, CorrColor, 2);
                         foreach (var k in b.blocks) Poly(tex, r, ppm, k.Outline(), BlockColor, 1);
-                        foreach (var e in b.entrances) Dot(tex, r, ppm, e.pos, Color.yellow, 4);
+                        foreach (var e in b.entrances) Dot(tex, r, ppm, e.pos, e.IsCandidate ? Color.gray : Color.yellow, 4);
                         if (!float.IsNaN(b.marker.x)) Dot(tex, r, ppm, b.marker, Color.magenta, 3);
                     }
                     tex.Apply();

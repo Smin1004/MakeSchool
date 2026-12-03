@@ -138,7 +138,7 @@ namespace MakeSchool.EditorTools.Generation
                 if (!m.buildings.Any(b => b.blocks.Any(k => !Validation.SupportCheck.IsElevated(b, k) && Polygon2D.Contains(k.Outline(), s.pos)))) Add(s.pos, s.y, "environment: " + s.name);
             t.log.Add($"environment.json 지형점 {m.envPoints.Count}개 중 {t.controls.Count - env0}개 사용 (단·건물 안, 0.5 m 안 중복 제외)");
             foreach (var b in m.buildings)
-                foreach (var e in b.entrances) Add(e.pos, e.groundY, $"entrance {b.code} ({e.source})");
+                foreach (var e in b.entrances) if (!e.IsCandidate) Add(e.pos, e.groundY, $"entrance {b.code} ({e.source})");
             if (!string.IsNullOrEmpty(platformsJson))
                 foreach (JObject c in (JObject.Parse(platformsJson)["control_points"] as JArray) ?? new JArray())
                     Add(new Vector2(c["x"].Value<float>(), c["z"].Value<float>()), CampusGeo.ElevToY(c["elev_m"].Value<float>()), (string)c["basis"]);

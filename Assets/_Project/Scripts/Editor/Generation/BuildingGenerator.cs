@@ -111,8 +111,8 @@ namespace MakeSchool.EditorTools.Generation
                 for (int i = 0; i < b.entrances.Count; i++)
                 {
                     var e = b.entrances[i];
-                    float y = float.IsNaN(e.groundY) ? pivotY : e.groundY;
-                    var eg = new GameObject($"Entrance_{i}");
+                    float y = !float.IsNaN(e.groundY) ? e.groundY : terrain != null ? terrain.SurfaceHeight(e.pos.x, e.pos.y) : pivotY;
+                    var eg = new GameObject($"Entrance_{i}{(e.IsCandidate ? "_Candidate" : "")}");
                     eg.transform.SetParent(eRoot.transform, false);
                     eg.transform.position = new Vector3(e.pos.x, y, e.pos.y);
                 }
@@ -161,6 +161,13 @@ namespace MakeSchool.EditorTools.Generation
         {
             if (float.IsNaN(k.groundFloorY)) { res.notes.Add($"{k.id}: 1층 Y 없음 → 건너뜀"); return false; }
             float slab = k.RoofSlabY, top = k.TopY;
+            if (k.IsRing)
+            {
+                if (k.radius <= 0 || top - k.groundFloorY < 0.05f) { res.notes.Add($"경고: {k.id}: 고리 치수 이상 → 건너뜀"); return false; }
+                if (k.innerRadius <= 0) res.notes.Add($"{k.id}: 고리 안쪽 반지름 미확보 → 추정(임시) 두께 {ShapeDefaults.RingThickness:0.00} m");
+                BlockShapes.Ring(mb, k, ShapeDefaults.InnerRadius(k), SubWall, SubRoof, SubBasement);
+                return true;
+            }
             if (float.IsNaN(slab) || slab - baseY < 0.5f) { res.notes.Add($"{k.id}: 높이 부족/없음 → 건너뜀"); return false; }
 
             // 층 레벨 (최하층 → 최상층)
@@ -168,6 +175,7 @@ namespace MakeSchool.EditorTools.Generation
             levels[0] = Mathf.Min(levels[0], baseY);
             if (k.floorsBelow == 0) levels[0] = baseY;
 
+            var bands = BlockShapes.Bands(k, outline, levels[0], slab, res.notes);
             for (int i = 0; i < levels.Count; i++)
             {
                 float y0 = levels[i];
@@ -177,15 +185,20 @@ namespace MakeSchool.EditorTools.Generation
                 int sub = below ? SubBasement : SubWall;
                 if (i > 0 && y1 - y0 > BandHeight * 2)
                 {
-                    mb.Walls(SubBand, outline, y0, y0 + BandHeight);
-                    mb.Walls(sub, outline, y0 + BandHeight, y1);
+                    BlockShapes.Walls(mb, SubBand, outline, bands, y0, y0 + BandHeight);
+                    BlockShapes.Walls(mb, sub, outline, bands, y0 + BandHeight, y1);
                 }
-                else mb.Walls(sub, outline, y0, y1);
+                else BlockShapes.Walls(mb, sub, outline, bands, y0, y1);
             }
+            BlockShapes.Ledges(mb, SubBand, bands);
 
             // 지붕 + 파라펫
             float parapet = top - slab;
-            if (parapet > 0.05f)
+            if (k.roof != null)
+            {
+                if (!BlockShapes.TryGable(mb, k, outline, SubWall, SubRoof, res.notes)) mb.Cap(SubRoof, outline, slab, up: true);
+            }
+            else if (parapet > 0.05f)
             {
                 mb.Walls(SubBand, outline, slab, slab + BandHeight);          // 지붕 슬래브 끝선
                 mb.Walls(SubWall, outline, slab + BandHeight, top);           // 파라펫 바깥면

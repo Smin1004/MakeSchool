@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using MakeSchool.Data;
+using MakeSchool.EditorTools.Generation;
 using MakeSchool.Geo;
 using UnityEngine;
 
@@ -36,6 +37,10 @@ namespace MakeSchool.EditorTools.Validation
         public static bool IsElevated(BuildingSpec b, BlockSpec k) =>
             k.kind == "rooftop" || (k.floorsBelow == 0 && k.groundFloorY > b.groundFloorY + 1f);
 
+        /// <summary>블록의 몸통이 p를 덮는가. 고리의 빈 안쪽은 덮지 않는다.</summary>
+        public static bool Covers(BlockSpec k, Vector2 p) => Polygon2D.Contains(Polygon2D.Clean(k.Outline()), p)
+            && !(k.IsRing && (p - k.center).magnitude < ShapeDefaults.InnerRadius(k));
+
         /// <summary>k를 실제로 받칠 수 있는 블록: 자기 바닥까지 올라오고 지면부터 서 있는 것 (옥탑 위 옥탑도 허용).</summary>
         public static List<BlockSpec> Supporters(BuildingSpec b, BlockSpec k)
         {
@@ -58,21 +63,20 @@ namespace MakeSchool.EditorTools.Validation
                     var poly = Polygon2D.Clean(k.Outline());
                     if (poly.Count < 3) continue;
                     var supBlocks = Supporters(b, k);
-                    var sup = supBlocks.Select(o => Polygon2D.Clean(o.Outline())).Where(p => p.Count >= 3).ToList();
                     Rect r = Polygon2D.Bounds(poly);
                     int total = 0, hit = 0;
                     for (float x = r.xMin + SampleStep * 0.5f; x < r.xMax; x += SampleStep)
                         for (float z = r.yMin + SampleStep * 0.5f; z < r.yMax; z += SampleStep)
                         {
                             var p = new Vector2(x, z);
-                            if (!Polygon2D.Contains(poly, p)) continue;
+                            if (!Covers(k, p)) continue;
                             total++;
-                            if (sup.Any(s => Polygon2D.Contains(s, p))) hit++;
+                            if (supBlocks.Any(s => Covers(s, p))) hit++;
                         }
                     res.Add(new Entry
                     {
                         building = b.code, block = k.id, kind = k.kind, supportedBy = k.supportedBy,
-                        areaM2 = Polygon2D.Area(poly), coverage = total > 0 ? (float)hit / total : 0f,
+                        areaM2 = Polygon2D.Area(poly) - (k.IsRing ? Polygon2D.Area(Polygon2D.Circle(k.center, ShapeDefaults.InnerRadius(k), poly.Count)) : 0), coverage = total > 0 ? (float)hit / total : 0f,
                         levelGap = supBlocks.Count > 0 ? k.groundFloorY - supBlocks.OrderBy(o => Mathf.Abs(o.RoofSlabY - k.groundFloorY)).First().RoofSlabY : float.NaN,
                         supportedByMissing = !string.IsNullOrEmpty(k.supportedBy) && b.blocks.Find(o => o.id == k.supportedBy) == null,
                     });

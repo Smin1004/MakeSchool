@@ -73,7 +73,7 @@ namespace MakeSchool.Data
                 {
                     pos = new Vector2(F(e, "x"), F(e, "z")),
                     groundY = Y(e, m, new[] { "ground_y", "y" }, new[] { "ground_elev_m", "elev_m" }),
-                    source = S(e, "source"), conf = S(e, "conf"), note = S(e, "note"),
+                    source = S(e, "source"), conf = S(e, "conf"), note = S(e, "note"), status = S(e, "status"),
                 });
 
             // 건물 단위 기본값 (블록이 생략하면 상속)
@@ -138,8 +138,12 @@ namespace MakeSchool.Data
             k.footprintStatus = S(o, "footprint_status");
             var c = o["center"] as JObject;
             if (c != null) k.center = new Vector2(F(c, "x"), F(c, "z"));
-            k.radius = F(o, "radius_m", "radius");
+            k.radius = F(o, "radius_m", "radius", "outer_radius_m");
             if (float.IsNaN(k.radius) && !float.IsNaN(F(o, "diameter_m"))) k.radius = F(o, "diameter_m") * 0.5f;
+            float ir = F(o, "inner_radius_m"); k.innerRadius = float.IsNaN(ir) ? -1 : ir;
+            if (k.IsRing && (float.IsNaN(k.radius) || k.radius <= 0 || c == null)) m.warnings.Add($"{b.code}/{k.id}: ring인데 center나 outer_radius_m 없음");
+            if (k.IsRing && k.innerRadius >= k.radius) { m.warnings.Add($"{b.code}/{k.id}: inner_radius_m {k.innerRadius}이 바깥 반지름 {k.radius} 이상 → 미확보로 처리"); k.innerRadius = -1; }
+            if (k.shape != "prism" && k.shape != "cylinder" && !k.IsRing) m.warnings.Add($"{b.code}/{k.id}: 알 수 없는 shape '{k.shape}' → 외곽선 압출로 처리");
             if (k.shape == "cylinder" && k.footprint.Count == 0 && float.IsNaN(k.radius))
                 m.warnings.Add($"{b.code}/{k.id}: cylinder인데 radius 없음");
 
@@ -170,18 +174,49 @@ namespace MakeSchool.Data
                 m.warnings.Add($"{b.code}/{k.id}: 알 수 없는 mass_status '{k.massStatus}' → include로 처리");
                 k.massStatus = "include";
             }
+            ParseRoof(o["roof"] as JObject, k, b, m);
+            foreach (JObject r in Arr(o, "recess_bands"))
+            {
+                float inset = F(r, "inset_m");
+                var band = new RecessBand { y0 = F(r, "y0") + m.yCorrection, y1 = F(r, "y1") + m.yCorrection, inset = float.IsNaN(inset) ? -1 : inset, conf = S(r, "conf"), source = S(r, "source") };
+                foreach (JObject e in Arr(r, "edges"))
+                    band.edges.Add(new RecessBand.EdgeRef { label = S(e, "edge"), a = new Vector2(F(e, "x0"), F(e, "z0")), b = new Vector2(F(e, "x1"), F(e, "z1")) });
+                k.recessBands.Add(band);
+            }
             if (float.IsNaN(k.floorHeight) && k.floorsAbove > 0 && !float.IsNaN(k.topY))
-                k.floorHeight = (k.topY - k.Parapet - k.groundFloorY) / k.floorsAbove;
+                k.floorHeight = (k.RoofSlabY - k.groundFloorY) / k.floorsAbove;
             if (!float.IsNaN(k.topY) && !float.IsNaN(k.floorHeight) && k.floorsAbove > 0)
             {
                 float sum = k.groundFloorY + k.floorsAbove * k.floorHeight + k.Parapet;
-                if (Mathf.Abs(sum - k.topY) > 0.1f)
+                if (k.roof != null)
+                {
+                    if (Mathf.Abs(sum - k.roof.eaveY) > 0.1f)
+                        m.warnings.Add($"{b.code}/{k.id}: 높이 값이 서로 안 맞음 — 1층 Y + 층수 × 층고 = {sum:0.00}, roof.eave_y = {k.roof.eaveY:0.00}. 생성기는 eave_y를 씀");
+                }
+                else if (Mathf.Abs(sum - k.topY) > 0.1f)
                     m.warnings.Add($"{b.code}/{k.id}: 높이 값이 서로 안 맞음 — 1층 Y + 층수 × 층고 + 파라펫 = {sum:0.00}, top_y = {k.topY:0.00}. 생성기는 top_y를 쓰고 층을 균등하게 나눔 (층고·층수를 고쳤다면 top_y도 고쳐야 함)");
             }
             if (float.IsNaN(k.groundFloorY)) m.warnings.Add($"{b.code}/{k.id}: 1층 바닥 Y 없음");
             if (float.IsNaN(k.topY) && (k.floorsAbove <= 0 || float.IsNaN(k.floorHeight)))
                 m.warnings.Add($"{b.code}/{k.id}: 높이 정보 없음 (top_y, floors×floor_height 모두 없음)");
             return k;
+        }
+
+        static void ParseRoof(JObject r, BlockSpec k, BuildingSpec b, CampusModel m)
+        {
+            if (r == null) return;
+            string type = S(r, "type");
+            if (type == "flat") return;
+            var f = r["ridge_from"] as JObject; var t = r["ridge_to"] as JObject;
+            var roof = new RoofSpec
+            {
+                type = type, conf = S(r, "conf"), eaveY = F(r, "eave_y") + m.yCorrection, ridgeY = F(r, "ridge_y") + m.yCorrection,
+                ridgeFrom = new Vector2(F(f, "x"), F(f, "z")), ridgeTo = new Vector2(F(t, "x"), F(t, "z")),
+            };
+            if (type != "gable" || float.IsNaN(roof.eaveY + roof.ridgeY)) { m.warnings.Add($"{b.code}/{k.id}: 알 수 없는 지붕 '{type}' 또는 처마·용마루 높이 없음 → 평지붕"); return; }
+            k.roof = roof;
+            if (!float.IsNaN(k.parapet) && k.parapet > 0.01f) m.warnings.Add($"{b.code}/{k.id}: 박공인데 parapet_m = {k.parapet} → 0으로 처리");
+            if (!float.IsNaN(k.topY) && Mathf.Abs(k.topY - roof.ridgeY) > 0.1f) m.warnings.Add($"{b.code}/{k.id}: 높이 값이 서로 안 맞음 — top_y = {k.topY:0.00}, roof.ridge_y = {roof.ridgeY:0.00}. 생성기는 ridge_y를 씀");
         }
 
         /// <summary>blocks[] 이전 스키마: belongs_to가 있는 미확인 동은 그 건물의 블록으로, U02는 B11로.</summary>

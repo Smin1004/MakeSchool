@@ -59,6 +59,12 @@ namespace MakeSchool.Data
         public List<Vector2> footprintMeasured = new();
         public string footprintStatus;
         public Vector2 center; public float radius;
+        /// <summary>고리(shape = ring) 안쪽 반지름. -1 = 미확보. 바깥 반지름은 radius.</summary>
+        public float innerRadius = -1;
+        /// <summary>박공지붕. null이면 평지붕.</summary>
+        [NonSerialized] public RoofSpec roof;
+        public List<RecessBand> recessBands = new();
+        public bool IsRing => shape == "ring";
         public float groundFloorY = float.NaN;
         public int floorsAbove, floorsBelow;
         public float floorHeight = float.NaN, basementFloorHeight = float.NaN;
@@ -74,7 +80,7 @@ namespace MakeSchool.Data
         public string supportedBy;
         public string massStatus = "include", holdReason;
 
-        public float Parapet => float.IsNaN(parapet) ? 0f : parapet;
+        public float Parapet => roof != null || float.IsNaN(parapet) ? 0f : parapet;
         public float BasementH => float.IsNaN(basementFloorHeight) ? floorHeight : basementFloorHeight;
 
         /// <summary>지붕 슬래브 상면 Y.</summary>
@@ -82,11 +88,12 @@ namespace MakeSchool.Data
         {
             get
             {
+                if (roof != null) return roof.eaveY;
                 if (!float.IsNaN(topY)) return topY - Parapet;
                 return groundFloorY + floorsAbove * floorHeight;
             }
         }
-        public float TopY => float.IsNaN(topY) ? RoofSlabY + Parapet : topY;
+        public float TopY => roof != null ? roof.ridgeY : float.IsNaN(topY) ? RoofSlabY + Parapet : topY;
         /// <summary>가장 아래 층 바닥 Y (지하층 포함).</summary>
         public float BottomY => groundFloorY - floorsBelow * (float.IsNaN(BasementH) ? 0f : BasementH);
 
@@ -98,22 +105,37 @@ namespace MakeSchool.Data
             if (floorsAbove <= 0) { l.Add(groundFloorY); return l; }
             // 관측 지붕고가 있으면 위층 층고를 관측 지붕에 맞춘다 (마지막 층이 흡수하지 않고 균등 배분).
             float fh = floorHeight;
-            if (!float.IsNaN(topY) && floorsAbove > 0) fh = (RoofSlabY - groundFloorY) / floorsAbove;
+            if ((roof != null || !float.IsNaN(topY)) && floorsAbove > 0) fh = (RoofSlabY - groundFloorY) / floorsAbove;
             for (int i = 0; i < floorsAbove; i++) l.Add(groundFloorY + i * fh);
             return l;
         }
 
         public List<Vector2> Outline()
         {
-            if (shape == "cylinder" && radius > 0) return Geo.Polygon2D.Circle(center, radius, 32);
+            if ((shape == "cylinder" || shape == "ring") && radius > 0) return Geo.Polygon2D.Circle(center, radius, 32);
             return footprint;
         }
+    }
+
+    /// <summary>박공: 지붕 슬래브 = eaveY, 최고 = ridgeY.</summary>
+    [Serializable]
+    public class RoofSpec { public string type, conf; public float eaveY, ridgeY; public Vector2 ridgeFrom, ridgeTo; }
+
+    /// <summary>물린 층: 적힌 변의 벽을 Y 구간만 안으로 물린다. inset ≤ 0이면 미확보.</summary>
+    [Serializable]
+    public class RecessBand
+    {
+        public float y0, y1, inset = -1; public string conf, source;
+        public List<EdgeRef> edges = new();
+        [Serializable] public class EdgeRef { public string label; public Vector2 a, b; }
     }
 
     [Serializable]
     public class EntranceSpec
     {
-        public Vector2 pos; public float groundY = float.NaN; public string source, conf, note;
+        public Vector2 pos; public float groundY = float.NaN; public string source, conf, note, status;
+        /// <summary>후보 출입구: 마커만 만들고 지형 제어점·보행 목적지로 쓰지 않는다.</summary>
+        public bool IsCandidate => status == "candidate";
     }
 
     [Serializable]

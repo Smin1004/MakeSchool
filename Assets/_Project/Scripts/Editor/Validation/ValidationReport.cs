@@ -21,6 +21,36 @@ namespace MakeSchool.EditorTools.Validation
     {
         static string F(float v, string fmt = "0.00") => float.IsNaN(v) ? "–" : v.ToString(fmt, CultureInfo.InvariantCulture);
 
+        /// <summary>박공·고리·물린 층 표. 임시 치수를 쓴 블록이 있으면 true.</summary>
+        public static bool ShapeRows(StringBuilder sb, CampusModel m)
+        {
+            sb.AppendLine("### 박공·고리·물린 층");
+            sb.AppendLine();
+            var ks = m.buildings.SelectMany(b => b.blocks).Where(k => k.roof != null || k.IsRing || k.recessBands.Count > 0).ToList();
+            if (ks.Count == 0) { sb.AppendLine("해당 블록 없음."); sb.AppendLine(); return false; }
+            bool temp = false;
+            sb.AppendLine("미확보 치수는 `Assets/_Project/Data/shape_defaults.json`의 임시값을 쓴다. **실측이 아니다.**");
+            sb.AppendLine();
+            sb.AppendLine("| 블록 | 모양 | 값 | 임시 치수 | 근거 |");
+            sb.AppendLine("|---|---|---|---|---|");
+            foreach (var k in ks)
+            {
+                if (k.roof != null) sb.AppendLine($"| {k.id} | 박공 | 처마 Y {F(k.roof.eaveY)}, 용마루 Y {F(k.roof.ridgeY)} | – | {k.roof.conf} |");
+                if (k.IsRing) { bool t = k.innerRadius <= 0; temp |= t; sb.AppendLine($"| {k.id} | 고리 | 바깥 반지름 {F(k.radius)}, 안쪽 {F(ShapeDefaults.InnerRadius(k))} | {(t ? $"**두께 {F(ShapeDefaults.RingThickness)} m 추정(임시)**" : "–")} | {k.conf} |"); }
+                if (k.recessBands.Count == 0) continue;
+                var notes = new List<string>(); var o = Polygon2D.Clean(k.Outline());
+                var made = BlockShapes.Bands(k, o, k.BottomY, k.RoofSlabY, notes);
+                foreach (var r in k.recessBands)
+                {
+                    bool t = r.inset <= 0; temp |= t;
+                    var g = made.Find(x => x.y0 >= r.y0 - 0.01f && x.y1 <= r.y1 + 0.01f);
+                    sb.AppendLine($"| {k.id} | 물린 층 | Y {F(r.y0)}~{F(r.y1)}, 변 {(g == null ? 0 : g.edges)}/{r.edges.Count}개 적용 | {(t ? $"**깊이 {F(ShapeDefaults.RecessInset)} m 추정(임시)**" : $"– (데이터 {F(r.inset)} m)")} | {r.conf} {r.source} |");
+                }
+            }
+            sb.AppendLine();
+            return temp;
+        }
+
         public static string Write(CampusModel m, TerrainModel t, List<string> log)
         {
             var sb = new StringBuilder();
@@ -156,7 +186,7 @@ namespace MakeSchool.EditorTools.Validation
                         fy = lv[bi]; int idx = bi - main.floorsBelow;
                         fl = idx >= 0 ? $"{idx + 1}F" : $"B{-idx}";
                     }
-                    sb.AppendLine($"| {b.code} | ({e.pos.x:0.0}, {e.pos.y:0.0}) | {F(e.groundY)} | {F(ty)} | {F(ty - e.groundY, "+0.00;-0.00")} | {fl} | {F(fy)} | {F(ty - fy, "+0.00;-0.00")} | {(Mathf.Abs(ty - fy) <= 0.35f ? "한 단 이내" : "**확인 필요**")} |");
+                    sb.AppendLine($"| {b.code} | ({e.pos.x:0.0}, {e.pos.y:0.0}) | {F(e.groundY)} | {F(ty)} | {F(ty - e.groundY, "+0.00;-0.00")} | {fl} | {F(fy)} | {F(ty - fy, "+0.00;-0.00")} | {(e.IsCandidate ? "후보 (마커만, 지형 제어점 아님)" : Mathf.Abs(ty - fy) <= 0.35f ? "한 단 이내" : "**확인 필요**")} |");
                 }
             sb.AppendLine();
             sb.AppendLine("\"확인 필요\"는 지면과 가장 가까운 층 바닥이 0.35 m 넘게 다른 곳입니다. 계단·경사로가 있는지, 출입구 위치나 층 레벨이 틀렸는지 알 수 없어 값을 맞추지 않고 남겨 둡니다.");
@@ -195,6 +225,7 @@ namespace MakeSchool.EditorTools.Validation
                 sb.AppendLine($"| {e.building} | {e.block} | {e.kind} | {F(e.areaM2, "0")} | {(string.IsNullOrEmpty(e.supportedBy) ? "–" : e.supportedBy)} | {F(e.coverage * 100, "0")}% | {F(e.levelGap, "+0.00;-0.00;0.00")} | {(e.Ok ? "통과" : "**경고**")} |");
             sb.AppendLine();
 
+            bool tempShape = ShapeRows(sb, m);
             sb.AppendLine("### 보류 블록 (mass_status = hold)");
             sb.AppendLine();
             var held = m.buildings.SelectMany(b => b.heldBlocks.Select(k => (b, k))).ToList();
@@ -233,6 +264,7 @@ namespace MakeSchool.EditorTools.Validation
             }
             sum.AppendLine("- 독립 자료인 OSM 외곽선과의 차이(OSM 꼭짓점에서 블록 외곽선까지 최대 거리): " + string.Join(", ", osmMax.Select(o => $"{o.code} {o.max:0.0} m")) + ". 어느 쪽이 맞는지는 이 수치로 판단할 수 없습니다.");
             sum.AppendLine("- **도로·보도 폭과 계단 단 수는 실측이 아니라 임시값(추정(임시))입니다** (7절).");
+            if (tempShape) sum.AppendLine("- **고리 두께나 물린 층 깊이에 실측이 아닌 임시값(추정(임시))을 쓴 블록이 있습니다** (4절).");
             sum.AppendLine("- 위성사진·로드뷰와의 대조는 아직 하지 않았습니다.");
             sb.Replace("@@SUMMARY@@", sum.ToString());
 
