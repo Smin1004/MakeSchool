@@ -40,7 +40,8 @@ python assemble_vw.py grid_stats_outlines.json grid_stats.json vw_apt.json vw_fu
 python rebuild_blocks.py vw_grid.json block_selection.json ../../vworld_measurements.json
 ```
 
-- `outline_settings.json`은 건물별로 고른 축과 조정값입니다. 있으면 몇 초, 지우면 약 8.5분 동안 다시 고릅니다.
+- `outline_settings.json`은 건물별로 고른 축과 조정값입니다. 지우면 약 8.5분 동안 다시 고릅니다.
+- `polish.py`가 지정한 블록의 짧은 변을 정리합니다. 이 때문에 5단계 전체가 약 2.5분 걸립니다.
 - `outlines.py`를 같은 폴더에서 불러오므로 이 단계는 `python -I` 없이 실행합니다.
 - `vw_grid.json`은 리포지토리 밖(스크래치)에만 있습니다. 없어지면 5단계를 재현할 수 없습니다. 결과는 `vworld_measurements.json`에 남아 있습니다.
 

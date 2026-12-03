@@ -15,6 +15,7 @@ from collections import Counter, deque
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import outlines as OL
+import polish as PL
 
 grid_path, sel_path, out_path = sys.argv[1:4]
 g = json.load(open(grid_path))
@@ -172,6 +173,8 @@ def in_poly(x, z, r):
 LOCAL = {b['code']: b for b in json.load(open(os.path.join(os.path.dirname(os.path.abspath(out_path)), 'campus_local.json'), encoding='utf-8'))['buildings']}
 SET_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outline_settings.json')   # chosen detail per building; delete to search again (minutes)
 SETTINGS = json.load(open(SET_PATH, encoding='utf-8')) if os.path.exists(SET_PATH) else {}
+POLISH = {'B02_Hocheon': (286, 283, 290), 'B03_Sejong': (174,), 'B07_Library': (31,), 'B08_Baeyang': (15,), 'B09_Club': (162,),
+          'B11_Kindergarten': (227,)}               # blocks whose short wall pieces are cleaned (brain request 2026-12-03)
 CYLINDER = {'B07_Library': (0.24, -84.42, 5.43)}   # real curve, kept as a cylinder block
 
 owned = {i for ids in SEL.values() for i in ids} | {'284p'} | set(FRAME_IDS)
@@ -253,7 +256,7 @@ for code, ids in SEL.items():
     union = set(home)
 
     # 4. partition (every cell belongs to one ground block) -> straight walls with shared borders
-    part = {i: {k for k, h in home.items() if h == i} for i in ground}
+    part = {i: {k for k, h in home.items() if h == i} for i in sorted(ground, key=lambda i: (-sum(h == i for h in home.values()), str(i)))}   # order must not depend on the last run
     tops = {i: set(seg[i]) for i, q in blocks.items() if q['role'] == 'rooftop' and q['mass_status'] == 'include'}
     osm = [[(p['x'], p['z']) for p in f] for f in [LOCAL[code]['footprint']] + [q['footprint'] for q in LOCAL[code].get('osm_parts', []) if q.get('footprint')]]
     axes_source = 'OSM 외곽선의 긴 변'
@@ -325,6 +328,14 @@ for code, ids in SEL.items():
             must.setdefault(sup, []).append(c)
     if must:
         bad, (res, lines, uni, tuned), setting, _ = best(code, part, dont_care=cyl, must=must)
+    if code in POLISH:                              # remove short wall pieces inside the same limits (polish.py)
+        sup_of = {i: next(j for j in ground if f'{code}#{j}' == blocks[i]['supported_by']) for i in tops}
+        new, uni, off = PL.polish({i: r['ring'] for i, r in res.items()}, {i: simplify(max(trace(c), key=area), 1e-6) for i, c in part.items()},
+                                  tuned, [(sup_of[i], top_res[i]['ring']) for i in tops], cyl, POLISH[code])
+        for i, r in res.items():
+            if OL.hausdorff(r['ring'], new[i]) > 0.02:
+                r['ring'] = new[i]
+                r['status'] = 'straightened' if off[i] < 0.01 else 'straightened_except_spots' if off[i] < 0.5 else 'measured_simplified'
     print(f'{code}: axes {tuned} chord {chord}, {len(lines)} lines, setting {setting}, over limit {bad}')
     for i, r in res.items():
         print(f'   {i} {blocks[i]["role"]} dist {r["dist"]} area {r["area"]:+.1%} pieces {r["pieces"]} holes {r["holes"]} {r["status"]} vertices {len(r["ring"] or [])} cells m2 {len(part[i]) * ST * ST}')

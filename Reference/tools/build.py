@@ -185,9 +185,11 @@ def num(v):
 
 BLOCK_KINDS = ('main', 'wing', 'pavilion', 'rooftop', 'stair_core')
 
+BLOCK_NOTE = {'B06_Nuri#102': '받침 기준(95%)을 맞추려고 가장자리를 잘라냄(면적 -4.7%). 잘린 변은 측정값이 아님',
+              'B02_Hocheon#279': '보류 블록이라 칸 경계 그대로이며 B02 #283과 약 2.5 m2 겹침(생성하지 않으므로 그대로 둠). include로 바꾸면 겹침부터 정리할 것'}
 FP_CONF = {'straightened': '관측 기반 정리 (건물 주축에 맞춘 직선 벽)',
-           'straightened_except_spots': '관측 기반 정리 (직선 벽. 일부 구간은 측정 칸 경계 유지: 1.5 m를 넘게 벗어나는 모서리, 옥탑 받침, 측정 외곽선을 유지한 이웃과 맞닿은 곳)',
-           'measured_simplified': '관측 (칸 경계를 0.7~1.5 m로 단순화하고 면적을 측정값에 맞춘 선. 주축에 맞추면 면적이 5%를 넘게 바뀜. 단, B06 #102는 받침 밖으로 나간 띠를 잘라 면적 -4.7%)',
+           'straightened_except_spots': '관측 기반 정리 (대부분 건물 주축에 맞춘 직선 벽. 일부 벽은 주축이 아닌 방향이거나 측정 칸 경계)',
+           'measured_simplified': '관측 기반 정리 (주축에 맞추지 않고 측정선을 단순화. 주축에 맞추면 면적이 5%를 넘게 바뀜)',
            'measured': '관측 (칸 경계 그대로. 정리하면 면적이 5%를 넘게 바뀌거나 hold 블록)'}
 
 
@@ -234,7 +236,7 @@ def gen_blocks(code, v, e):
             mass_status=b['mass_status'], hold_reason=b['hold_reason'],
             top_max_y=round(b['roof_max_elev_m'] - ELEV_DATUM, 1),
             lowest_ground_y=round(b['base_elev_m'] - ELEV_DATUM, 1), lowest_ground_y_conf='관측 (블록 아래 VWorld 지형 하위 10%)',
-            area_m2=b['area_m2'], center=b['center'], note=b['note']))
+            area_m2=b['area_m2'], center=b['center'], note='. '.join(t for t in (b['note'], BLOCK_NOTE.get(b['block_id'])) if t)))
     if code == 'B07_Library':
         out.append(dict(
             block_id='B07_Library#cylinder', kind='stair_core', supported_by='', supported_by_conf='', kind_conf='관측 (공식 사진: 청록 유리 원통형 계단 타워)', shape='cylinder',
