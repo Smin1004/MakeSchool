@@ -17,6 +17,8 @@
 | `facades.json` | **입면 생성기 입력(P3)**. 건물 코드·4방위 면별로 보이는 층, 베이 수, 창 형식, 커튼월, 재질·색 메모, 출입구. 값마다 `*_conf`와 출처. 숫자 −1과 빈 문자열은 **미확보** |
 | `facades.md` | 같은 내용의 읽는 문서. 둘 다 `tools/build_facades.py`가 생성 |
 | `facade_rules.json` | **입면 규칙 초안(P3 생성기 v2 입력)**. `facades.json` 관측을 `blocks[]`의 벽(변)에 연결. `tools/build_facade_rules.py`가 생성하고 `tools/check_facade_rules.py`가 검사 |
+| `comparison.md` | **로드뷰·항공사진 대조 기록**(2026-12-03)과 수정 제안 목록. 데이터에는 아직 반영하지 않음 |
+| `compare_views.json` | 대조에 쓴 로드뷰 시점 8개(프로젝트 좌표, 눈높이, 방위). P1이 같은 시점 캡처를 뽑는 용도 |
 | `buildings.md` | 건물별 표: 층수, 높이, 지붕, 외장, 출처, 신뢰도, 외곽선 식별 근거, 실내 자료 링크 |
 | `environment.json`, `environment.md` | **외부 환경(P4) 입력**. 운동장, 차도, 보도, 계단, 급경사, 게이트, 주차, 구조물. 위치·Y와 신뢰도 |
 | `terrain.md` | 고도(VWorld 관측), 단(테라스), 옹벽 위치, 더 나은 DEM 확보 방법 |
