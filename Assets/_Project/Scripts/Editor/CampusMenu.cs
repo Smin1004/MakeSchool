@@ -46,7 +46,7 @@ namespace MakeSchool.EditorTools
                 foreach (var n in r.notes) log.Add($"  {r.code} {n}");
             }
             foreach (var e in SupportCheck.Run(model)) if (!e.Ok) { log.Add("경고 " + e); Debug.LogWarning("[MakeSchool] " + e); }
-            CampusSceneBuilder.Build(model, terrain);
+            log.AddRange(CampusSceneBuilder.Build(model, terrain));
             ValidationReport.Write(model, terrain, log);
             if (captures) CampusCapture.CaptureAll(model);
             LastLog = string.Join("\n", log);

@@ -59,7 +59,7 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - 기초 스커트(지면에 서는 블록만): 블록 바닥보다 지면(`lowest_ground_y` 또는 생성 지형)이 낮으면 지면 아래 0.5 m까지 벽 연장.
 - 감기 방향: 면마다 원하는 법선으로 삼각형 순서를 맞춰서, 데이터 감기(CCW)와 Unity 앞면(시계) 규칙 차이에 영향받지 않음.
 - 메시는 `Models/<코드>_Exterior_Generated.asset`의 하위 에셋. 재생성해도 프리팹·메시 에셋 GUID 유지 → 씬 참조 유지.
-- **주의**: 이 프리팹은 재생성 때 덮어씁니다. P2 이후 손 작업은 별도 프리팹/자식으로 분리해야 합니다(브레인 결정 필요).
+- **주의**: 이 프리팹은 재생성 때 덮어씁니다. 손 작업은 생성 프리팹 밖의 부착 부품으로 둡니다(아래 "부착 부품").
 
 ## 지형 (`TerrainModel`, `TerrainGenerator`) — 메시 지형을 고른 이유
 
@@ -87,6 +87,54 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - 만들지 않는 것: `located: false` 항목, 수목, 호천관 동쪽 다리(B02 #279), 크기가 없는 구조물. 정문은 마커(`B10_MainGate_Exterior`)만.
 - 출력: `Environment/Paths/`.
 
+## 부착 부품 (`BuildingAttachment`, `AttachmentSync`)
+
+캐노피·외부 계단·난간처럼 손으로 만든 부품을 벽에 붙이는 기준점입니다. 부품 프리팹은 `Buildings/<코드>/Attachments/`에 만들고, 씬의 `[Attachments]` 아래에 놓습니다. 생성기는 이 프리팹을 쓰지 않고, 씬의 부품은 위치와 회전만 맞춥니다(지우지 않음).
+
+**붙이는 방법**: 부품을 벽 앞에 놓고 `BuildingAttachment`를 추가 → `building`(예: `B03_Sejong`)을 적음(블록을 정하려면 `blockId`도) → 메뉴 `MakeSchool/부품/선택한 부품의 기준점 잡기`. 부품을 손으로 옮겼다면 다시 잡아야 합니다. 안 그러면 다음 재생성 때 기준점 자리로 돌아갑니다.
+
+**기준**: `block_id` + 층(`1F`, `B1`, 지붕 슬래브 `RF`) + 변 + 변 위 거리, 그리고 층 바닥에서의 높이·벽에서의 거리·각도.
+
+**변 찾기**: 변 번호는 외곽선이 바뀌면 달라지므로 저장하지 않고, 기준을 잡을 때의 양 끝 좌표를 저장합니다.
+1. 같은 블록에서 방향 차 15° 이하이고, 시작이나 끝 모서리 중 하나가 원래 자리에서 3 m 이하인 변이 후보입니다.
+2. 두 모서리 이동량의 합(각각 최대 3 m로 계산)이 가장 작은 변을 고릅니다. 차이가 0.25 m 미만인 후보가 또 있으면 모호한 것으로 보고 고르지 않습니다.
+3. 거리는 덜 움직인 모서리에서 잰 값을 유지합니다.
+
+15°, 3 m, 0.25 m는 정한 값이며 실측 근거는 없습니다(P0 외곽선 정리 때 이동이 최대 1.5 m였던 것을 참고).
+
+**못 찾을 때**: 블록·층이 없거나 블록이 보류이거나, 맞는 변이 없거나 모호하거나, 변이 짧아져 거리가 벗어나면 부품을 그 자리에 두고 경고를 남깁니다(콘솔, 보고서 8절과 생성 로그). 저장된 기준은 자동으로 고치지 않아서 데이터를 되돌리면 부품도 원래 자리로 돌아갑니다.
+
+## 값이 바뀌었을 때 할 일
+
+층수·층고·높이·외곽선이 새로 들어왔을 때(예: 건축물대장)의 순서입니다.
+
+1. `Reference/`(P0)에서 고칩니다. `Assets/_Project/Data`의 사본은 손으로 고치지 않습니다. 층수나 층고를 바꾸면 아래 값도 **함께** 고쳐야 합니다.
+   - 같은 블록: `floors_above`, `floor_height_m`, `top_y`. `top_y = ground_floor_y + floors_above × floor_height_m + parapet_m`이 맞아야 합니다.
+   - 그 블록이 `supported_by`인 옥탑·계단실: `ground_floor_y`(= 받치는 블록의 `top_y − parapet_m`)와 `top_y`(같은 만큼 이동). 보류 블록도 포함합니다.
+   - 1층 바닥이나 지하를 바꾸면: `ground_floor_y`, `floors_below`, `basement_floor_height_m`, 건물 단위의 `ground_floor_y`.
+   - 블록과 중복되는 값: 건물 단위 `floors_above/below`, `floor_height_m`, `height_above_ground_floor_m`, `roof_main_elev_m`, `roof_top_elev_m`, `height_top_above_ground_floor_m`, 원통(`B07_Library#cylinder`)의 `top_y`, `vworld_measurements.json`의 대응 값과 근거(`*_conf`, `basis`). `facades.json`의 층별 항목(P3)도 확인합니다.
+   - `B07_Library#cylinder`는 `supported_by`가 없어 자동 검사에 걸리지 않으므로 직접 확인합니다.
+2. 커밋 해시로 가져오고(`ImportFromCommitArg -p0commit <해시>`) `GenerateFromCurrentData`로 재생성합니다.
+3. `validation_report.md`를 봅니다: 생성 로그의 "높이 값이 서로 안 맞음", 4절 옥탑 지지, 3절 출입구 레벨, 8절 부착 부품, 5절 보행.
+4. EditMode·PlayMode 테스트를 돌리고 `git status`로 **바꾼 건물만 달라졌는지** 확인합니다. 다른 건물이 바뀌었으면 멈추고 이유를 찾습니다.
+5. 경고가 난 부착 부품은 맞는 자리로 옮기고 기준점을 다시 잡습니다.
+
+**`top_y`를 빼고 층수·층고만 고치면**: 생성기는 `top_y`를 우선하므로 건물 높이는 그대로이고 층만 더 촘촘하게 나뉩니다. 로더가 경고합니다.
+
+### 교체 시험 (2026-12-03, b526144, 시험 데이터와 결과는 커밋하지 않음)
+
+시험 값은 실제 값이 아니라 임의로 넣은 숫자입니다.
+
+| 시험 | 바꾼 값 | 결과 |
+|---|---|---|
+| A | 세종관 #174 층수 9→11, 층고 3.344→3.5만 | 높이 그대로(42.8), 층만 11개로 나뉨. 로더가 "높이 값이 서로 안 맞음" 경고 |
+| B | A + `top_y` 51.2, 옥탑 2개의 `ground_floor_y`·`top_y` | 층 구분선·파라펫·옥탑이 새 높이로 이동, 옥탑 지지 검사 통과. PlayMode 19/19, 보행 28/28 |
+| C | B + 서일관 #79 층수 6→8, 층고 3.3, `top_y` 41.6, 옥탑 | 같은 결과. 기초 스커트 바닥 Y 12.60 유지, 보행 경로 파일 변화 없음 |
+
+- 세종관 5층 벽에 붙인 시험용 상자는 남아 있었고 새 5층 높이를 따라갔으며, 되돌리자 원래 좌표로 돌아왔습니다.
+- 데이터를 되돌리고 재생성하면 `Assets/_Project`와 `Docs/P1`의 파일이 시험 전과 같습니다. 되돌린 직후 첫 재생성에서는 보고서에 "부품을 옮김" 로그 한 줄이 더 있고, 한 번 더 재생성하면 그 줄도 사라져 모두 같습니다.
+- 시험하지 않은 것: 지하 층수·1층 바닥 변경, 외곽선이 크게 바뀌는 경우의 실제 건물(외곽선 변화는 EditMode 테스트의 가짜 건물로만 확인).
+
 ## 재생성 결과의 안정성
 
 - 같은 입력이면 `Assets/_Project`와 `Docs/P1`의 모든 생성 파일이 바이트까지 같다(두 번 재생성해 확인). 이전에는 메시를 지우고 새로 넣어 `fileID`가 매번 무작위로 바뀌었고, 형상이 같아도 LFS에 새 파일이 쌓였다.
@@ -102,7 +150,7 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 
 ## 테스트와 성능
 
-- EditMode `BlockRulesTests`(블록 규칙), PlayMode `FirstPersonControllerTests`(속도·계단·경사), `CampusWalkTests`(정문 → 28개 지점, 결과 `Docs/P1/walk_test.md`, 계단 2곳 오르기).
+- EditMode `BlockRulesTests`(블록 규칙, 지형), `AttachmentTests`(부착 부품), PlayMode `FirstPersonControllerTests`(속도·계단·경사), `CampusWalkTests`(정문 → 28개 지점, 결과 `Docs/P1/walk_test.md`, 계단 2곳 오르기).
 - 성능: 메뉴 `MakeSchool/검증/성능 측정용 빌드` 후 `Builds/PerfProbe/MakeSchool.exe -perfprobe <결과.md>`. 결과와 조건은 `Docs/P1/perf_baseline.md`.
 - 빌드하면 `Assets/Settings`와 `ProjectSettings`가 자동으로 바뀐다(프리필터 값 등). 의도한 변경이 아니면 커밋하지 말고 되돌린다.
 

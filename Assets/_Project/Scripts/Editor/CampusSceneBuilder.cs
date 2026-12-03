@@ -16,7 +16,8 @@ namespace MakeSchool.EditorTools
     /// </summary>
     public static class CampusSceneBuilder
     {
-        public static void Build(CampusModel model, TerrainModel terrain)
+        /// <summary>부착 부품 루트([Attachments])는 만들기만 하고 내용은 지우지 않는다. 부품 위치를 맞춘 로그를 돌려준다.</summary>
+        public static List<string> Build(CampusModel model, TerrainModel terrain)
         {
             var scene = EditorSceneManager.OpenScene(ProjectPaths.CampusScene, OpenSceneMode.Single);
             GameObject Root(string n)
@@ -58,9 +59,13 @@ namespace MakeSchool.EditorTools
             var tc = Get<Camera>(top);
             tc.orthographic = true; tc.orthographicSize = 150; tc.farClipPlane = 600; tc.enabled = false;
 
+            Root(AttachmentSync.RootName);
+            var log = AttachmentSync.Sync(AttachmentSync.InOpenScene(), model);
+
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             Debug.Log("[MakeSchool] Campus_Main 배치 완료");
+            return log;
         }
 
         static T Get<T>(GameObject go) where T : Component => go.TryGetComponent<T>(out var c) ? c : go.AddComponent<T>();

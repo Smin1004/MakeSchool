@@ -172,6 +172,12 @@ namespace MakeSchool.Data
             }
             if (float.IsNaN(k.floorHeight) && k.floorsAbove > 0 && !float.IsNaN(k.topY))
                 k.floorHeight = (k.topY - k.Parapet - k.groundFloorY) / k.floorsAbove;
+            if (!float.IsNaN(k.topY) && !float.IsNaN(k.floorHeight) && k.floorsAbove > 0)
+            {
+                float sum = k.groundFloorY + k.floorsAbove * k.floorHeight + k.Parapet;
+                if (Mathf.Abs(sum - k.topY) > 0.1f)
+                    m.warnings.Add($"{b.code}/{k.id}: 높이 값이 서로 안 맞음 — 1층 Y + 층수 × 층고 + 파라펫 = {sum:0.00}, top_y = {k.topY:0.00}. 생성기는 top_y를 쓰고 층을 균등하게 나눔 (층고·층수를 고쳤다면 top_y도 고쳐야 함)");
+            }
             if (float.IsNaN(k.groundFloorY)) m.warnings.Add($"{b.code}/{k.id}: 1층 바닥 Y 없음");
             if (float.IsNaN(k.topY) && (k.floorsAbove <= 0 || float.IsNaN(k.floorHeight)))
                 m.warnings.Add($"{b.code}/{k.id}: 높이 정보 없음 (top_y, floors×floor_height 모두 없음)");

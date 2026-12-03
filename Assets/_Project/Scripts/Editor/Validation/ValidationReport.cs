@@ -213,7 +213,8 @@ namespace MakeSchool.EditorTools.Validation
             SceneCheck.Append(sb, m, t);
             TerrainReport.Append(sb, m, t);
             PathGenerator.Append(sb, m, t);
-            sb.AppendLine("## 8. 생성 로그");
+            AttachmentSync.Append(sb, m);
+            sb.AppendLine("## 9. 생성 로그");
             sb.AppendLine();
             sb.AppendLine("```");
             foreach (var l in log) sb.AppendLine(l);
