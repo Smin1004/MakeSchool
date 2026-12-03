@@ -2,7 +2,7 @@
 
 메뉴 `MakeSchool/전체 재생성` 또는 `MakeSchool/검증/보고서 작성`이 이 파일을 다시 씁니다. 손으로 고치지 마세요.
 
-- 데이터 출처: `b5261447efed9bbfa4e9e4bd507a4538c2a3a150` (`Assets/_Project/Data/data_source.json`)
+- 데이터 출처: `82e361458570b4397ffd611cda666cef69e83d26` (`Assets/_Project/Data/data_source.json`)
 - 데이터 기준고도 40.0 m → 프로젝트 Y = 해발 − 40.0 (보정 +0.0)
 - 건물 11개, 블록 38개, 주변 건물 38개 (높이 있는 것 9개)
 
@@ -11,7 +11,7 @@
 - 높이 차 0.00 m, 평면 오차 0.000 m는 **생성 메시가 입력 블록 데이터와 같다는 뜻일 뿐, 현실과의 오차가 아닙니다.**
 - 현실과의 오차는 이 보고서로 알 수 없습니다. 블록 데이터는 VWorld 3D에서 뽑은 1.5 m 격자 측정(높이 ±2 m)을 P0가 건물 주축에 맞춰 정리한 외곽선입니다. 생성기는 외곽선을 바꾸지 않습니다.
 - 정리한 외곽선과 측정 외곽선의 거리: 최대 3.92 m. 1.5 m를 넘는 블록: B07_Library#31 3.92 m. (도서관 #31은 측정 외곽선이 원통 계단 타워를 포함해서 차이가 큼)
-- 독립 자료인 OSM 외곽선과의 차이(OSM 꼭짓점에서 블록 외곽선까지 최대 거리): B05_Jideok 22.5 m, B02_Hocheon 13.0 m, B01_Heunghak 4.0 m, B08_Baeyang 3.6 m, B07_Library 3.1 m, B03_Sejong 2.8 m, B04_Seoil 2.4 m, B06_Nuri 2.3 m, B09_Club 1.3 m. 어느 쪽이 맞는지는 이 수치로 판단할 수 없습니다.
+- 독립 자료인 OSM 외곽선과의 차이(OSM 꼭짓점에서 블록 외곽선까지 최대 거리): B05_Jideok 22.5 m, B02_Hocheon 13.8 m, B01_Heunghak 4.0 m, B08_Baeyang 3.6 m, B03_Sejong 2.8 m, B07_Library 2.4 m, B04_Seoil 2.4 m, B06_Nuri 2.3 m, B09_Club 1.3 m. 어느 쪽이 맞는지는 이 수치로 판단할 수 없습니다.
 - **도로·보도 폭과 계단 단 수는 실측이 아니라 임시값(추정(임시))입니다** (7절).
 - 위성사진·로드뷰와의 대조는 아직 하지 않았습니다.
 
@@ -22,9 +22,9 @@
 | B01_Heunghak | B01_Heunghak#214 | main | 4/2 | 8.50 | 26.30 | 27.50 | 27.50 | +0.00 | 0.30 | 0.000 |
 | B02_Hocheon | B02_Hocheon#286 | main | 11/1 | 0.00 | 40.30 | 41.50 | 41.50 | +0.00 | -3.60 | 0.000 |
 | B02_Hocheon | B02_Hocheon#283 | wing | 9/1 | 0.00 | 32.70 | 33.90 | 33.90 | +0.00 | -3.60 | 0.000 |
-| B02_Hocheon | B02_Hocheon#311 | wing | 3/1 | 0.00 | 12.30 | 13.50 | 13.50 | +0.00 | -3.60 | 0.000 |
-| B02_Hocheon | B02_Hocheon#324 | wing | 4/1 | 0.00 | 15.30 | 16.50 | 16.50 | +0.00 | -3.60 | 0.000 |
 | B02_Hocheon | B02_Hocheon#290 | wing | 10/1 | 0.00 | 37.10 | 38.30 | 38.30 | +0.00 | -3.60 | 0.000 |
+| B02_Hocheon | B02_Hocheon#324 | wing | 4/1 | 0.00 | 15.30 | 16.50 | 16.50 | +0.00 | -3.60 | 0.000 |
+| B02_Hocheon | B02_Hocheon#311 | wing | 3/1 | 0.00 | 12.30 | 13.50 | 13.50 | +0.00 | -3.60 | 0.000 |
 | B02_Hocheon | B02_Hocheon#284p | rooftop | 1/0 | 40.30 | 44.40 | 44.40 | 44.40 | +0.00 | 40.30 | 0.000 |
 | B03_Sejong | B03_Sejong#174 | main | 9/1 | 11.50 | 41.60 | 42.80 | 42.80 | +0.00 | 7.90 | 0.000 |
 | B03_Sejong | B03_Sejong#197 | stair_core | 1/0 | 41.60 | 45.00 | 45.00 | 45.00 | +0.00 | 41.60 | 0.000 |
@@ -67,14 +67,14 @@
 | 건물 | 블록 합 면적 ㎡ | 보정안 ㎡ | OSM ㎡ | 보정안 꼭짓점→블록 평균/최대 m | OSM 꼭짓점→블록 평균/최대 m | OSM↔보정안 중심 차 m |
 |---|---|---|---|---|---|---|
 | B01_Heunghak | 722 | 722 | 596 | 0.00 / 0.00 | 2.14 / 3.99 | 3.07 |
-| B02_Hocheon | 1151 | 1151 | 1027 | 0.00 / 0.00 | 5.93 / 12.97 | 9.48 |
-| B03_Sejong | 435 | 435 | 455 | 0.00 / 0.00 | 0.96 / 2.83 | 0.04 |
+| B02_Hocheon | 1154 | 1154 | 1027 | 0.00 / 0.01 | 5.96 / 13.83 | 9.49 |
+| B03_Sejong | 439 | 439 | 455 | 0.00 / 0.00 | 0.95 / 2.84 | 0.04 |
 | B04_Seoil | 894 | 894 | 878 | 0.00 / 0.00 | 1.45 / 2.35 | 2.14 |
 | B05_Jideok | 857 | 857 | 1323 | 0.00 / 0.00 | 8.83 / 22.55 | 7.68 |
 | B06_Nuri | 970 | 970 | 484 | 0.00 / 0.00 | 1.09 / 2.29 | 5.40 |
-| B07_Library | 620 | 528 | 550 | 0.00 / 0.00 | 0.73 / 3.11 | 1.44 |
-| B08_Baeyang | 1784 | 1784 | 1670 | 0.00 / 0.00 | 1.50 / 3.59 | 1.80 |
-| B09_Club | 499 | 499 | 468 | 0.00 / 0.00 | 0.89 / 1.28 | 1.46 |
+| B07_Library | 624 | 532 | 550 | 0.00 / 0.00 | 0.62 / 2.41 | 1.42 |
+| B08_Baeyang | 1785 | 1785 | 1670 | 0.00 / 0.00 | 1.50 / 3.59 | 1.81 |
+| B09_Club | 500 | 500 | 468 | 0.00 / 0.00 | 0.89 / 1.28 | 1.49 |
 | B10_MainGate | 0 | – | – | – / – | – / – | – |
 | B11_Kindergarten | 264 | 264 | 264 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 |
 
@@ -85,13 +85,13 @@
 | 블록 | footprint_status | 꼭짓점 수 측정→정리 | 최대 거리 m | 면적 측정→정리 ㎡ |
 |---|---|---|---|---|
 | B01_Heunghak#214 | straightened | 26→4 | 1.11 | 727→722 |
-| B02_Hocheon#286 | straightened_except_spots | 40→29 | 0.95 | 718→718 |
-| B02_Hocheon#283 | straightened_except_spots | 19→17 | 1.21 | 268→269 |
-| B02_Hocheon#311 | measured_simplified | 27→12 | 1.21 | 56→56 |
-| B02_Hocheon#324 | measured | 6→6 | 0.00 | 56→56 |
-| B02_Hocheon#290 | straightened_except_spots | 22→13 | 0.99 | 54→52 |
+| B02_Hocheon#286 | straightened_except_spots | 40→12 | 1.29 | 718→711 |
+| B02_Hocheon#283 | straightened_except_spots | 19→6 | 1.21 | 268→278 |
+| B02_Hocheon#290 | straightened | 22→9 | 1.08 | 54→56 |
+| B02_Hocheon#324 | measured_simplified | 6→7 | 0.29 | 56→55 |
+| B02_Hocheon#311 | measured_simplified | 27→11 | 1.22 | 56→54 |
 | B02_Hocheon#284p | straightened | 13→7 | 1.25 | 135→135 |
-| B03_Sejong#174 | straightened_except_spots | 26→18 | 0.95 | 432→435 |
+| B03_Sejong#174 | straightened_except_spots | 26→10 | 1.29 | 432→439 |
 | B03_Sejong#197 | straightened | 8→6 | 0.90 | 61→59 |
 | B03_Sejong#172 | measured_simplified | 9→6 | 0.67 | 43→43 |
 | B04_Seoil#79 | straightened | 31→10 | 1.03 | 891→894 |
@@ -106,22 +106,22 @@
 | B06_Nuri#141 | straightened_except_spots | 24→9 | 1.29 | 99→100 |
 | B06_Nuri#110 | straightened | 18→6 | 1.19 | 83→85 |
 | B06_Nuri#102 | measured_simplified | 16→9 | 1.14 | 45→43 |
-| B07_Library#31 | straightened_except_spots | 66→14 | 3.92 | 556→528 |
+| B07_Library#31 | straightened_except_spots | 66→9 | 3.92 | 556→532 |
 | B07_Library#51 | straightened | 28→8 | 1.09 | 45→45 |
 | B07_Library#39 | straightened | 17→4 | 1.28 | 27→26 |
 | B07_Library#cylinder | curve | – | – | – |
 | B08_Baeyang#1 | straightened_except_spots | 88→19 | 1.50 | 716→727 |
 | B08_Baeyang#26 | straightened_except_spots | 58→10 | 1.39 | 446→436 |
-| B08_Baeyang#15 | straightened_except_spots | 38→15 | 1.39 | 324→327 |
-| B08_Baeyang#4 | straightened_except_spots | 33→21 | 1.50 | 223→218 |
+| B08_Baeyang#15 | straightened | 38→10 | 1.39 | 324→328 |
+| B08_Baeyang#4 | straightened | 33→19 | 1.50 | 223→218 |
 | B08_Baeyang#33 | straightened | 21→4 | 1.22 | 47→47 |
 | B08_Baeyang#63 | measured_simplified | 10→4 | 0.82 | 29→29 |
 | B08_Baeyang#21 | straightened | 30→4 | 0.76 | 81→81 |
 | B08_Baeyang#24 | measured_simplified | 9→4 | 1.23 | 50→50 |
 | B08_Baeyang#3 | straightened | 17→9 | 1.21 | 47→46 |
 | B08_Baeyang#9 | straightened | 13→6 | 1.33 | 45→44 |
-| B09_Club#162 | straightened_except_spots | 57→13 | 1.07 | 500→499 |
-| B11_Kindergarten#227 | straightened_except_spots | 54→17 | 1.21 | 263→264 |
+| B09_Club#162 | straightened_except_spots | 57→7 | 1.07 | 500→500 |
+| B11_Kindergarten#227 | straightened | 54→12 | 1.48 | 263→264 |
 
 ## 3. 지형 ↔ 건물 레벨
 
@@ -146,12 +146,12 @@
 | 건물 | 블록 | 1층 Y | 지형 최저 Y | 지형 최고 Y | 최저−1층 | 최고−1층 | 데이터 lowest_ground_y |
 |---|---|---|---|---|---|---|---|
 | B01_Heunghak | B01_Heunghak#214 | 8.50 | 0.41 | 12.00 | -8.1 | +3.5 | 0.50 |
-| B02_Hocheon | B02_Hocheon#286 | 0.00 | -0.47 | 3.30 | -0.5 | +3.3 | -0.40 |
-| B02_Hocheon | B02_Hocheon#283 | 0.00 | 1.02 | 4.72 | +1.0 | +4.7 | 0.00 |
-| B02_Hocheon | B02_Hocheon#311 | 0.00 | -0.62 | 0.45 | -0.6 | +0.5 | -0.70 |
+| B02_Hocheon | B02_Hocheon#286 | 0.00 | -0.42 | 3.19 | -0.4 | +3.2 | -0.40 |
+| B02_Hocheon | B02_Hocheon#283 | 0.00 | 1.04 | 4.72 | +1.0 | +4.7 | 0.00 |
+| B02_Hocheon | B02_Hocheon#290 | 0.00 | -0.49 | 1.03 | -0.5 | +1.0 | -0.50 |
 | B02_Hocheon | B02_Hocheon#324 | 0.00 | 0.77 | 1.97 | +0.8 | +2.0 | 0.00 |
-| B02_Hocheon | B02_Hocheon#290 | 0.00 | -0.50 | 1.03 | -0.5 | +1.0 | -0.50 |
-| B03_Sejong | B03_Sejong#174 | 11.50 | 11.37 | 13.62 | -0.1 | +2.1 | 11.40 |
+| B02_Hocheon | B02_Hocheon#311 | 0.00 | -0.62 | 0.45 | -0.6 | +0.5 | -0.70 |
+| B03_Sejong | B03_Sejong#174 | 11.50 | 11.34 | 13.63 | -0.2 | +2.1 | 11.40 |
 | B04_Seoil | B04_Seoil#79 | 14.00 | 12.91 | 21.52 | -1.1 | +7.5 | 14.00 |
 | B05_Jideok | B05_Jideok#90 | 14.00 | 11.17 | 15.56 | -2.8 | +1.6 | 12.60 |
 | B05_Jideok | B05_Jideok#75 | 14.00 | 12.58 | 15.37 | -1.4 | +1.4 | 13.30 |
@@ -160,16 +160,16 @@
 | B06_Nuri | B06_Nuri#94 | 9.50 | 8.03 | 10.50 | -1.5 | +1.0 | 8.10 |
 | B06_Nuri | B06_Nuri#141 | 9.50 | 7.94 | 10.55 | -1.6 | +1.1 | 8.10 |
 | B06_Nuri | B06_Nuri#110 | 9.50 | 8.52 | 9.97 | -1.0 | +0.5 | 8.90 |
-| B07_Library | B07_Library#31 | 19.00 | 16.42 | 23.90 | -2.6 | +4.9 | 17.80 |
+| B07_Library | B07_Library#31 | 19.00 | 16.42 | 23.89 | -2.6 | +4.9 | 17.80 |
 | B07_Library | B07_Library#cylinder | 19.00 | 16.36 | 19.23 | -2.6 | +0.2 | 16.40 |
-| B08_Baeyang | B08_Baeyang#1 | 19.30 | 18.85 | 25.48 | -0.5 | +6.2 | 19.30 |
+| B08_Baeyang | B08_Baeyang#1 | 19.30 | 18.91 | 25.48 | -0.4 | +6.2 | 19.30 |
 | B08_Baeyang | B08_Baeyang#26 | 19.30 | 10.29 | 16.88 | -9.0 | -2.4 | 10.40 |
-| B08_Baeyang | B08_Baeyang#15 | 19.30 | 14.13 | 19.10 | -5.2 | -0.2 | 14.30 |
+| B08_Baeyang | B08_Baeyang#15 | 19.30 | 14.13 | 19.67 | -5.2 | +0.4 | 14.30 |
 | B08_Baeyang | B08_Baeyang#4 | 19.30 | 17.34 | 20.81 | -2.0 | +1.5 | 18.60 |
 | B08_Baeyang | B08_Baeyang#33 | 19.30 | 17.32 | 20.19 | -2.0 | +0.9 | 19.30 |
 | B08_Baeyang | B08_Baeyang#63 | 19.30 | 11.06 | 14.10 | -8.2 | -5.2 | 10.60 |
 | B09_Club | B09_Club#162 | 8.00 | 2.20 | 12.00 | -5.8 | +4.0 | 1.90 |
-| B11_Kindergarten | B11_Kindergarten#227 | -0.50 | -1.34 | 2.78 | -0.8 | +3.3 | -0.80 |
+| B11_Kindergarten | B11_Kindergarten#227 | -0.50 | -1.34 | 2.84 | -0.8 | +3.3 | -0.80 |
 
 ## 4. 옥탑 지지 검사
 
@@ -179,7 +179,7 @@
 |---|---|---|---|---|---|---|---|
 | B02_Hocheon | B02_Hocheon#284p | rooftop | 135 | B02_Hocheon#286 | 100% | 0.00 | 통과 |
 | B03_Sejong | B03_Sejong#197 | stair_core | 59 | B03_Sejong#174 | 100% | 0.00 | 통과 |
-| B03_Sejong | B03_Sejong#172 | stair_core | 43 | B03_Sejong#174 | 100% | 0.00 | 통과 |
+| B03_Sejong | B03_Sejong#172 | stair_core | 43 | B03_Sejong#174 | 96% | 0.00 | 통과 |
 | B04_Seoil | B04_Seoil#73 | rooftop | 101 | B04_Seoil#79 | 100% | 0.00 | 통과 |
 | B05_Jideok | B05_Jideok#132 | rooftop | 37 | B05_Jideok#90 | 100% | 0.00 | 통과 |
 | B05_Jideok | B05_Jideok#121 | rooftop | 31 | B05_Jideok#90 | 100% | 0.00 | 통과 |
@@ -207,16 +207,16 @@
 | 건물 | 데이터 블록 영역 ㎡ | 씬에서 맞은 영역 ㎡ | 데이터만 ㎡ | 씬만 ㎡ | 보정안과 다른 ㎡ | 최고 Y 씬 / 데이터 |
 |---|---|---|---|---|---|---|
 | B01_Heunghak | 722 | 722 | 0.0 | 0.0 | 0.0 | 27.50 / 27.50 |
-| B02_Hocheon | 1153 | 1153 | 0.0 | 0.0 | 0.0 | 44.40 / 44.40 |
-| B03_Sejong | 435 | 435 | 0.0 | 0.0 | 0.8 | 45.00 / 45.00 |
+| B02_Hocheon | 1156 | 1156 | 0.0 | 0.0 | 0.3 | 44.40 / 44.40 |
+| B03_Sejong | 440 | 440 | 0.0 | 0.0 | 1.0 | 45.00 / 45.00 |
 | B04_Seoil | 894 | 894 | 0.0 | 0.0 | 0.0 | 37.00 / 37.00 |
 | B05_Jideok | 856 | 856 | 0.0 | 0.0 | 0.0 | 42.20 / 42.20 |
 | B06_Nuri | 969 | 969 | 0.0 | 0.0 | 0.5 | 38.80 / 38.80 |
-| B07_Library | 568 | 571 | 0.0 | 3.5 | 44.8 | 64.30 / 64.30 |
-| B08_Baeyang | 1784 | 1784 | 0.0 | 0.0 | 0.3 | 53.30 / 53.30 |
-| B09_Club | 499 | 499 | 0.0 | 0.0 | 0.0 | 18.20 / 18.20 |
+| B07_Library | 574 | 574 | 0.0 | 0.0 | 41.3 | 64.30 / 64.30 |
+| B08_Baeyang | 1785 | 1785 | 0.0 | 0.0 | 0.3 | 53.30 / 53.30 |
+| B09_Club | 501 | 501 | 0.0 | 0.0 | 0.0 | 18.20 / 18.20 |
 | B10_MainGate | – | – | – | – | – | 매스 없음 |
-| B11_Kindergarten | 265 | 265 | 0.0 | 0.0 | 0.0 | 14.90 / 14.90 |
+| B11_Kindergarten | 264 | 264 | 0.0 | 0.0 | 0.0 | 14.90 / 14.90 |
 
 보행 격자: 표면 구멍 0칸 (단 경계 1.5 m 안에서 모델보다 0.3 m 넘게 낮은 칸 0칸은 절토면·모서리 격자 차이로 별도 집계). 캠퍼스 경계 안 보행 가능 16279 ㎡ 중 정문에서 이어진 면적 16270 ㎡ (**100%**).
 
@@ -253,7 +253,7 @@
 
 ## 6. 지형 자료: SRTM과 관측
 
-- 관측 제어점 521개에서 지형 함수와 관측의 최대 차: 0.000 m (관측을 지나는지 확인. 지형 함수 기준이며 1 m 격자 메시의 보간 차이는 포함하지 않음)
+- 관측 제어점 522개에서 지형 함수와 관측의 최대 차: 0.000 m (관측을 지나는지 확인. 지형 함수 기준이며 1 m 격자 메시의 보간 차이는 포함하지 않음)
 - SRTM 점 520개 사용. 캠퍼스 경계 안에서는 쓰지 않음
 
 ### 캠퍼스 경계 +30 m 안의 SRTM 점 vs 관측만의 보간
@@ -273,7 +273,7 @@
 | (90, 40) | 20.0 | 11.9 | 18.2 | -6.3 | 16.8 | 18.2 | 아니오 |
 | (90, -10) | 20.0 | 17.9 | 23.2 | -5.2 | 19.0 | 23.3 | 아니오 |
 | (-110, -80) | 20.0 | 5.9 | 6.7 | -0.8 | 7.1 | 6.7 | 아니오 |
-| (-60, -160) | 22.4 | 21.9 | – | – | 25.3 | 25.3 | 예 |
+| (-60, -160) | 22.4 | 21.9 | – | – | 25.2 | 25.2 | 예 |
 | (-20, -160) | 20.5 | 29.9 | – | – | 33.8 | 33.8 | 예 |
 | (50, -120) | 21.5 | 35.9 | – | – | 35.3 | 35.3 | 예 |
 | (110, 80) | 20.0 | 7.9 | – | – | 19.7 | 19.7 | 예 |
@@ -289,7 +289,7 @@
 
 가장 가까운 관측 제어점까지의 거리(2 m 표본, 건물 안과 운동장 단 제외). 먼 곳의 높이는 관측 사이를 직선으로 이은 값이라 실제 둔덕·옹벽이 빠질 수 있다. 값을 만들어 채우지 않았다.
 
-- 표본 12720 ㎡ 중 10 m 넘게 떨어진 곳 864 ㎡, 15 m 넘게 떨어진 곳 156 ㎡
+- 표본 12696 ㎡ 중 10 m 넘게 떨어진 곳 864 ㎡, 15 m 넘게 떨어진 곳 156 ㎡
 - X -40…-20, Z -120…-100: 15 m 넘는 면적 8 ㎡, 최대 16.0 m
 - X 0…20, Z -100…-80: 15 m 넘는 면적 48 ㎡, 최대 16.6 m
 - X 40…60, Z 120…140: 15 m 넘는 면적 4 ㎡, 최대 15.1 m
@@ -332,7 +332,7 @@
 | way/1416050576 | footway | campus | 38 | 2.0 | 0 | 0.00 |
 | way/1416050577 | footway (횡단) | campus | 6 | 2.0 | 0 | 0.00 |
 | way/1416050578 | footway | campus | 23 | 2.0 | 0 | 0.00 |
-| way/1416050579 | footway | campus | 48 | 2.0 | **31.5** (B02_Hocheon#290, B02_Hocheon#311) | 0.30 |
+| way/1416050579 | footway | campus | 48 | 2.0 | **31.7** (B02_Hocheon#290, B02_Hocheon#311) | 0.30 |
 | way/1416050580 | footway | campus | 41 | 2.0 | 0 | 0.00 |
 | way/1416050582 | footway | campus | 8 | 2.0 | **7.5** (B01_Heunghak#214) | 0.09 |
 | way/1422982328 | path | outside | 12 | 1.5 | 0 | 0.00 |
@@ -356,34 +356,33 @@
 ## 9. 생성 로그
 
 ```
-environment.json 지형점 483개 중 382개 사용 (단·건물 안, 0.5 m 안 중복 제외)
-제어점: 관측 521개 + SRTM 520개 (캠퍼스 밖, 관측에서 40 m 이상 또는 관측 범위 밖 20 m 이상. 평활 30 m + 가까운 관측의 편차, 추정)
-TIN 삼각형 2140개, 단 1개
+environment.json 지형점 483개 중 383개 사용 (단·건물 안, 0.5 m 안 중복 제외)
+제어점: 관측 522개 + SRTM 520개 (캠퍼스 밖, 관측에서 40 m 이상 또는 관측 범위 밖 20 m 이상. 평활 30 m + 가까운 관측의 편차, 추정)
+TIN 삼각형 2142개, 단 1개
 지형 메시: X -150…200, Z -170…150, 격자 1 m, 청크 72개
 단 C_playground: Y 12.0(해발 52.0), 옹벽 구간 약 37 m(위치 추정), 옹벽 최대 낙차 11.7 m, 사면 구간 경계 틈 최대 0.00 m
 면 대운동장(way/1416050562): Y 12.03
 주변 블록: OSM 높이 있는 9동 생성, 높이 없는 29동은 지어내지 않고 생략
 경고: way/1416050582 띠 없음
-길: 도로 13개, 보도 21개, 계단 2곳, 삼각형 35096 (폭·단 수는 추정(임시))
+길: 도로 13개, 보도 21개, 계단 2곳, 삼각형 35088 (폭·단 수는 추정(임시))
 B01_Heunghak: 삼각형 124 → Assets/_Project/Buildings/B01_Heunghak/Prefabs/B01_Heunghak_Exterior.prefab
-B02_Hocheon: 삼각형 3576 → Assets/_Project/Buildings/B02_Hocheon/Prefabs/B02_Hocheon_Exterior.prefab
+B02_Hocheon: 삼각형 1892 → Assets/_Project/Buildings/B02_Hocheon/Prefabs/B02_Hocheon_Exterior.prefab
   B02_Hocheon B02_Hocheon#279: 보류(hold) → 매스 생성 안 함. 건물 날개가 아니라 호천관 동쪽 외부 계단·연결 다리일 가능성(추정, 공식 사진)
   B02_Hocheon B02_Hocheon#284: 보류(hold) → 매스 생성 안 함. 지붕 둘레의 개방형 골조(공식 사진: 기둥 위에 얹힘). 속이 찬 매스가 아님. 골조로 따로 모델링할 대상
   B02_Hocheon B02_Hocheon#284b: 보류(hold) → 매스 생성 안 함. 지붕 둘레의 개방형 골조(공식 사진: 기둥 위에 얹힘). 속이 찬 매스가 아님. 골조로 따로 모델링할 대상
-B03_Sejong: 삼각형 900 → Assets/_Project/Buildings/B03_Sejong/Prefabs/B03_Sejong_Exterior.prefab
+B03_Sejong: 삼각형 516 → Assets/_Project/Buildings/B03_Sejong/Prefabs/B03_Sejong_Exterior.prefab
 B04_Seoil: 삼각형 348 → Assets/_Project/Buildings/B04_Seoil/Prefabs/B04_Seoil_Exterior.prefab
   B04_Seoil B04_Seoil#79: 블록 바닥 Y 14.0보다 지면이 0.9 m 낮음 → 기초 스커트
 B05_Jideok: 삼각형 1324 → Assets/_Project/Buildings/B05_Jideok/Prefabs/B05_Jideok_Exterior.prefab
 B06_Nuri: 삼각형 1104 → Assets/_Project/Buildings/B06_Nuri/Prefabs/B06_Nuri_Exterior.prefab
-B07_Library: 삼각형 2700 → Assets/_Project/Buildings/B07_Library/Prefabs/B07_Library_Exterior.prefab
+B07_Library: 삼각형 2410 → Assets/_Project/Buildings/B07_Library/Prefabs/B07_Library_Exterior.prefab
   B07_Library B07_Library#31: 블록 바닥 Y 19.0보다 지면이 2.5 m 낮음 → 기초 스커트
   B07_Library B07_Library#cylinder: 블록 바닥 Y 19.0보다 지면이 2.6 m 낮음 → 기초 스커트
   B07_Library B07_Library#53: 보류(hold) → 매스 생성 안 함. 원통을 가로지르는 폭 약 3 m, 주 지붕보다 12.3 m 높은 띠. 공식 사진에 보이지 않아 모형 오류일 수 있음(정체 미확인)
-B08_Baeyang: 삼각형 3188 → Assets/_Project/Buildings/B08_Baeyang/Prefabs/B08_Baeyang_Exterior.prefab
-B09_Club: 삼각형 308 → Assets/_Project/Buildings/B09_Club/Prefabs/B09_Club_Exterior.prefab
+B08_Baeyang: 삼각형 2872 → Assets/_Project/Buildings/B08_Baeyang/Prefabs/B08_Baeyang_Exterior.prefab
+B09_Club: 삼각형 164 → Assets/_Project/Buildings/B09_Club/Prefabs/B09_Club_Exterior.prefab
 B10_MainGate: 삼각형 0 → Assets/_Project/Buildings/B10_MainGate/Prefabs/B10_MainGate_Exterior.prefab
   B10_MainGate 매스 없음 (마커만)
-B11_Kindergarten: 삼각형 436 → Assets/_Project/Buildings/B11_Kindergarten/Prefabs/B11_Kindergarten_Exterior.prefab
-  B11_Kindergarten B11_Kindergarten#227: 폭이 파라펫 두께(0.25 m)보다 좁은 곳의 꼭짓점 1개에서 파라펫 두께 0 (외곽선 확인 필요)
+B11_Kindergarten: 삼각형 308 → Assets/_Project/Buildings/B11_Kindergarten/Prefabs/B11_Kindergarten_Exterior.prefab
   B11_Kindergarten B11_Kindergarten#227: 블록 바닥 Y -0.5보다 지면이 0.8 m 낮음 → 기초 스커트
 ```
