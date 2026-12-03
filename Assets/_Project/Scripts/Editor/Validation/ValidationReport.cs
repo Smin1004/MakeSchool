@@ -212,7 +212,8 @@ namespace MakeSchool.EditorTools.Validation
 
             SceneCheck.Append(sb, m, t);
             TerrainReport.Append(sb, m, t);
-            sb.AppendLine("## 7. 생성 로그");
+            PathGenerator.Append(sb, m, t);
+            sb.AppendLine("## 8. 생성 로그");
             sb.AppendLine();
             sb.AppendLine("```");
             foreach (var l in log) sb.AppendLine(l);
@@ -230,6 +231,7 @@ namespace MakeSchool.EditorTools.Validation
                 sum.AppendLine($"- 정리한 외곽선과 측정 외곽선의 거리: 최대 {F(meas.Max(x => x.d))} m. 1.5 m를 넘는 블록: {(big.Count == 0 ? "없음" : string.Join(", ", big.Select(x => $"{x.id} {F(x.d)} m")))}. (도서관 #31은 측정 외곽선이 원통 계단 타워를 포함해서 차이가 큼)");
             }
             sum.AppendLine("- 독립 자료인 OSM 외곽선과의 차이(OSM 꼭짓점에서 블록 외곽선까지 최대 거리): " + string.Join(", ", osmMax.Select(o => $"{o.code} {o.max:0.0} m")) + ". 어느 쪽이 맞는지는 이 수치로 판단할 수 없습니다.");
+            sum.AppendLine("- **도로·보도 폭과 계단 단 수는 실측이 아니라 임시값(추정(임시))입니다** (7절).");
             sum.AppendLine("- 위성사진·로드뷰와의 대조는 아직 하지 않았습니다.");
             sb.Replace("@@SUMMARY@@", sum.ToString());
 

@@ -107,6 +107,14 @@ namespace MakeSchool.Tests
                 Assert.AreEqual(12f, R("R").min.y, 1e-3f, "옥탑 바닥 = 지지 슬래브 (지면까지 내리지 않음)");
                 Assert.AreEqual(15f, R("R").max.y, 1e-3f);
                 Assert.AreEqual(13.2f, R("M").max.y, 1e-3f, "몸통 최고 = top_y");
+
+                // 같은 입력으로 다시 만들면 메시·프리팹 파일이 바이트까지 같아야 한다 (LFS에 같은 형상이 쌓이지 않게)
+                string[] files = { MakeSchool.EditorTools.ProjectPaths.BuildingMeshes("T99_Test"), MakeSchool.EditorTools.ProjectPaths.BuildingPrefab("T99_Test") };
+                AssetDatabase.SaveAssets();
+                var before = files.Select(System.IO.File.ReadAllText).ToArray();
+                BuildingGenerator.Generate(b, null);
+                AssetDatabase.SaveAssets();
+                for (int i = 0; i < files.Length; i++) Assert.AreEqual(before[i], System.IO.File.ReadAllText(files[i]), files[i] + " 재생성 결과가 다름");
             }
             finally { AssetDatabase.DeleteAsset(dir); }
         }

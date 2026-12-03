@@ -22,6 +22,10 @@ namespace MakeSchool.Data
         public List<SpotElevation> profilePoints = new(); // VWorld 단면 점
         /// <summary>environment.json의 관측 지형점: 도로·보도·계단의 OSM 점 위치에서 읽은 지형 Y, 급경사 점의 위·아래 Y.</summary>
         public List<SpotElevation> envPoints = new();
+        /// <summary>environment.json의 도로·보도·계단 선 (위치 OSM, 높이 관측 지형).</summary>
+        public List<PathSpec> paths = new();
+        /// <summary>environment.json에서 located=false라 만들지 않는 항목 이름.</summary>
+        public List<string> unlocated = new();
         public DemGrid dem;                             // 30 m DEM (보조)
         public List<string> warnings = new();
 
@@ -125,6 +129,16 @@ namespace MakeSchool.Data
 
     [Serializable]
     public class LineSpec { public string id, role, name, kind; public List<Vector2> points = new(); }
+
+    [Serializable]
+    public class PathSpec
+    {
+        public string id, group, kind, name, zone, note;   // group: roads | paths | stairs
+        public List<Vector3> points = new();
+        public bool crossing;
+        public float widthM = -1, riseM = float.NaN; public int stepCount = -1; // -1 = 미확보
+        public Vector2 P(int i) => new(points[i].x, points[i].z);
+    }
 
     [Serializable]
     public class SpotElevation { public string name; public Vector2 pos; public float y; }

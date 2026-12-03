@@ -88,7 +88,7 @@ namespace MakeSchool.EditorTools.Generation
                 log.Add($"면 {a.name}({a.id}): Y {y:0.00}");
             }
 
-            BuildingGenerator.ReplaceMeshes(bundle, meshes);
+            BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
             AssetDatabase.SaveAssets();
             PrefabUtility.SaveAsPrefabAsset(root, TerrainPrefab);
             Object.DestroyImmediate(root);
@@ -189,7 +189,7 @@ namespace MakeSchool.EditorTools.Generation
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
                 made++;
             }
-            BuildingGenerator.ReplaceMeshes(bundle, meshes);
+            BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
             AssetDatabase.SaveAssets();
             PrefabUtility.SaveAsPrefabAsset(root, SurrPrefab);
             Object.DestroyImmediate(root);

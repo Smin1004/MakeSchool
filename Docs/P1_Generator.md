@@ -36,6 +36,7 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 | `campus_local.json` `entrances`, `surrounding_buildings`, `areas` | 출입구 마커·지형 제어점, 주변 블록(OSM `height_m` 있는 것만), 운동장 면 |
 | `vworld_measurements.json` `spot_elevations`, `profiles` | 지형 제어점 (관측) |
 | `environment.json` `roads`, `paths`, `stairs`, `slope_edges` | 지형 제어점: OSM 점 위치에서 읽은 관측 지형 Y, 급경사 점의 위·아래 Y(건물이 덮은 단차 제외) |
+| `environment.json` `roads`, `paths`, `stairs` + `Assets/_Project/Data/path_widths.json` | 도로·보도 띠와 계단. 폭·단 높이는 `path_widths.json` 한 곳의 **추정(임시)** 값 |
 | `terrain_dem30m.json` (SRTM) | 캠퍼스 밖 원경만(아래 "SRTM 원경" 참고). 추정 |
 | `Assets/_Project/Data/terrain_platforms.json` | 운동장 단(해발 52.0)의 외곽선 참조와 구간별 처리, 세종관 제어점 |
 
@@ -78,6 +79,19 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - **정확도**: 관측점 60개를 골라 반경 20·30·45 m 안의 관측을 지우고 다시 맞혀 본 1회성 점검(저장소에 스크립트 없음)에서 관측만 이은 값은 RMS 2.5·2.5·3.1 m, SRTM+편차 방식은 어느 설정이든 2.4~2.7 m였다. 두 방식의 정확도 차이는 작고, 새 규칙의 이점은 주로 이음매에서 튀지 않는다는 것이다. 관측이 없는 곳의 지형은 몇 m 틀릴 수 있다.
 - 점별 비교표와 관측이 모자란 구역은 `validation_report.md` 6절.
 
+## 길·계단 (`PathGenerator`, P4 그레이박스)
+
+- **폭과 단 수는 실측이 아니다.** 데이터가 모두 미확보라 `path_widths.json`의 임시값을 쓴다. 데이터의 `width_m`이 0보다 크면 그 값을 우선한다.
+- 도로·보도: 지형 격자 삼각형을 띠 모양으로 잘라 2~4.5 cm 띄운 메시. 충돌체는 없고 지형·단 덮개 위를 걷는다. OSM 선이 건물 블록 안을 지나면 선을 옮기지 않고, 블록 안에 완전히 들어간 조각만 그리지 않는다(보고서 7절에 길이).
+- 계단: 관측 지형점 사이의 높이차를 단 높이 0.17 m 이하로 나눈 블록 + MeshCollider. 계단 밑과 옆 1.42 m의 지형은 경사선보다 0.2 m 낮춘다.
+- 만들지 않는 것: `located: false` 항목, 수목, 호천관 동쪽 다리(B02 #279), 크기가 없는 구조물. 정문은 마커(`B10_MainGate_Exterior`)만.
+- 출력: `Environment/Paths/`.
+
+## 재생성 결과의 안정성
+
+- 같은 입력이면 `Assets/_Project`와 `Docs/P1`의 모든 생성 파일이 바이트까지 같다(두 번 재생성해 확인). 이전에는 메시를 지우고 새로 넣어 `fileID`가 매번 무작위로 바뀌었고, 형상이 같아도 LFS에 새 파일이 쌓였다.
+- 지금은 이름이 같은 메시의 내용만 바꾸고, 씬도 있는 오브젝트를 다시 설정한다. 메시 복사에 `EditorUtility.CopySerialized`를 쓰면 메모리의 렌더·충돌 데이터가 갱신되지 않으므로 쓰지 않는다.
+
 ## 데이터 가져오기와 출처
 
 `Reference/`가 없는 브랜치에서는 P0 커밋을 지정해 꺼낸다. 네 파일을 같은 커밋에서 꺼내고 해시를 `Assets/_Project/Data/data_source.json`에 적으며, 보고서 첫머리에도 나온다.
@@ -88,7 +102,7 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 
 ## 테스트와 성능
 
-- EditMode `BlockRulesTests`(블록 규칙), PlayMode `FirstPersonControllerTests`(속도·계단·경사), `CampusWalkTests`(정문 → 28개 지점, 결과 `Docs/P1/walk_test.md`).
+- EditMode `BlockRulesTests`(블록 규칙), PlayMode `FirstPersonControllerTests`(속도·계단·경사), `CampusWalkTests`(정문 → 28개 지점, 결과 `Docs/P1/walk_test.md`, 계단 2곳 오르기).
 - 성능: 메뉴 `MakeSchool/검증/성능 측정용 빌드` 후 `Builds/PerfProbe/MakeSchool.exe -perfprobe <결과.md>`. 결과와 조건은 `Docs/P1/perf_baseline.md`.
 - 빌드하면 `Assets/Settings`와 `ProjectSettings`가 자동으로 바뀐다(프리필터 값 등). 의도한 변경이 아니면 커밋하지 말고 되돌린다.
 

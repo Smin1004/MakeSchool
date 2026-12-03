@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MakeSchool.Data;
 using MakeSchool.EditorTools.Generation;
 using MakeSchool.Player;
@@ -9,53 +10,52 @@ using UnityEngine;
 namespace MakeSchool.EditorTools
 {
     /// <summary>
-    /// Campus_Main 씬 조립. 생성기가 관리하는 루트([Environment], [Buildings], [Validation], Player)만 지우고 다시 만든다.
+    /// Campus_Main 씬 조립. 생성기가 관리하는 루트([Environment], [Buildings], [Validation], Player)만 맞춘다.
+    /// 이미 있는 오브젝트는 지우지 않고 다시 설정해 fileID를 유지한다(바뀐 것이 없으면 씬 파일도 그대로).
     /// 프리팹은 같은 경로에 재생성되므로 건물 수치만 바뀌면 씬을 다시 조립하지 않아도 반영된다.
     /// </summary>
     public static class CampusSceneBuilder
     {
-        public static readonly string[] ManagedRoots = { "[Environment]", "[Buildings]", "[Validation]", "Player", "Main Camera" };
-
         public static void Build(CampusModel model, TerrainModel terrain)
         {
             var scene = EditorSceneManager.OpenScene(ProjectPaths.CampusScene, OpenSceneMode.Single);
-            foreach (var go in scene.GetRootGameObjects())
-                if (System.Array.IndexOf(ManagedRoots, go.name) >= 0) Object.DestroyImmediate(go);
+            GameObject Root(string n)
+            {
+                GameObject keep = null;
+                foreach (var go in scene.GetRootGameObjects())
+                    if (go.name == n) { if (keep == null) keep = go; else Object.DestroyImmediate(go); }
+                return keep != null ? keep : new GameObject(n);
+            }
+            foreach (var go in scene.GetRootGameObjects()) if (go.name == "Main Camera") Object.DestroyImmediate(go);
 
-            var env = new GameObject("[Environment]");
-            Place(TerrainGenerator.TerrainPrefab, env.transform);
-            Place(TerrainGenerator.SurrPrefab, env.transform);
-
-            var blds = new GameObject("[Buildings]");
-            foreach (var b in model.buildings) Place(ProjectPaths.BuildingPrefab(b.code), blds.transform);
+            SyncPrefabs(Root("[Environment]").transform, new List<string> { TerrainGenerator.TerrainPrefab, TerrainGenerator.SurrPrefab, PathGenerator.Prefab });
+            SyncPrefabs(Root("[Buildings]").transform, model.buildings.ConvertAll(b => ProjectPaths.BuildingPrefab(b.code)));
 
             // 1인칭 플레이어: 정문(B10 공식 마커)에서 캠퍼스(남쪽)를 바라봄
             var gate = model.Find("B10_MainGate");
             Vector2 g = gate != null && !float.IsNaN(gate.marker.x) ? gate.marker : new Vector2(1.6f, 80.5f);
-            var player = new GameObject("Player");
+            var player = Root("Player");
             player.transform.position = new Vector3(g.x, terrain.SurfaceHeight(g.x, g.y) + 0.1f, g.y);
             player.transform.rotation = Quaternion.Euler(0, 180, 0);
-            player.AddComponent<CharacterController>();
-            var fpc = player.AddComponent<FirstPersonController>();
-            var camGo = new GameObject("Eye Camera") { tag = "MainCamera" };
-            camGo.transform.SetParent(player.transform, false);
+            Get<CharacterController>(player);
+            var fpc = Get<FirstPersonController>(player);
+            var camGo = Child(player, "Eye Camera"); camGo.tag = "MainCamera";
             camGo.transform.localPosition = new Vector3(0, fpc.eyeHeight, 0);
-            var cam = camGo.AddComponent<Camera>();
+            var cam = Get<Camera>(camGo);
             cam.nearClipPlane = 0.05f; cam.farClipPlane = 1500f; cam.fieldOfView = 60f;
-            camGo.AddComponent<AudioListener>();
+            Get<AudioListener>(camGo);
             fpc.viewCamera = cam;
 
             // 검증 도구
-            var val = new GameObject("[Validation]");
+            var val = Root("[Validation]");
             val.tag = "EditorOnly";
-            var ov = val.AddComponent<FootprintOverlay>();
+            var ov = Get<FootprintOverlay>(val);
             ov.campusJson = AssetDatabase.LoadAssetAtPath<TextAsset>(ProjectPaths.CampusJson);
             ov.vworldJson = AssetDatabase.LoadAssetAtPath<TextAsset>(ProjectPaths.VWorldJson);
-            var top = new GameObject("TopView Camera (ortho)");
-            top.transform.SetParent(val.transform, false);
+            var top = Child(val, "TopView Camera (ortho)");
             top.transform.position = new Vector3(0, 300, -15);
             top.transform.rotation = Quaternion.Euler(90, 0, 0);
-            var tc = top.AddComponent<Camera>();
+            var tc = Get<Camera>(top);
             tc.orthographic = true; tc.orthographicSize = 150; tc.farClipPlane = 600; tc.enabled = false;
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -63,12 +63,39 @@ namespace MakeSchool.EditorTools
             Debug.Log("[MakeSchool] Campus_Main 배치 완료");
         }
 
-        static GameObject Place(string prefabPath, Transform parent)
+        static T Get<T>(GameObject go) where T : Component => go.TryGetComponent<T>(out var c) ? c : go.AddComponent<T>();
+
+        static GameObject Child(GameObject parent, string name)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            if (prefab == null) { Debug.LogWarning($"[MakeSchool] 프리팹 없음: {prefabPath}"); return null; }
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            var t = parent.transform.Find(name);
+            if (t != null) return t.gameObject;
+            var go = new GameObject(name);
+            go.transform.SetParent(parent.transform, false);
             return go;
+        }
+
+        /// <summary>parent 아래를 주어진 프리팹 인스턴스 하나씩으로 맞춘다. 있는 인스턴스는 유지(씬에서 바꾼 값은 되돌림), 목록에 없는 것은 지운다.</summary>
+        static void SyncPrefabs(Transform parent, List<string> paths)
+        {
+            var have = new Dictionary<string, GameObject>();
+            for (int i = parent.childCount - 1; i >= 0; i--)
+            {
+                var go = parent.GetChild(i).gameObject;
+                string p = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(go);
+                if (!paths.Contains(p) || !have.TryAdd(p, go)) Object.DestroyImmediate(go);
+            }
+            for (int i = 0; i < paths.Count; i++)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(paths[i]);
+                if (prefab == null) { Debug.LogWarning($"[MakeSchool] 프리팹 없음: {paths[i]}"); continue; }
+                if (have.TryGetValue(paths[i], out var go))
+                {
+                    PrefabUtility.RevertPrefabInstance(go, InteractionMode.AutomatedAction);
+                    go.transform.SetLocalPositionAndRotation(prefab.transform.localPosition, prefab.transform.localRotation); // 루트 위치는 되돌리기 대상이 아님
+                }
+                else go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+                go.transform.SetSiblingIndex(i);
+            }
         }
     }
 }

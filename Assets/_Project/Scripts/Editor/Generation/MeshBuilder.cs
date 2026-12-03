@@ -37,6 +37,14 @@ namespace MakeSchool.EditorTools.Generation
             _sub[s].Add(i0); _sub[s].Add(i1); _sub[s].Add(i2);
         }
 
+        /// <summary>꼭짓점 법선을 주는 윗면 삼각형 (지형을 따라가는 띠). 감기는 +Y를 향하도록 맞춘다.</summary>
+        public void TriSmooth(int s, Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Vector2 ua, Vector2 ub, Vector2 uc)
+        {
+            if (Vector3.Cross(b - a, c - a).y < 0) { (b, c) = (c, b); (nb, nc) = (nc, nb); (ub, uc) = (uc, ub); }
+            int i0 = V(a, na, ua), i1 = V(b, nb, ub), i2 = V(c, nc, uc);
+            _sub[s].Add(i0); _sub[s].Add(i1); _sub[s].Add(i2);
+        }
+
         /// <summary>a-b-c-d 순서의 사각형 (둘레 순서).</summary>
         public void Quad(int s, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud)
         {

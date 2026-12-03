@@ -128,7 +128,7 @@ namespace MakeSchool.EditorTools.Generation
             }
             else res.notes.Add("매스 없음 (마커만)");
 
-            ReplaceMeshes(bundle, meshes);
+            ReplaceMeshes(bundle, meshes, root);
             var sb = new StringBuilder();
             sb.Append($"schema={b.schema}, blocks={b.blocks.Count}, tris={res.triangles}");
             info.generatedFrom = sb.ToString();
@@ -235,12 +235,40 @@ namespace MakeSchool.EditorTools.Generation
             return bundle;
         }
 
-        public static void ReplaceMeshes(GeneratedMeshBundle bundle, List<Mesh> meshes)
+        /// <summary>
+        /// Mesh API로 내용을 옮긴다. EditorUtility.CopySerialized는 메모리의 렌더·충돌 데이터를 갱신하지 않아,
+        /// 같은 실행 안의 캡처와 레이캐스트가 예전 형상을 쓰게 된다.
+        /// </summary>
+        static void CopyMesh(Mesh from, Mesh to)
         {
-            string path = AssetDatabase.GetAssetPath(bundle);
-            foreach (var o in AssetDatabase.LoadAllAssetRepresentationsAtPath(path))
-                if (o is Mesh) Object.DestroyImmediate(o, true);
-            foreach (var m in meshes) AssetDatabase.AddObjectToAsset(m, bundle);
+            to.Clear();
+            to.indexFormat = from.indexFormat;
+            to.vertices = from.vertices; to.normals = from.normals; to.tangents = from.tangents; to.uv = from.uv;
+            to.subMeshCount = from.subMeshCount;
+            for (int i = 0; i < from.subMeshCount; i++) to.SetTriangles(from.GetTriangles(i), i, true);
+            to.bounds = from.bounds;
+        }
+
+        /// <summary>
+        /// 묶음의 메시를 바꾼다. 같은 이름의 기존 메시는 지우지 않고 내용만 덮어써 fileID를 유지한다.
+        /// (지우고 새로 넣으면 fileID가 무작위로 바뀌어, 형상이 같아도 재생성할 때마다 LFS 파일과 프리팹이 모두 달라짐)
+        /// root 아래에서 새 메시를 쓰던 MeshFilter·MeshCollider는 유지된 메시로 바꾼다.
+        /// </summary>
+        public static void ReplaceMeshes(GeneratedMeshBundle bundle, List<Mesh> meshes, GameObject root)
+        {
+            var old = new Dictionary<string, Mesh>();
+            foreach (var o in AssetDatabase.LoadAllAssetRepresentationsAtPath(AssetDatabase.GetAssetPath(bundle)))
+                if (o is Mesh m && !old.TryAdd(m.name, m)) Object.DestroyImmediate(m, true);
+            var kept = new Dictionary<Mesh, Mesh>();
+            foreach (var m in meshes)
+            {
+                if (old.TryGetValue(m.name, out var e)) { CopyMesh(m, e); EditorUtility.SetDirty(e); old.Remove(m.name); kept[m] = e; }
+                else AssetDatabase.AddObjectToAsset(m, bundle);
+            }
+            foreach (var m in old.Values) Object.DestroyImmediate(m, true); // 더는 만들지 않는 메시
+            foreach (var f in root.GetComponentsInChildren<MeshFilter>(true)) if (f.sharedMesh != null && kept.TryGetValue(f.sharedMesh, out var e)) f.sharedMesh = e;
+            foreach (var c in root.GetComponentsInChildren<MeshCollider>(true)) if (c.sharedMesh != null && kept.TryGetValue(c.sharedMesh, out var e)) c.sharedMesh = e;
+            foreach (var m in kept.Keys) Object.DestroyImmediate(m);
             EditorUtility.SetDirty(bundle);
         }
     }

@@ -16,6 +16,7 @@ namespace MakeSchool.EditorTools
         public const string DataSource = Data + "/data_source.json";
         public const string WalkRoutes = Data + "/walk_routes.json";
         public const string PlatformsJson = Data + "/terrain_platforms.json";
+        public const string PathWidthsJson = Data + "/path_widths.json";
         public const string Buildings = Root + "/Buildings";
         public const string Environment = Root + "/Environment";
         public const string Greybox = Root + "/Shared/Greybox";
@@ -67,6 +68,9 @@ namespace MakeSchool.EditorTools
         public static Material Ground => Get("Ground", new Color(0.46f, 0.50f, 0.42f));
         public static Material RetainingWall => Get("RetainingWall", new Color(0.62f, 0.60f, 0.56f));
         public static Material Pitch => Get("Pitch", new Color(0.36f, 0.48f, 0.34f));
+        public static Material Road => Get("Road", new Color(0.30f, 0.30f, 0.32f));
+        public static Material Footway => Get("Footway", new Color(0.66f, 0.60f, 0.50f));
+        public static Material Stairs => Get("Stairs", new Color(0.74f, 0.73f, 0.70f));
         public static Material Context => Get("Context", new Color(0.70f, 0.70f, 0.72f));
     }
 }

@@ -26,6 +26,39 @@ namespace MakeSchool.EditorTools.Generation
         /// <summary>Wall: 관측으로 설명되는 옹벽(수직). Slope: 바깥 관측 지형까지 사면. Building: 건물 벽에 맞닿음(벽·사면 없음).</summary>
         public enum Edge { Wall, Slope, Building }
 
+        /// <summary>계단 한 구간 (관측 지형점 두 개 사이). 디딤판 i는 구간의 [i/steps, (i+1)/steps].</summary>
+        public class Stair
+        {
+            public string id; public Vector2 a, b; public float ya, yb, half; public int steps;
+            /// <summary>양 끝의 옆 방향(길이 half). 이어지는 구간과 같은 벡터를 써서 이음매에 틈이 없게 한다.</summary>
+            public Vector2 na, nb;
+            public float TreadY(int i) => yb >= ya ? Mathf.Lerp(ya, yb, (i + 1f) / steps) : Mathf.Lerp(ya, yb, (float)i / steps);
+            /// <summary>구간 안 위치 (s: 0~1, side: 중심선에서 옆 거리). 구간 밖이면 false.</summary>
+            public bool Local(Vector2 p, float extra, out float s, out float side)
+            {
+                Vector2 d = b - a; float l = d.magnitude;
+                s = Vector2.Dot(p - a, d) / (l * l); side = Mathf.Abs(Polygon2D.Cross(d / l, p - a));
+                return s >= 0 && s <= 1 && side <= half + extra;
+            }
+        }
+
+        /// <summary>path_widths.json: 폭·단 높이 임시값.</summary>
+        public class PathConfig
+        {
+            public Dictionary<string, float> width = new(), offset = new(); public float riserMax;
+            public float Width(PathSpec l)
+            {
+                if (l.widthM > 0) return l.widthM;
+                foreach (var k in new[] { l.id, l.kind })
+                    if (width.TryGetValue(k, out float w)) return w;
+                throw new System.InvalidOperationException($"path_widths.json에 {l.kind} 폭이 없음 ({l.id})");
+            }
+            public float Offset(string group) => offset[group];
+        }
+
+        public readonly List<Stair> stairs = new();
+        public PathConfig paths;
+
         public readonly List<Vector3> controls = new();     // x, y, z (관측)
         public readonly List<string> controlSources = new();
         public readonly List<Platform> platforms = new();
@@ -51,8 +84,10 @@ namespace MakeSchool.EditorTools.Generation
 
         /// <summary>단 덮개 아래로 지형 메시를 내리는 깊이 (z-fighting 방지).</summary>
         public const float UnderCap = 0.05f;
+        /// <summary>계단 경사선 아래로 지형을 내리는 깊이. 경사가 바뀌는 이음매에서 1 m 격자가 곧게 이어지며 올라오는 양(대계단 약 0.13 m)보다 크게.</summary>
+        public const float UnderStair = 0.2f;
 
-        public static TerrainModel Build(CampusModel m, string platformsJson)
+        public static TerrainModel Build(CampusModel m, string platformsJson, string pathsJson = null)
         {
             var t = new TerrainModel();
             if (!string.IsNullOrEmpty(platformsJson))
@@ -65,6 +100,28 @@ namespace MakeSchool.EditorTools.Generation
                     if (pl.poly.Count < 3) { t.log.Add($"경고: 단 {pl.id} 외곽선 없음 → 생략"); continue; }
                     t.platforms.Add(pl);
                 }
+            }
+
+            if (!string.IsNullOrEmpty(pathsJson))
+            {
+                var c = JObject.Parse(pathsJson);
+                t.paths = new PathConfig { riserMax = c["stair_riser_max_m"].Value<float>() };
+                foreach (var p in ((JObject)c["width_m"]).Properties()) t.paths.width[p.Name] = p.Value.Value<float>();
+                foreach (var p in ((JObject)c["surface_offset_m"]).Properties()) t.paths.offset[p.Name] = p.Value.Value<float>();
+                foreach (var l in m.paths)
+                    for (int i = 0; l.group == "stairs" && i + 1 < l.points.Count; i++)
+                    {
+                        float ya = l.points[i].y, yb = l.points[i + 1].y, half = t.paths.Width(l) * 0.5f;
+                        Vector2 Side(int k) // 점 k에서의 옆 방향: 앞뒤 구간 법선의 평균
+                        {
+                            Vector2 n = Vector2.zero;
+                            if (k > 0) n += Polygon2D.OutwardNormal(l.P(k - 1), l.P(k));
+                            if (k + 1 < l.points.Count) n += Polygon2D.OutwardNormal(l.P(k), l.P(k + 1));
+                            return n.normalized * half;
+                        }
+                        t.stairs.Add(new Stair { id = l.id, a = l.P(i), b = l.P(i + 1), ya = ya, yb = yb, half = half, na = Side(i), nb = Side(i + 1),
+                            steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(yb - ya) / t.paths.riserMax - 1e-3f)) });
+                    }
             }
 
             void Add(Vector2 p, float y, string src)
@@ -251,11 +308,29 @@ namespace MakeSchool.EditorTools.Generation
         {
             float h = BaseHeight(x, z);
             if (TryPlatform(new Vector2(x, z), out var pl)) h = Mathf.Min(h, pl.y) - UnderCap;
+            // 계단 밑과 옆 1.42 m(격자 한 칸의 대각선)는 지형이 디딤판 위로 나오지 않게 계단 경사선 아래로만 둔다
+            foreach (var s in stairs)
+                if (s.Local(new Vector2(x, z), 1.42f, out float u, out _)) h = Mathf.Min(h, Mathf.Lerp(s.ya, s.yb, u) - UnderStair);
             return h;
         }
 
-        /// <summary>보행 표면 높이 (단은 덮개 높이).</summary>
-        public float SurfaceHeight(float x, float z) => TryPlatform(new Vector2(x, z), out var pl) ? pl.y : BaseHeight(x, z);
+        /// <summary>보행 표면 높이 (단은 덮개 높이, 계단은 디딤판 높이).</summary>
+        public float SurfaceHeight(float x, float z)
+        {
+            if (TryStair(new Vector2(x, z), out float y)) return y;
+            return TryPlatform(new Vector2(x, z), out var pl) ? pl.y : BaseHeight(x, z);
+        }
+
+        public bool TryStair(Vector2 p, out float y)
+        {
+            foreach (var s in stairs)
+                if (s.Local(p, 0, out float u, out _)) { y = s.TreadY(Mathf.Min((int)(u * s.steps), s.steps - 1)); return true; }
+            y = 0; return false;
+        }
+
+        /// <summary>a-b 구간이 계단 구간과 같은가 (보도 선이 계단과 겹치면 띠를 만들지 않음).</summary>
+        public bool IsStairSegment(Vector2 a, Vector2 b) => stairs.Any(s =>
+            ((s.a - a).magnitude < 0.1f && (s.b - b).magnitude < 0.1f) || ((s.a - b).magnitude < 0.1f && (s.b - a).magnitude < 0.1f));
 
         /// <summary>p를 덮는 단 (경계선 위 포함).</summary>
         public bool TryPlatform(Vector2 p, out Platform hit)

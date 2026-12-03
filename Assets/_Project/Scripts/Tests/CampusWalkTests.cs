@@ -21,6 +21,67 @@ namespace MakeSchool.Tests
         const string Scene = "Assets/_Project/Scenes/Campus_Main.unity";
         const string Routes = "Assets/_Project/Data/walk_routes.json";
 
+        /// <summary>environment.json의 계단 2곳을 아래에서 위로 걸어 올라간다. 건물 블록 안에 있는 끝점은 블록 0.5 m 앞까지만.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator ClimbsEveryStair()
+        {
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(Scene,
+                new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+            yield return null;
+            string D(string f) => File.ReadAllText("Assets/_Project/Data/" + f);
+            var m = CampusDataLoader.Load(D("campus_local.json"), null, null, D("environment.json"));
+            var fp = Object.FindFirstObjectByType<FirstPersonController>(); fp.enabled = false;
+            var cc = fp.GetComponent<CharacterController>();
+            var stairs = m.paths.FindAll(p => p.group == "stairs");
+            Assert.AreEqual(2, stairs.Count);
+            foreach (var s in stairs)
+            {
+                // 지형이 디딤판 위로 튀어나오지 않아야 한다
+                var sc = GameObject.Find("Stairs_" + s.id.Replace('/', '_')).GetComponent<MeshCollider>();
+                int samples = 0;
+                for (float x = sc.bounds.min.x; x < sc.bounds.max.x; x += 0.2f)
+                    for (float z = sc.bounds.min.z; z < sc.bounds.max.z; z += 0.2f)
+                    {
+                        var ray = new Ray(new Vector3(x, 200, z), Vector3.down);
+                        if (!sc.Raycast(ray, out var top, 300f)) continue;
+                        samples++;
+                        foreach (var h in Physics.RaycastAll(ray, 300f))
+                            if (h.collider.name.StartsWith("Terrain_")) Assert.Less(h.point.y, top.point.y, $"{s.name}: 지형이 디딤판 위로 나옴 ({x:0.0}, {z:0.0})");
+                    }
+                Assert.Greater(samples, 50);
+
+                var pts = new System.Collections.Generic.List<Vector3>(s.points);
+                if (pts[0].y > pts[pts.Count - 1].y) pts.Reverse();
+                Vector3 d0 = pts[1] - pts[0]; d0.y = 0;
+                Vector3 start = pts[0] - d0.normalized;
+                Assert.IsTrue(Physics.Raycast(new Vector3(start.x, 200, start.z), Vector3.down, out var hit, 300f));
+                cc.enabled = false; fp.transform.position = hit.point + Vector3.up * 0.1f; cc.enabled = true;
+                Physics.SyncTransforms();
+                for (int i = 0; i + 1 < pts.Count; i++)
+                {
+                    Vector2 a = new(pts[i].x, pts[i].z), b = new(pts[i + 1].x, pts[i + 1].z);
+                    float u = 1f;
+                    for (float q = 0; q <= 1f; q += 0.02f)
+                    {
+                        var p = Vector2.Lerp(a, b, q);
+                        if (m.buildings.Exists(x => x.blocks.Exists(k => string.IsNullOrEmpty(k.supportedBy) && k.Outline().Count > 2
+                            && (MakeSchool.Geo.Polygon2D.Contains(k.Outline(), p) || MakeSchool.Geo.Polygon2D.DistanceToEdges(k.Outline(), p) < 0.5f)))) { u = q; break; }
+                    }
+                    Vector2 t = Vector2.Lerp(a, b, u);
+                    float want = Mathf.Lerp(pts[i].y, pts[i + 1].y, u), time = 0;
+                    while (new Vector2(t.x - fp.transform.position.x, t.y - fp.transform.position.z).magnitude > 0.15f && time < 30f)
+                    {
+                        var v = new Vector3(t.x - fp.transform.position.x, 0, t.y - fp.transform.position.z);
+                        fp.transform.rotation = Quaternion.LookRotation(v);
+                        fp.Step(new Vector2(0, 1), false, false, 1f / 60f); time += 1f / 60f;
+                    }
+                    Assert.Less(time, 30f, $"{s.name} 구간 {i}에서 막힘: {fp.transform.position}");
+                    Assert.AreEqual(want, fp.transform.position.y, 0.3f, $"{s.name} 구간 {i} 끝 높이");
+                    if (u < 1f) break;
+                }
+            }
+        }
+
         [UnityTest, Timeout(600000)]
         public IEnumerator WalksFromGateToEveryTarget()
         {

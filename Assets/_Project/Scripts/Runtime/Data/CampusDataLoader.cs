@@ -255,6 +255,20 @@ namespace MakeSchool.Data
                     foreach (JObject p in Arr(l, "points"))
                         m.envPoints.Add(new SpotElevation { name = $"{group} {id}", pos = new Vector2(F(p, "x"), F(p, "z")), y = F(p, "y") + corr });
                 }
+            foreach (string group in new[] { "roads", "paths", "stairs" })
+                foreach (JObject l in Arr(e, group))
+                {
+                    var ps = new PathSpec
+                    {
+                        id = S(l, "osm_id", "id"), group = group, kind = S(l, "kind") ?? group, name = S(l, "name"), zone = S(l, "zone"), note = S(l, "note"),
+                        crossing = (bool?)l["crossing"] ?? false, widthM = F(l, "width_m"), riseM = F(l, "rise_m"), stepCount = l["step_count"] != null ? I(l, "step_count") : -1,
+                    };
+                    foreach (JObject p in Arr(l, "points")) ps.points.Add(new Vector3(F(p, "x"), F(p, "y") + corr, F(p, "z")));
+                    if (ps.points.Count >= 2) m.paths.Add(ps);
+                }
+            foreach (string group in new[] { "walls", "structures", "parking" })
+                foreach (JObject l in Arr(e, group))
+                    if ((bool?)l["located"] == false) m.unlocated.Add(S(l, "name", "id"));
             // 급경사 점: low_y/high_y는 경사 방향 앞뒤 4.5 m 지점의 지형 Y (environment.json slope_edges_note). 건물이 덮은 단차는 제외.
             foreach (JObject s in Arr(e, "slope_edges"))
             {

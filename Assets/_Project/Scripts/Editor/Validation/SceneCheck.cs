@@ -111,7 +111,7 @@ namespace MakeSchool.EditorTools.Validation
                 bool block = m.buildings.Any(b => b.blocks.Any(k => !SupportCheck.IsElevated(b, k)
                         && k.TopY > ground + 0.4f && k.BottomY < ground + 1.75f && Polygon2D.Contains(k.Outline(), p)))
                     || Physics.OverlapCapsule(new Vector3(p.x, ground + 0.65f, p.y), new Vector3(p.x, ground + 1.5f, p.y), 0.25f)
-                        .Any(c => c.transform.IsChildOf(bRoot));
+                        .Any(c => c.transform.IsChildOf(bRoot) || c.name.StartsWith("Stairs_")); // 계단 옆면에 몸이 닿는 칸도 제외
                 if (!block) h[i] = ground;
             }
 

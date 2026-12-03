@@ -39,6 +39,7 @@ namespace MakeSchool.EditorTools
             log.AddRange(model.warnings.ConvertAll(w => "데이터: " + w));
             log.AddRange(TerrainGenerator.GenerateTerrain(model, terrain));
             log.AddRange(TerrainGenerator.GenerateSurroundings(model, terrain));
+            log.AddRange(PathGenerator.Generate(model, terrain));
             foreach (var r in BuildingGenerator.GenerateAll(model, terrain))
             {
                 log.Add($"{r.code}: 삼각형 {r.triangles} → {r.prefabPath}");
@@ -123,12 +124,13 @@ namespace MakeSchool.EditorTools
                 Debug.Log($"[MakeSchool] {r.code}: tris {r.triangles}\n{string.Join("\n", r.notes)}");
         }
 
-        [MenuItem("MakeSchool/3 지형·주변 블록 생성", priority = 41)]
+        [MenuItem("MakeSchool/3 지형·주변 블록·길 생성", priority = 41)]
         public static void GenerateTerrain()
         {
             var m = LoadModel(); var t = LoadTerrain(m);
             var log = TerrainGenerator.GenerateTerrain(m, t);
             log.AddRange(TerrainGenerator.GenerateSurroundings(m, t));
+            log.AddRange(PathGenerator.Generate(m, t));
             Debug.Log("[MakeSchool]\n" + string.Join("\n", log));
         }
 
@@ -159,6 +161,6 @@ namespace MakeSchool.EditorTools
             return CampusDataLoader.Load(c, Read(ProjectPaths.VWorldJson), Read(ProjectPaths.DemJson), Read(ProjectPaths.EnvironmentJson));
         }
 
-        public static TerrainModel LoadTerrain(CampusModel m) => TerrainModel.Build(m, Read(ProjectPaths.PlatformsJson));
+        public static TerrainModel LoadTerrain(CampusModel m) => TerrainModel.Build(m, Read(ProjectPaths.PlatformsJson), Read(ProjectPaths.PathWidthsJson));
     }
 }
