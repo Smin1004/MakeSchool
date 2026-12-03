@@ -16,6 +16,7 @@
 | `vworld_measurements.json` | **VWorld 3D 측정 결과**(A1)<br>• 건물별 지붕고·1층 레벨·층고 근거(`basis`)<br>• 보정 외곽선, 지붕 블록<br>• 아파트 보정(A2), 주요 지점 표고, 단면<br>• 밀집 격자 원자료는 약관상 저장하지 않음 |
 | `facades.json` | **입면 생성기 입력(P3)**. 건물 코드·4방위 면별로 보이는 층, 베이 수, 창 형식, 커튼월, 재질·색 메모, 출입구. 값마다 `*_conf`와 출처. 숫자 −1과 빈 문자열은 **미확보** |
 | `facades.md` | 같은 내용의 읽는 문서. 둘 다 `tools/build_facades.py`가 생성 |
+| `facade_rules.json` | **입면 규칙 초안(P3 생성기 v2 입력)**. `facades.json` 관측을 `blocks[]`의 벽(변)에 연결. `tools/build_facade_rules.py`가 생성하고 `tools/check_facade_rules.py`가 검사 |
 | `buildings.md` | 건물별 표: 층수, 높이, 지붕, 외장, 출처, 신뢰도, 외곽선 식별 근거, 실내 자료 링크 |
 | `environment.json`, `environment.md` | **외부 환경(P4) 입력**. 운동장, 차도, 보도, 계단, 급경사, 게이트, 주차, 구조물. 위치·Y와 신뢰도 |
 | `terrain.md` | 고도(VWorld 관측), 단(테라스), 옹벽 위치, 더 나은 DEM 확보 방법 |
@@ -72,6 +73,38 @@ python -I -X utf8 Reference/tools/check_blocks.py Reference/campus_local.json
 
 - `vworld_measurements.json`의 `blocks`는 원자료 이름(`role`, `roof_elev_m`, `base_elev_m`, `floors_from_1f_est`)을 그대로 둡니다.
 - `campus_local.json`의 `blocks[]`만 위 규격입니다. 이전 커밋 878af67의 `role`/`roof_elev_m`/`base_elev_m`/`floors_from_1f_est`를 이 이름으로 바꿨습니다.
+
+### `facade_rules.json` (P3 생성기 v2 입력, 초안)
+
+`facades.json`의 관측을 `blocks[]`의 벽에 연결한 파일입니다. 새로 본 것은 없고, 글은 모두 `facades.json` 문장의 일부를 그대로 옮겼습니다.
+
+```powershell
+python -I -X utf8 Reference/tools/build_facade_rules.py Reference
+```
+
+```powershell
+python -I -X utf8 Reference/tools/check_facade_rules.py Reference
+```
+
+`campus_local.json`의 외곽선이나 `facades.json`이 바뀌면 두 명령을 다시 돌립니다. 외곽선이 바뀐 채로 검사하면 좌표가 달라 실패합니다.
+
+| 위치 | 필드 | 뜻 |
+|---|---|---|
+| `buildings[].faces[]` | `face`, `status` | 면(N/E/S/W)과 `observed` 또는 `placeholder`. **`placeholder` 면에는 값이 없고 다른 면의 값을 복사하면 안 됨** |
+| | `face_conf`, `source`, `source_note`, `floors_visible`, `floors_note`, `note` | `facades.json` 그대로 |
+| `zones[]` | `zone_id`, `label`, `order_from_left` | 면을 나눈 구간. 순서는 바깥에서 볼 때 왼쪽부터이고 모르면 −1. `zone_id`가 `face`인 구간은 나누지 않은 관측(면 전체에 해당) |
+| | `block_ids`, `edges[]`, `map_conf`, `map_basis` | 구간이 놓인 블록과 변. **모두 추정**이고 근거는 `map_basis`. `edges`가 비면 어느 벽인지 모른다는 뜻 |
+| | `bays`, `bays_conf`, `bays_note` | 베이 수. 없으면 −1, `미확보` |
+| | `window_type`, `curtain_wall`, `material`, `color_note`, `entrance`와 각 `*_conf` | 관측한 말 그대로. 없으면 빈 문자열과 `미확보` |
+| `zones[].bands[]` | `order_from_bottom`, `label`, `floor_from`, `floor_to`, `floors_conf`, 위의 글 필드 | 층별 구분. 층 번호는 관측한 단 수를 아래부터 센 **추정**이고 모르면 −1 |
+| `walls[]` | `block_id`, `edge`, `x0`…`z1`, `length_m`, `azimuth_deg` | 그 면에 속하는 모든 지상 include 블록의 변. `edge` i는 `footprint`의 i번째 점에서 다음 점까지(0부터), 원통은 −1. 방위는 바깥쪽, 북에서 시계방향 |
+| | `exposure`, `neighbor_block_id` | `outer`(바깥), `partial`(일부만 이웃과 맞닿음), `above_neighbor`(맞닿은 이웃보다 높은 부분만 보임), `hidden`(가려짐) |
+| | `status`, `zone_ids` | `observed`는 관측 구간이 연결된 벽, `placeholder`는 관측이 없는 벽 |
+| `rooftops[]` | `block_id`, `status` | 옥탑은 입면 관측이 없어 모두 `placeholder` |
+
+- 면의 방위는 변의 방향에서 가장 가까운 4방위로 나눴습니다. 대각선에 가까운 벽은 `face_note`에 표시했습니다. 도서관은 약 45도로 놓여 있어 관측 기록대로 북서향을 N으로 봅니다.
+- 창 크기, 간격, 깊이, 색상값은 사진에서 재지 않아 없습니다.
+- 관측 면 16개와 placeholder 면 24개(정문은 면 없음)입니다. 관측이 연결된 벽은 235개 중 11개입니다. 호천관(S·W), 세종관 S, 누리관(N·S), 어린이집 N은 관측은 있지만 벽을 정하지 못했습니다.
 
 ## 좌표계
 
