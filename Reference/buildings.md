@@ -29,16 +29,16 @@
 | 코드 | 건물 | OSM way | OSM 외곽 ㎡ | VWorld 보정 외곽 ㎡ | 지상 / 지하 층 | 외곽선 상태 |
 |---|---|---|---|---|---|---|
 | `B01_Heunghak` | 흥학관 | [1416050558](https://www.openstreetmap.org/way/1416050558) | 596 | 722 | 4 / 2 **확정** | OSM + 보정안 |
-| `B02_Hocheon` | 호천관 | [1079180597](https://www.openstreetmap.org/way/1079180597) | 1027 | 1154 | 11 / 1 **확정** | OSM + 보정안. OSM의 남쪽 저층부(Z 74~90)는 높이 3 m 미만 |
+| `B02_Hocheon` | 호천관 | [1079180597](https://www.openstreetmap.org/way/1079180597) | 1027 | 1159 | 11 / 1 **확정** | OSM + 보정안. OSM의 남쪽 저층부(Z 74~90)는 높이 3 m 미만 |
 | `B03_Sejong` | 세종관 | [1079180598](https://www.openstreetmap.org/way/1079180598) | 455 | 439 | 9 / 1 **확정** | OSM + 보정안 |
 | `B04_Seoil` | 서일관 | [1079180601](https://www.openstreetmap.org/way/1079180601) | 878 | 894 | 6 / 0 **확정** | OSM + 보정안 |
-| `B05_Jideok` | 지덕관 | [1079180602](https://www.openstreetmap.org/way/1079180602) | 1323 | 857 | 7 / 1 **확정** | OSM + 보정안. **OSM 외곽선의 남동쪽 날개는 VWorld에서 3 m 미만** |
+| `B05_Jideok` | 지덕관 | [1079180602](https://www.openstreetmap.org/way/1079180602) | 1323 | 848 | 7 / 1 **확정** | OSM + 보정안. **OSM 외곽선의 남동쪽 날개는 VWorld에서 3 m 미만** |
 | `B06_Nuri` | 누리관 | [1079180603](https://www.openstreetmap.org/way/1079180603) + [1079180604](https://www.openstreetmap.org/way/1079180604)(구 U01) | 484 + 344 | 970 (통합) | 7 / 1 **확정** | OSM 2개 way 통합(`osm_parts`) + 보정안. 저층 날개 + 7층 주동 |
 | `B07_Library` | 도서관 | [1079180600](https://www.openstreetmap.org/way/1079180600) | 550 | 532 | 12 / 0 **확정** | OSM + 보정안 |
-| `B08_Baeyang` | 배양관 | [1079180599](https://www.openstreetmap.org/way/1079180599) | 1670 | 1785 | 7 / 3 **확정** (7층은 중앙부만) | OSM + 보정안 |
-| `B09_Club` | 동아리관 (공식 캠퍼스맵 '학생회관') | [1416050566](https://www.openstreetmap.org/way/1416050566) | 468 | 500 | 2 / 2 **확정** | OSM + 보정안 |
+| `B08_Baeyang` | 배양관 | [1079180599](https://www.openstreetmap.org/way/1079180599) | 1670 | 1779 | 7 / 3 **확정** (7층은 중앙부만) | OSM + 보정안 |
+| `B09_Club` | 동아리관 (공식 캠퍼스맵 '학생회관') | [1416050566](https://www.openstreetmap.org/way/1416050566) | 468 | 494 | 2 / 2 **확정** | OSM + 보정안 |
 | `B10_MainGate` | 정문 | 없음 | – | – | **미확인** | 차단기 게이트. 게이트 자리에 3 m 이상 구조물은 없음(관측). 작은 경비 부스 유무는 **미확인** |
-| `B11_Kindergarten` | 부설어린이집 (카카오맵 용마산로90길 28-5) | 없음 | – | 264 | 4 / 0 **추정** (높이 14.2 m ÷ 약 3.3 m) | **VWorld 외곽선을 `footprint`로 사용** |
+| `B11_Kindergarten` | 부설어린이집 (카카오맵 용마산로90길 28-5) | 없음 | – | 262 | 4 / 0 **추정** (높이 14.2 m ÷ 약 3.3 m) | **VWorld 외곽선을 `footprint`로 사용** |
 
 **브레인 결정 반영 (2026-12-02)**
 - 구 `U01_Way1079180604` → **`B06_Nuri`에 통합**
@@ -270,12 +270,14 @@
 
 | 옥탑 블록 | supported_by | 면적 ㎡ | 지지 면적 (지정 블록) | 지지 면적 (지상 블록 전체) |
 |---|---|---|---|---|
-| B02_Hocheon#284p | B02_Hocheon#286 | 135 | 100% | 100% |
-| B02_Hocheon#284 | B02_Hocheon#286 | 88 | 92% | 94% |
-| B02_Hocheon#284b | B02_Hocheon#286 | 56 | 92% | 95% |
+| B02_Hocheon#284p | B02_Hocheon#286 | 135 | 99% | 100% |
+| B02_Hocheon#284 | B02_Hocheon#286 | 88 | 90% | 98% |
+| B02_Hocheon#284b | B02_Hocheon#286 | 56 | 87% | 100% |
 | B03_Sejong#197 | B03_Sejong#174 | 59 | 100% | 100% |
 | B03_Sejong#172 | B03_Sejong#174 | 43 | 95% | 95% |
 | B04_Seoil#73 | B04_Seoil#79 | 101 | 100% | 100% |
+| B04_Seoil#ring | B04_Seoil#79 | 145 | 100% | 100% |
+| B04_Seoil#pediment | B04_Seoil#79 | 15 | 100% | 100% |
 | B05_Jideok#132 | B05_Jideok#90 | 37 | 100% | 100% |
 | B05_Jideok#121 | B05_Jideok#90 | 31 | 100% | 100% |
 | B06_Nuri#102 | B06_Nuri#77 | 43 | 95% | 100% |
@@ -283,31 +285,29 @@
 | B07_Library#51 | B07_Library#31 | 45 | 100% | 100% |
 | B07_Library#39 | B07_Library#31 | 26 | 100% | 100% |
 | B08_Baeyang#21 | B08_Baeyang#1 | 81 | 100% | 100% |
-| B08_Baeyang#24 | B08_Baeyang#1 | 49 | 96% | 99% |
-| B08_Baeyang#3 | B08_Baeyang#1 | 46 | 100% | 100% |
-| B08_Baeyang#9 | B08_Baeyang#15 | 44 | 100% | 100% |
+| B08_Baeyang#3 | B08_Baeyang#1 | 48 | 96% | 96% |
 
 | 건물 | 지상 블록 합집합 ㎡ | footprint_corrected ㎡ | 차이 | 보정 외곽선 안 빈틈 ㎡ | 외곽선 밖 블록 ㎡ | OSM ㎡ | OSM에만 ㎡ | 블록에만 ㎡ | GIS 건축면적 ㎡ |
 |---|---|---|---|---|---|---|---|---|---|
 | B01_Heunghak | 722 | 722 | +0.0% | 0 | 0 | 596 | 84 | 210 | 911.43 |
-| B02_Hocheon | 1154 | 1154 | +0.0% | 0 | 0 | 1027 | 288 | 414 | 1376.58 |
+| B02_Hocheon | 1160 | 1160 | +0.0% | 0 | 0 | 1027 | 280 | 412 | 1376.58 |
 | B03_Sejong | 438 | 438 | +0.0% | 0 | 0 | 455 | 37 | 20 | 423.11 |
 | B04_Seoil | 894 | 894 | +0.0% | 0 | 0 | 878 | 83 | 99 | 503.97 |
-| B05_Jideok | 857 | 857 | +0.0% | 0 | 0 | 1323 | 567 | 102 | 505.68 |
+| B05_Jideok | 848 | 848 | +0.0% | 0 | 0 | 1323 | 581 | 106 | 505.68 |
 | B06_Nuri | 970 | 970 | +0.0% | 0 | 0 | 827 | 180 | 322 | 997.61 |
 | B07_Library | 532 | 532 | +0.0% | 0 | 0 | 550 | 75 | 57 | – |
-| B08_Baeyang | 1785 | 1785 | +0.0% | 0 | 0 | 1670 | 133 | 248 | 2714.94 |
-| B09_Club | 500 | 500 | +0.0% | 0 | 0 | 468 | 30 | 62 | – |
-| B11_Kindergarten | 264 | 264 | +0.0% | 0 | 0 | 0 | 0 | 264 | 319.51 |
+| B08_Baeyang | 1778 | 1779 | -0.0% | 0 | 0 | 1670 | 133 | 241 | 2714.94 |
+| B09_Club | 494 | 494 | +0.0% | 0 | 0 | 468 | 24 | 49 | – |
+| B11_Kindergarten | 262 | 262 | +0.0% | 0 | 0 | 0 | 0 | 262 | 319.51 |
 
 | 블록 | kind | 상태 | 외곽선 상태 | 꼭짓점 측정 → 정리 | 1.6 m 미만 변 | 측정 외곽선과 최대 거리 m | 면적 변화 |
 |---|---|---|---|---|---|---|---|
 | B01_Heunghak#214 | main | include | straightened | 26 → 4 | 0 | 1.11 | -0.7% |
-| B02_Hocheon#286 | main | include | straightened_except_spots | 40 → 12 | 0 | 1.29 | -1.0% |
-| B02_Hocheon#283 | wing | include | straightened_except_spots | 19 → 6 | 1 | 1.21 | +3.8% |
-| B02_Hocheon#290 | wing | include | straightened | 22 → 9 | 0 | 1.15 | +4.0% |
-| B02_Hocheon#324 | wing | include | measured_simplified | 6 → 7 | 2 | 0.29 | -1.4% |
-| B02_Hocheon#311 | wing | include | measured_simplified | 27 → 11 | 1 | 1.22 | -4.2% |
+| B02_Hocheon#286 | main | include | straight_aerial | 40 → 8 | 0 | 1.67 | +0.5% |
+| B02_Hocheon#283 | wing | include | straight_aerial | 19 → 4 | 0 | 1.13 | +0.7% |
+| B02_Hocheon#311 | wing | include | straight_aerial | 27 → 6 | 0 | 1.35 | +4.0% |
+| B02_Hocheon#290 | wing | include | straight_aerial | 22 → 4 | 0 | 1.67 | +3.7% |
+| B02_Hocheon#324 | wing | include | straight_aerial | 6 → 4 | 0 | 1.48 | -4.4% |
 | B02_Hocheon#279 | wing | hold | measured | 10 → 10 | 5 | 0.00 | +0.0% |
 | B02_Hocheon#284p | rooftop | include | straightened | 13 → 7 | 0 | 1.25 | -0.2% |
 | B02_Hocheon#284 | rooftop | hold | measured | 40 → 40 | 21 | 0.00 | +0.0% |
@@ -317,9 +317,11 @@
 | B03_Sejong#172 | stair_core | include | measured_simplified | 9 → 6 | 0 | 0.67 | +0.0% |
 | B04_Seoil#79 | main | include | straightened | 31 → 10 | 0 | 1.03 | +0.3% |
 | B04_Seoil#73 | rooftop | include | straightened | 13 → 4 | 0 | 0.81 | -2.8% |
-| B05_Jideok#90 | main | include | straightened | 52 → 18 | 3 | 1.05 | +0.1% |
-| B05_Jideok#75 | wing | include | straightened | 38 → 14 | 0 | 1.22 | +2.1% |
-| B05_Jideok#136 | wing | include | straightened | 19 → 4 | 1 | 1.35 | -1.6% |
+| B04_Seoil#pediment | rooftop | include | straight_aerial | 4 → 4 | 2 | 0.84 | -3.7% |
+| B04_Seoil#porch | wing | hold | measured | 6 → 6 | 1 | 0.00 | +0.0% |
+| B05_Jideok#90 | main | include | straight_aerial | 52 → 9 | 0 | 1.48 | -0.5% |
+| B05_Jideok#75 | wing | include | straight_aerial | 38 → 8 | 0 | 1.29 | -0.2% |
+| B05_Jideok#136 | wing | include | straight_aerial | 19 → 4 | 1 | 1.09 | -2.5% |
 | B05_Jideok#132 | rooftop | include | straightened | 10 → 4 | 0 | 0.99 | +3.0% |
 | B05_Jideok#121 | rooftop | include | straightened | 12 → 4 | 0 | 1.27 | -2.1% |
 | B06_Nuri#77 | main | include | straightened | 60 → 12 | 0 | 1.16 | -0.2% |
@@ -331,38 +333,47 @@
 | B07_Library#53 | rooftop | hold | measured | 43 → 43 | 42 | 0.00 | +0.0% |
 | B07_Library#51 | rooftop | include | straightened | 28 → 8 | 0 | 1.09 | -0.2% |
 | B07_Library#39 | rooftop | include | straightened | 17 → 4 | 0 | 1.28 | -3.6% |
-| B08_Baeyang#1 | main | include | straightened_except_spots | 88 → 19 | 3 | 1.50 | +1.7% |
+| B08_Baeyang#1 | main | include | straightened_except_spots | 88 → 14 | 3 | 1.47 | +1.3% |
 | B08_Baeyang#26 | wing | include | straightened_except_spots | 58 → 10 | 0 | 1.39 | -2.1% |
-| B08_Baeyang#15 | wing | include | straightened | 38 → 10 | 0 | 1.39 | +1.1% |
-| B08_Baeyang#4 | pavilion | include | straightened | 33 → 19 | 3 | 1.50 | -2.2% |
-| B08_Baeyang#33 | wing | include | straightened | 21 → 4 | 0 | 1.22 | -0.9% |
+| B08_Baeyang#15 | wing | include | straightened | 34 → 4 | 0 | 1.39 | +0.6% |
+| B08_Baeyang#4 | pavilion | include | straight_aerial | 32 → 4 | 0 | 1.00 | +0.1% |
+| B08_Baeyang#33 | wing | include | straightened | 21 → 8 | 2 | 1.07 | -3.4% |
+| B08_Baeyang#4se | pavilion | include | straight_aerial | 14 → 4 | 0 | 0.97 | -1.0% |
 | B08_Baeyang#63 | wing | include | measured_simplified | 10 → 4 | 0 | 0.82 | -0.1% |
+| B08_Baeyang#24 | pavilion | include | straight_aerial | 13 → 4 | 0 | 0.85 | -0.2% |
+| B08_Baeyang#9 | pavilion | include | straight_aerial | 12 → 4 | 0 | 0.95 | -1.9% |
+| B08_Baeyang#4nw | pavilion | include | straight_aerial | 12 → 4 | 0 | 0.94 | -0.7% |
+| B08_Baeyang#4w | pavilion | include | straight_aerial | 14 → 4 | 0 | 1.00 | -2.0% |
+| B08_Baeyang#4e | pavilion | include | straight_aerial | 9 → 4 | 0 | 1.00 | -2.3% |
 | B08_Baeyang#21 | rooftop | include | straightened | 30 → 4 | 0 | 0.76 | +0.3% |
-| B08_Baeyang#24 | rooftop | include | measured_simplified | 9 → 4 | 0 | 1.23 | +0.0% |
-| B08_Baeyang#3 | rooftop | include | straightened | 17 → 9 | 1 | 1.21 | -3.1% |
-| B08_Baeyang#9 | rooftop | include | straightened | 13 → 6 | 2 | 1.33 | -2.2% |
-| B09_Club#162 | main | include | straightened_except_spots | 57 → 7 | 0 | 1.07 | +0.1% |
-| B11_Kindergarten#227 | main | include | straightened | 54 → 12 | 0 | 1.48 | +0.1% |
+| B09_Club#162 | main | include | straight_aerial | 57 → 4 | 0 | 1.46 | -1.2% |
+| B11_Kindergarten#227 | main | include | straight_aerial | 54 → 7 | 0 | 1.44 | -0.5% |
 
 | 건물 | 지상 블록 수 | 블록끼리 겹침 ㎡ | 보정 외곽선 안 틈 ㎡ | 외곽선 밖 ㎡ | 원통과 겹침 ㎡ (의도) |
 |---|---|---|---|---|---|
 | B01_Heunghak | 1 | 0.00 | 0.00 | 0.00 | 0 |
-| B02_Hocheon | 5 | 0.12 | 0.00 | 0.00 | 0 |
+| B02_Hocheon | 5 | 0.00 | 0.00 | 0.00 | 0 |
 | B03_Sejong | 1 | 0.00 | 0.00 | 0.00 | 0 |
 | B04_Seoil | 1 | 0.00 | 0.00 | 0.00 | 0 |
-| B05_Jideok | 3 | 0.00 | 0.00 | 0.12 | 0 |
+| B05_Jideok | 3 | 0.00 | 0.00 | 0.00 | 0 |
 | B06_Nuri | 4 | 0.12 | 0.00 | 0.00 | 0 |
 | B07_Library | 1 | 0.00 | 0.00 | 0.00 | 51 |
-| B08_Baeyang | 6 | 0.00 | 0.00 | 0.00 | 0 |
+| B08_Baeyang | 12 | 0.00 | 0.38 | 0.00 | 0 |
 | B09_Club | 1 | 0.00 | 0.00 | 0.00 | 0 |
 | B11_Kindergarten | 1 | 0.00 | 0.00 | 0.00 | 0 |
 
 | 보류(hold) 블록 | 종류 | 면적 ㎡ | 지상 include 블록 밖 ㎡ | top_y | 이유 |
 |---|---|---|---|---|---|
-| B02_Hocheon#279 | wing | 45 | 43 | 15.9 | 건물 날개가 아니라 호천관 동쪽 외부 계단·연결 다리일 가능성(추정, 공식 사진) |
-| B02_Hocheon#284 | rooftop | 88 | 5 | 44.7 | 지붕 둘레의 개방형 골조(공식 사진: 기둥 위에 얹힘). 속이 찬 매스가 아님. 골조로 따로 모델링할 대상 |
-| B02_Hocheon#284b | rooftop | 56 | 3 | 44.7 | 지붕 둘레의 개방형 골조(공식 사진: 기둥 위에 얹힘). 속이 찬 매스가 아님. 골조로 따로 모델링할 대상 |
-| B07_Library#53 | rooftop | 47 | 5 | 73.7 | 원통을 가로지르는 폭 약 3 m, 주 지붕보다 12.3 m 높은 띠. 공식 사진에 보이지 않아 모형 오류일 수 있음(정체 미확인) |
+| B02_Hocheon#279 | wing | 45 | 44 | 15.9 | 호천관 E면 남쪽 끝의 낮은 돌출물(항공사진). 용도 미확인. 남쪽 연결 다리는 다른 구조물(environment.json) |
+| B02_Hocheon#284 | rooftop | 88 | 2 | 44.7 | 지붕 둘레를 따라 이어진 태양광 패널 골조(항공사진). 속이 찬 매스가 아님. 만들 때는 Y 44.7의 골조로 따로 모델링할 대상 |
+| B02_Hocheon#284b | rooftop | 56 | 0 | 44.7 | 지붕 둘레를 따라 이어진 태양광 패널 골조(항공사진). 속이 찬 매스가 아님. 만들 때는 Y 44.7의 골조로 따로 모델링할 대상 |
+| B04_Seoil#porch | wing | 58 | 56 | 17.7 | 기둥으로 받친 열린 포치(공식 사진). 속이 찬 매스로 압출하면 현관이 막힘. 기둥과 지붕으로 따로 모델링할 대상 |
+| B07_Library#53 | rooftop | 47 | 5 | 73.7 | 원통을 가로지르는 폭 약 3 m, 주 지붕보다 12.3 m 높은 띠. 공식 사진과 항공사진에 모두 보이지 않아 모형 오류일 수 있음(정체 미확인, 삭제하지 않고 보류) |
+
+| 1.5 m 예외 블록 | 실제 거리 m | 적어 둔 거리 m | 근거 |
+|---|---|---|---|
+| B02_Hocheon#286 | 1.67 | 1.67 | 항공사진과 로드뷰에서 타워 벽이 곧은 한 면 (comparison.md 1~3번) |
+| B02_Hocheon#290 | 1.67 | 1.67 | 항공사진과 로드뷰에서 타워 벽이 곧은 한 면 (comparison.md 1~3번) |
 
 PASS 0
 
@@ -374,8 +385,8 @@ PASS 0
 
 | 항목 | 블록 | GIS건물통합정보 | 차이 |
 |---|---|---|---|
-| 건축면적 | 1,154 ㎡ (include 블록. 보류한 #279 약 45 ㎡ 제외) | 1,376.58 ㎡ | 223 ㎡ |
-| 연면적 | 지상 약 11,266 + 지하 1층을 같은 면적으로 보면 1,154 = 약 12,420 ㎡ | 15,638.03 ㎡ | 약 3,218 ㎡ |
+| 건축면적 | 1,160 ㎡ (include 블록. 보류한 #279 약 45 ㎡ 제외) | 1,376.58 ㎡ | 217 ㎡ |
+| 연면적 | 지상 약 11,315 + 지하 1층을 같은 면적으로 보면 1,160 = 약 12,475 ㎡ | 15,638.03 ㎡ | 약 3,163 ㎡ |
 
 - 건축면적 차이의 절반 이상은 블록 선정 누락 때문이었고, 이번에 메웠습니다.
 - 남은 차이가 3 m 미만 저층부인지, 지하가 지상보다 넓어서인지, 대장 산정 방식이나 속성 혼선인지 판단할 자료가 없습니다. 형태를 GIS 값에 맞추지 않았습니다.
@@ -474,8 +485,9 @@ PASS 0
 | 값 | 뜻 | 블록 |
 |---|---|---|
 | `straightened` | 벽 길이의 99% 이상이 주축 방향 | 나머지 |
-| `straightened_except_spots` | 정리했고 일부 벽은 주축이 아닌 방향이거나 측정 칸 경계 | B02 #286, B02 #283, B03 #174, B06 #141, B07 #31, B08 #1, B08 #26, B09 #162 |
-| `measured_simplified` | 주축에 맞추지 않고 측정선을 단순화했거나, 이웃 경계를 따라 바뀌었고 주축 벽이 절반 미만 | B02 #324, B02 #311, B03 #172, B06 #102, B08 #63, B08 #24 |
+| `straight_aerial` | 항공사진에서 곧은 벽 확인, 위치는 측정 칸에 맞춤(5-3절) | B02 #286, B02 #283, B02 #311, B02 #290, B02 #324, B04 #pediment, B05 #90, B05 #75, B05 #136, B08 #4, B08 #4se, B08 #24, B08 #9, B08 #4nw, B08 #4w, B08 #4e, B09 #162, B11 #227 |
+| `straightened_except_spots` | 정리했고 일부 벽은 주축이 아닌 방향이거나 측정 칸 경계 | B03 #174, B06 #141, B07 #31, B08 #1, B08 #26 |
+| `measured_simplified` | 주축에 맞추지 않고 측정선을 단순화했거나, 이웃 경계를 따라 바뀌었고 주축 벽이 절반 미만 | B03 #172, B06 #102, B08 #63 |
 | `measured` | 칸 경계 그대로(보류 블록) | B02 #279, B02 #284, B02 #284b, B07 #53 |
 
 **결과**
@@ -514,6 +526,19 @@ PASS 0
 **확인 필요 (값은 바꾸지 않음)**
 - B11 어린이집의 화살표 모양: 이 블록의 칸은 평평한 지붕고 4종류뿐입니다(53.7 m 90칸, 54.7 m 15칸, 52.9 m 6칸, 52.8 m 1칸). 나무나 지형이 섞였다는 증거가 없어 건물 칸과 비건물 칸을 나눌 근거가 없습니다. 모양은 VWorld 모형 자체에서 온 것입니다. 남쪽으로 좁아지는 부분(끝 약 (−12, 56), 52.8~52.9 m)이 실제 건물인지는 **확인 필요**입니다.
 - 흥학관 1층 바닥 48.5 m, B06 #141·B05 #75·B08 #33 층수, B08 #4 층고는 5-1절 끝의 목록 그대로입니다.
+
+### 5-3. 로드뷰·항공사진 대조 반영 (2026-12-03, 브레인 판정)
+
+5-2절의 표는 대조 반영 전(82e3614) 기록입니다. 지금 값은 5-1절 검증 표에 있습니다.
+
+- **곧은 벽(제안 1~3, 9, 10, 21)**: `tools/vworld/fit_shapes.py`. 항공사진은 "어느 벽이 곧은가"만 정했고, 모서리 위치는 측정 칸에 맞췄습니다. 거리 1.5 m와 면적 5%를 지킵니다.
+- **1.5 m 예외**: B02 #286과 #290이 1.67 m입니다(`outline_exception_m`, `outline_exception_basis`). 1.5 m로 맞추면 벽을 더 꺾어야 합니다. #311은 예외가 필요 없었습니다. 예외를 쓸 수 있는 블록은 `check_blocks.py`의 `EXCEPTIONS`에만 있고 검사 출력에 표로 나옵니다.
+- **배양관 파빌리온(13)**: `tools/vworld/fit_pavilion.py`. 박공 #4(처마 Y 50.4, 용마루 Y 55.1), 모서리 탑 #4nw·#9·#24·#4se(Y 49.7~49.9), 그 사이 #4w·#4e(Y 47.6)입니다. 박공 경사면을 격자에 맞춘 잔차는 0.05 m입니다. 칸 하나 (−47, −128)는 어느 부분에도 넣지 못했습니다.
+- **배양관 #3(14)**: 둥근 탑. 뿔형 유리 지붕 높이는 미확보(−1).
+- **서일관(15, 16)**: 고리 `#ring`(안쪽 반지름 −1 미확보), 박공 `#pediment`, 포치 `#porch`. 포치는 기둥으로 받친 열린 구조라 `hold`입니다.
+- **흥학관(18)**: `recess_bands` 2개(N, W 변). 물린 깊이는 −1(미확보), Y 경계는 추정입니다.
+- **블록 변화**: 새 블록 7개(B04 `#ring` `#pediment` `#porch`, B08 `#4nw` `#4w` `#4e` `#4se`), 없어진 블록 0개. B08 #9와 #24는 옥탑에서 지상 블록(`pavilion`)으로 바뀌었습니다.
+- **보류한 제안**: 11(둥근 모서리·물린 최상층은 note에만), 12(#53은 hold 유지), 17(파라펫), 19(대계단 위치).
 
 ## 6. OSM에 없는 것 (직접 만들어야 하는 목록)
 - 부설어린이집(B11). 외곽선은 VWorld 외곽선으로 대신합니다.

@@ -186,11 +186,63 @@ def num(v):
 BLOCK_KINDS = ('main', 'wing', 'pavilion', 'rooftop', 'stair_core')
 
 BLOCK_NOTE = {'B06_Nuri#102': '받침 기준(95%)을 맞추려고 가장자리를 잘라냄(면적 -4.7%). 잘린 변은 측정값이 아님',
+              'B11_Kindergarten#227': '항공사진에서 ㄱ자 건물로 확인. 정문 쪽 모서리는 둥근 유리 벽이고 최상층은 안쪽으로 물러남(로드뷰). 반지름과 물린 거리는 미확보라 모델에 넣지 않음',
+              'B05_Jideok#90': 'OSM 남동쪽 날개 자리는 건물이 아니라 포장 광장과 곡선 계단(항공사진)',
+              'B06_Nuri#141': '로드뷰에서 실제 매스로 확인(낮은 유리 벽). 층수는 유리 격자라 미확보, 지금 값은 추정',
               'B02_Hocheon#279': '보류 블록이라 칸 경계 그대로이며 B02 #283과 약 2.5 m2 겹침(생성하지 않으므로 그대로 둠). include로 바꾸면 겹침부터 정리할 것'}
-FP_CONF = {'straightened': '관측 기반 정리 (건물 주축에 맞춘 직선 벽)',
+FP_CONF = {'straight_aerial': '관측 기반 정리 (항공사진에서 곧은 벽 확인, 위치는 측정 칸에 맞춤)',
+           'straightened': '관측 기반 정리 (건물 주축에 맞춘 직선 벽)',
            'straightened_except_spots': '관측 기반 정리 (대부분 건물 주축에 맞춘 직선 벽. 일부 벽은 주축이 아닌 방향이거나 측정 칸 경계)',
            'measured_simplified': '관측 기반 정리 (주축에 맞추지 않고 측정선을 단순화. 주축에 맞추면 면적이 5%를 넘게 바뀜)',
            'measured': '관측 (칸 경계 그대로. 정리하면 면적이 5%를 넘게 바뀌거나 hold 블록)'}
+
+
+SHAPES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vworld', 'outline_shapes.json')
+SHAPES = json.load(open(SHAPES_PATH, encoding='utf-8'))
+
+
+def extra_shapes(code, out):
+    """Shapes added after the road view / aerial comparison (comparison.md items 14, 15, 16, 18). Unknown sizes stay -1."""
+    at = {k['block_id']: k for k in out}
+    if code == 'B08_Baeyang':
+        k = at['B08_Baeyang#3']
+        k.update(shape='cylinder', center=dict(x=-23.9, z=-127.6), center_conf='관측 (VWorld 85.4 m 칸 21개의 중심, 항공사진의 둥근 탑과 같은 자리)', radius_m=3.9, radius_m_conf='관측 계산 (칸 면적 47 m2를 원으로 환산)',
+                 footprint=[], footprint_conf='원통이라 외곽선 없음', footprint_status='curve', area_m2=round(math.pi * 3.9 ** 2, 1), cone_height_m=-1, cone_height_conf='미확보 (항공사진에 뿔형 유리 지붕이 보이나 높이를 재지 못함)')
+        k['note'] += '. 위에 뿔형 유리 지붕이 있는 둥근 탑(항공사진)'
+    if code == 'B01_Heunghak':
+        k, r = at['B01_Heunghak#214'], at['B01_Heunghak#214']['footprint']
+        edges = []
+        for i in (3, 0):                            # N and W walls, the only ones seen
+            p, q = r[i], r[(i + 1) % len(r)]
+            edges.append(dict(edge=i, x0=p['x'], z0=p['z'], x1=q['x'], z1=q['z']))
+        src = '카카오 로드뷰 2026-07 (comparison.md A2, A3)'
+        k['recess_bands'] = [dict(y0=a, y1=b, edges=edges, inset_m=-1, conf=c, source=src) for a, b, c in
+                             ((0.0, 3.7, '모양은 관측(기둥이 드러난 유리 층), Y 경계는 추정(±1 m), 물린 깊이 미확보'), (11.3, 13.8, '모양은 관측(기둥만 보이는 열린 층), Y 경계는 추정(±1 m), 물린 깊이 미확보'))]
+    if code == 'B04_Seoil':
+        m = at['B04_Seoil#79']
+        slab = round(m['top_y'] - m['parapet_m'], 1)
+        base = dict(m, parapet_m=0.0, floors_above=1, floors_below=0, floors_above_conf='추정 (옥상 구조물)', floors_below_conf='해당 없음', kind='rooftop', supported_by=m['block_id'], supported_by_conf='관측 계산 (지붕 위에 있음)',
+                    ground_floor_y=slab, ground_floor_y_conf='관측 (supported_by 블록의 지붕 슬래브)', parapet_conf='해당 없음', mass_status='include', hold_reason='', kind_conf='관측 (항공사진 또는 공식 사진, VWorld 격자)')
+        out.append(dict(base, block_id='B04_Seoil#ring', shape='ring', center=dict(x=11.0, z=-62.2), center_conf='관측 (VWorld 76.5 m 칸 21개에 원 맞춤)', outer_radius_m=6.8, inner_radius_m=-1,
+                        outer_radius_conf='관측 계산 (VWorld 칸은 중심에서 3.7~6.5 m, 항공사진 약 7 m. ±0.8 m)', inner_radius_conf='미확보', footprint=[], footprint_measured=[], footprint_conf='고리라 외곽선 없음', footprint_measured_conf='', footprint_status='curve',
+                        top_y=36.5, top_y_conf='관측 (VWorld 76.5 m)', top_max_y=36.5, floor_height_m=round(36.5 - slab, 2), floor_height_conf='관측 계산 (고리 높이)', area_m2=round(math.pi * 6.8 ** 2, 1), note='지붕 위 고리 모양 벽. 안쪽은 지붕면(73.9 m). 용도 미확인'))
+        a, b = m['footprint'][0], m['footprint'][1]
+        L = math.hypot(b['x'] - a['x'], b['z'] - a['z'])
+        ux, uz = (b['x'] - a['x']) / L, (b['z'] - a['z']) / L
+        nx, nz = -uz, ux                            # inwards (counter-clockwise ring)
+        c = (14.6 - a['x']) * ux + (-38.9 - a['z']) * uz
+        pt = lambda s, d: dict(x=round(a['x'] + ux * s + nx * d, 2), z=round(a['z'] + uz * s + nz * d, 2))
+        w, dp = 4.75, 1.65
+        fp = [pt(c - w, 0.05), pt(c + w, 0.05), pt(c + w, dp), pt(c - w, dp)]
+        fm = [dict(x=x, z=z) for x, z in ((9.25, -40.25), (19.75, -40.25), (19.75, -38.75), (9.25, -38.75))]
+        out.append(dict(base, block_id='B04_Seoil#pediment', shape='prism', footprint=fp, footprint_measured=fm, footprint_conf='관측 기반 정리 (VWorld 한 줄 7칸을 N벽에 맞춤. 깊이는 1칸이라 ±0.8 m)', footprint_measured_conf='관측 (VWorld 1.5 m 격자의 칸 경계)', footprint_status='straight_aerial',
+                        roof=dict(type='gable', eave_y=34.7, ridge_y=38.3, ridge_from=pt(c, 0.05), ridge_to=pt(c, dp), conf='관측 (VWorld 칸 74.7~78.3 m, 공식 사진의 삼각 박공)'),
+                        top_y=38.3, top_y_conf='관측 (VWorld 격자 최고점)', top_max_y=38.3, floor_height_m=round(34.7 - slab, 2), floor_height_conf='관측 계산 (처마 - 지붕 슬래브)', area_m2=round(2 * w * (dp - 0.05), 1), center=pt(c, dp / 2), note='N벽 가운데 삼각 박공'))
+        pf = SHAPES['B04_porch']
+        out.append(dict(base, block_id='B04_Seoil#porch', shape='prism', kind='wing', supported_by='', supported_by_conf='', footprint=pf, footprint_measured=pf, footprint_conf='관측 (VWorld 칸 경계)', footprint_measured_conf='관측 (VWorld 1.5 m 격자의 칸 경계)', footprint_status='measured',
+                        ground_floor_y=m['ground_floor_y'], ground_floor_y_conf='추정 (건물 1층 바닥과 같다고 봄)', parapet_m=0.0, parapet_conf='추정 (포치 지붕면까지만 봄)', top_y=17.7, top_y_conf='관측 (VWorld 57.7 m)', top_max_y=18.5, floor_height_m=round(17.7 - m['ground_floor_y'], 2),
+                        floor_height_conf='관측 계산 (포치 지붕 - 1층 바닥)', mass_status='hold', hold_reason='기둥으로 받친 열린 포치(공식 사진). 속이 찬 매스로 압출하면 현관이 막힘. 기둥과 지붕으로 따로 모델링할 대상', area_m2=round(abs(ring_area([(q['x'], q['z']) for q in pf])), 1),
+                        center=dict(x=14.2, z=-35.9), note='N 현관 포치'))
 
 
 def gen_blocks(code, v, e):
@@ -206,9 +258,10 @@ def gen_blocks(code, v, e):
         kind = b['role']
         if code == 'B03_Sejong' and kind == 'rooftop':
             kind = 'stair_core'
-        if code == 'B08_Baeyang' and b['roof_elev_m'] >= 89 and b['area_m2'] >= 150:
-            kind = 'pavilion'  # roof_elev is the median of a gabled roof, so floor_height_m comes out large
+        if b.get('pavilion'):
+            kind = 'pavilion'
         roof = b['roof_elev_m']
+        gable = b.get('roof')                       # gabled block: roof_elev_m is the eave, no parapet, top_y is the ridge
         if kind in ('rooftop', 'stair_core'):
             mr = top[b['supported_by']]
             gy, floors, fbl, parapet = round(mr - ELEV_DATUM, 1), 1, 0, 0.0
@@ -220,6 +273,8 @@ def gen_blocks(code, v, e):
             fh = round((roof - g0) / floors, 3)
             gy_conf = '관측 (건물 1층 바닥과 같음)'
             fh_conf = '관측 계산 ((블록 지붕 슬래브 - 1층 바닥) / 층수)'
+            if gable:
+                parapet, fh_conf = 0.0, '관측 계산 ((처마 - 1층 바닥) / 층수)'
         out.append(dict(
             block_id=b['block_id'], kind=kind, shape='prism', supported_by=b['supported_by'],
             kind_conf='추정 (매스는 VWorld 관측, 이 건물 소속이라는 판단은 추정)' if b.get('added_2026_12_03') else '관측 (VWorld 지붕고·면적으로 분류)',
@@ -231,12 +286,19 @@ def gen_blocks(code, v, e):
             floors_below=fbl, floors_below_conf=('확정 (건물 지하층수, seoil.ac.kr)' if kind == 'main' else '추정 (건물 지하층수 적용)' if fbl else '추정'),
             floor_height_m=fh, floor_height_conf=fh_conf,
             basement_floor_height_m=bfh, basement_floor_height_conf=e.get('basement_floor_height_conf', '추정 (기본 3.6)'),
-            parapet_m=parapet, parapet_conf=PARAPET_CONF if parapet else '추정 (옥탑은 지붕면까지만 봄)',
-            top_y=round(roof - ELEV_DATUM + parapet, 1), top_y_conf='관측 지붕 슬래브 + 추정 파라펫' if parapet else '관측 (VWorld 3D 블록 지붕고 중앙값)',
+            parapet_m=parapet, parapet_conf=PARAPET_CONF if parapet else '해당 없음 (박공 지붕)' if gable else '추정 (옥탑은 지붕면까지만 봄)',
+            top_y=round((gable['ridge_elev_m'] if gable else roof + parapet) - ELEV_DATUM, 1), top_y_conf='관측 (용마루, VWorld 격자)' if gable else '관측 지붕 슬래브 + 추정 파라펫' if parapet else '관측 (VWorld 3D 블록 지붕고 중앙값)',
             mass_status=b['mass_status'], hold_reason=b['hold_reason'],
             top_max_y=round(b['roof_max_elev_m'] - ELEV_DATUM, 1),
             lowest_ground_y=round(b['base_elev_m'] - ELEV_DATUM, 1), lowest_ground_y_conf='관측 (블록 아래 VWorld 지형 하위 10%)',
             area_m2=b['area_m2'], center=b['center'], note='. '.join(t for t in (b['note'], BLOCK_NOTE.get(b['block_id'])) if t)))
+        if gable:
+            out[-1]['roof'] = dict(type='gable', eave_y=round(gable['eave_elev_m'] - ELEV_DATUM, 1), ridge_y=round(gable['ridge_elev_m'] - ELEV_DATUM, 1), ridge_from=gable['ridge_from'], ridge_to=gable['ridge_to'],
+                                   conf='관측 (VWorld 격자에 두 경사면을 맞춤, 잔차 0.05 m. 항공사진의 박공과 일치)')
+        ex = SHAPES.get(code, {}).get('exceptions', {}).get(b['block_id'].split('#')[1])
+        if ex:
+            out[-1].update(outline_exception_m=ex, outline_exception_basis=SHAPES[code]['basis'])
+    extra_shapes(code, out)
     if code == 'B07_Library':
         out.append(dict(
             block_id='B07_Library#cylinder', kind='stair_core', supported_by='', supported_by_conf='', kind_conf='관측 (공식 사진: 청록 유리 원통형 계단 타워)', shape='cylinder',
@@ -389,6 +451,9 @@ for s in SPECS:
                      footprint_corrected_measured=v['footprint_vworld_measured'], outline_axes_deg=v['outline_axes_deg'],
                      outline_axes_source=v['outline_axes_source'], outline_chord_axis_deg=v['outline_chord_axis_deg'],
                      blocks_note='blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. 관측 지붕고 = 지붕 슬래브. floor_height_m = (슬래브 Y - ground_floor_y) / floors_above, top_y = 슬래브 Y + parapet_m = ground_floor_y + floors_above x floor_height_m + parapet_m. mass_status가 hold인 블록은 압출하지 않음(hold_reason 참조). 원통은 center + radius_m, footprint 생략. supported_by = 옥탑을 받치는 지상 블록의 block_id(지상 블록은 빈 문자열). 지상 블록 footprint는 옥탑 아래까지 포함하고, 이웃 지상 블록과 같은 경계를 쓴다(틈·겹침 없음). footprint_measured = 정리 전 칸 경계.')
+    if s['code'] == 'B02_Hocheon':                  # seen on the road view; no ground height, so it must not be used as a terrain control point
+        e['entrances'] = e['entrances'] + [dict(x=28.0, z=117.0, status='candidate', source='카카오 로드뷰 2026-07 (comparison.md B1)', conf='추정 (±2 m, 화면 방향과 모델 벽의 교점)',
+                                                note='W면 저층부 안쪽으로 들어간 유리 출입구. OSM 출입구 노드(24.6, 105.0)는 그대로 둠. 지면 높이 없음')]
     e['blocks'] = gen_blocks(s['code'], v, e)
     g = GIS.get(s['code'])
     if g:

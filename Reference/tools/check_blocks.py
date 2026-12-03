@@ -12,6 +12,8 @@ OSM and GIS areas are printed for comparison only (they are different sources, n
 import sys, json, math
 
 STEP = 0.25
+# Blocks allowed to leave the 1.5 m limit (brain decision 2026-12-03, at most 2.5 m, straight walls seen on the aerial photo). Listed in the output.
+EXCEPTIONS = {'B02_Hocheon#286', 'B02_Hocheon#290', 'B02_Hocheon#311'}
 d = json.load(open(sys.argv[1], encoding='utf-8'))
 fails = []
 
@@ -80,7 +82,17 @@ def crosses(r):
     return False
 
 
+def circle(c, r):
+    return [(c['x'] + r * math.cos(t * math.pi / 36), c['z'] + r * math.sin(t * math.pi / 36)) for t in range(72)]
+
+
+def slab_of(k):
+    """Roof level other things stand on: eave of a gable, otherwise top without parapet."""
+    return k['roof']['eave_y'] if k.get('roof') else k['top_y'] - k['parapet_m']
+
+
 A = STEP * STEP
+used = []
 print('| 옥탑 블록 | supported_by | 면적 ㎡ | 지지 면적 (지정 블록) | 지지 면적 (지상 블록 전체) |\n|---|---|---|---|---|')
 summary = []
 shape = []
@@ -102,12 +114,27 @@ for b in d['buildings']:
             if area(r) <= 0:
                 fails.append(f'{n}: footprint not counter-clockwise')
             ras[n] = raster(r)
+        elif k.get('supported_by'):                 # round tower or ring on a roof (a ring counts as its full disc)
+            ras[n] = raster(circle(k['center'], k['radius_m'] if k['shape'] == 'cylinder' else k['outer_radius_m']))
+            if k['shape'] == 'ring' and not (k['inner_radius_m'] == -1 or 0 < k['inner_radius_m'] < k['outer_radius_m']):
+                fails.append(f'{n}: ring radii inconsistent')
+        elif k['shape'] == 'ring':
+            fails.append(f'{n}: ring without supported_by')
         calc = k['ground_floor_y'] + k['floors_above'] * k['floor_height_m'] + k['parapet_m']
         if k.get('mass_status') not in ('include', 'hold') or (k['mass_status'] == 'hold') != bool(k.get('hold_reason')):
             fails.append(f'{n}: mass_status/hold_reason inconsistent')
-        if abs(calc - k['top_y']) > 0.07:
+        g = k.get('roof')
+        if g:                                       # gable: no parapet, slab = eave_y, top_y = ridge_y
+            in_fp = all(far([(g[e]['x'], g[e]['z'])], ring(k['footprint'])) < 0.3 for e in ('ridge_from', 'ridge_to'))
+            if g['type'] != 'gable' or k['parapet_m'] != 0 or abs(calc - g['eave_y']) > 0.07 or k['top_y'] != g['ridge_y'] or g['ridge_y'] <= g['eave_y'] or not in_fp:
+                fails.append(f'{n}: gable roof values inconsistent')
+        for q in k.get('recess_bands', []):
+            fp = k['footprint']
+            if not (q['y0'] < q['y1'] <= k['top_y']) or any(not 0 <= e['edge'] < len(fp) or abs(fp[e['edge']]['x'] - e['x0']) + abs(fp[e['edge']]['z'] - e['z0']) > 0.02 for e in q['edges']):
+                fails.append(f'{n}: recess_bands do not fit the outline')
+        if not g and abs(calc - k['top_y']) > 0.07:
             fails.append(f'{n}: top_y {k["top_y"]} but formula gives {calc:.2f}')
-    cyl = next(((k['center']['x'], k['center']['z'], k['radius_m']) for k in bl if k['shape'] == 'cylinder'), None)
+    cyl = next(((k['center']['x'], k['center']['z'], k['radius_m']) for k in bl if k['shape'] == 'cylinder' and not k.get('supported_by')), None)
     disc = set()
     if cyl:
         disc = raster([(cyl[0] + cyl[2] * math.cos(t * math.pi / 36), cyl[1] + cyl[2] * math.sin(t * math.pi / 36)) for t in range(72)])
@@ -120,7 +147,14 @@ for b in d['buildings']:
         da = len(ras[n] | disc) / len(raster(m) | disc) - 1 if use else area(r) / area(m) - 1
         short = sum(math.dist(p, q) < 1.6 for p, q in zip(r, r[1:] + r[:1]))
         shape.append((n, k['kind'], k['mass_status'], k['footprint_status'], len(m), len(r), short, dist, da))
-        if dist > 1.52 or abs(da) > 0.051:
+        lim = 1.52
+        if k.get('outline_exception_m'):
+            used.append((n, dist, k['outline_exception_m'], k.get('outline_exception_basis', '')))
+            if n not in EXCEPTIONS or not k.get('outline_exception_basis') or k['outline_exception_m'] > 2.5:
+                fails.append(f'{n}: outline exception not allowed')
+            else:
+                lim = k['outline_exception_m'] + 0.02
+        if dist > lim or abs(da) > 0.051:
             fails.append(f'{n}: outline differs from footprint_measured by {dist:.2f} m / {da:+.1%}')
     g_ids = [k['block_id'] for k in bl if k['shape'] == 'prism' and not k.get('supported_by') and k['mass_status'] == 'include']
     for i, x in enumerate(g_ids):
@@ -150,7 +184,7 @@ for b in d['buildings']:
             fails.append(f'{n}: only {own:.0%} of the rooftop lies on {s}')
         if k['top_y'] - ids[s]['top_y'] > 15 or k['top_y'] <= ids[s]['top_y']:
             fails.append(f'{n}: stands {k["top_y"] - ids[s]["top_y"]:.1f} m above {s} (implausible support)')
-        if abs(k['ground_floor_y'] - (ids[s]['top_y'] - ids[s]['parapet_m'])) > 0.05:
+        if abs(k['ground_floor_y'] - slab_of(ids[s])) > 0.05:
             fails.append(f'{n}: ground_floor_y is not the roof slab of {s}')
     fc = raster(ring(b['footprint_corrected'])) if b.get('footprint_corrected') else set()
     diff = (len(ground) - len(fc)) / max(1, len(fc))
@@ -184,6 +218,9 @@ for i, x in enumerate(cs):
 print('\n| 보류(hold) 블록 | 종류 | 면적 ㎡ | 지상 include 블록 밖 ㎡ | top_y | 이유 |\n|---|---|---|---|---|---|')
 for n, kd, a, o, t, why in holds:
     print(f'| {n} | {kd} | {a:.0f} | {o:.0f} | {t} | {why} |')
+print('\n| 1.5 m 예외 블록 | 실제 거리 m | 적어 둔 거리 m | 근거 |\n|---|---|---|---|')
+for n, a, e, why in used:
+    print(f'| {n} | {a:.2f} | {e} | {why} |')
 print()
 print('FAIL' if fails else 'PASS', len(fails))
 for f in fails:

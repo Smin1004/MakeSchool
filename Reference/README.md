@@ -17,7 +17,7 @@
 | `facades.json` | **입면 생성기 입력(P3)**. 건물 코드·4방위 면별로 보이는 층, 베이 수, 창 형식, 커튼월, 재질·색 메모, 출입구. 값마다 `*_conf`와 출처. 숫자 −1과 빈 문자열은 **미확보** |
 | `facades.md` | 같은 내용의 읽는 문서. 둘 다 `tools/build_facades.py`가 생성 |
 | `facade_rules.json` | **입면 규칙 초안(P3 생성기 v2 입력)**. `facades.json` 관측을 `blocks[]`의 벽(변)에 연결. `tools/build_facade_rules.py`가 생성하고 `tools/check_facade_rules.py`가 검사 |
-| `comparison.md` | **로드뷰·항공사진 대조 기록**(2026-12-03)과 수정 제안 목록. 데이터에는 아직 반영하지 않음 |
+| `comparison.md` | **로드뷰·항공사진 대조 기록**(2026-12-03)과 수정 제안 목록. 반영 결과는 `buildings.md` 5-3절 |
 | `compare_views.json` | 대조에 쓴 로드뷰 시점 8개(프로젝트 좌표, 눈높이, 방위). P1이 같은 시점 캡처를 뽑는 용도 |
 | `buildings.md` | 건물별 표: 층수, 높이, 지붕, 외장, 출처, 신뢰도, 외곽선 식별 근거, 실내 자료 링크 |
 | `environment.json`, `environment.md` | **외부 환경(P4) 입력**. 운동장, 차도, 보도, 계단, 급경사, 게이트, 주차, 구조물. 위치·Y와 신뢰도 |
@@ -50,22 +50,28 @@ python -I -X utf8 Reference/tools/dem.py Reference/campus_local.json Reference
 | `block_id` | `코드#번호` |
 | `kind` | 블록 종류. 사용한 값:<br>• `main`: 주동<br>• `wing`: 날개·저층부<br>• `pavilion`: 배양관 중앙 7층부. `top_y`에 박공이 포함되어 층고가 크게 계산됨<br>• `rooftop`: 옥탑·기계실·박공<br>• `stair_core`: 계단실 옥탑, 원통 계단 타워 |
 | `supported_by`, `supported_by_conf` | 옥탑(`rooftop`, prism `stair_core`)을 받치는 지상 블록의 `block_id`. 지상 블록과 원통은 빈 문자열 |
-| `shape` | `prism`(외곽선 압출) 또는 `cylinder`. 원통은 `center` {x,z} + `radius_m`을 쓰고 `footprint`는 빈 배열. 현재 원통은 도서관 원통 계단 타워 하나 |
+| `shape` | `prism`(외곽선 압출), `cylinder`, `ring`. 원통은 `center` {x,z} + `radius_m`, 고리는 `center` + `outer_radius_m`을 쓰고 `footprint`는 빈 배열. 원통은 도서관 계단 타워와 배양관 #3(옥탑), 고리는 서일관 `#ring` |
 | `footprint` | [{x,z}…]. 위에서 볼 때 반시계, 닫는 점 반복 없음. 건물 주축에 맞춰 직선으로 정리한 외곽선(관측 기반 정리). 측정 외곽선에서 1.5 m 이내, 면적 변화 5% 이내 |
 | `footprint_measured` | 정리하기 전 측정 외곽선(1.5 m 칸 경계 그대로) |
-| `footprint_status` | `straightened`, `straightened_except_spots`, `measured_simplified`, `measured`, `curve`(원통). 뜻과 블록 목록은 `buildings.md` 5-2절 |
+| `footprint_status` | `straight_aerial`, `straightened`, `straightened_except_spots`, `measured_simplified`, `measured`, `curve`(원통). 뜻과 블록 목록은 `buildings.md` 5-2절 |
 | `ground_floor_y` | 블록 1층 바닥 Y. `rooftop`·`stair_core`(prism)는 `supported_by` 블록의 지붕 슬래브 Y(`top_y − parapet_m`) |
 | `floors_above`, `floors_below` | 지상/지하 층수. 옥탑은 1/0 |
 | `floor_height_m`, `basement_floor_height_m` | 층고 |
 | `parapet_m` | 파라펫. 지상 블록 1.2(**추정**), 옥탑은 0 |
 | `mass_status`, `hold_reason` | `include` 또는 `hold`. **`hold` 블록은 압출하지 않음**(이유는 `hold_reason`). 보정 외곽선과 검증의 합집합에서도 빠짐 |
 | `top_y` | 블록 최상단 Y = 지붕 슬래브 Y(VWorld 지붕고 중앙값) + `parapet_m` = `ground_floor_y + floors_above × floor_height_m + parapet_m`. 슬래브 Y는 `top_y − parapet_m`이고 `floor_height_m = (슬래브 Y − ground_floor_y) / floors_above`. `top_max_y`는 측정 최고점이라 추정 파라펫이 더해진 `top_y`보다 낮을 수 있음 |
+| `roof` | 박공 블록에만 있음: `type` "gable", `eave_y`, `ridge_y`, `ridge_from`·`ridge_to` {x,z}, `conf`. 없으면 평지붕. **박공은 `parapet_m` 0, 지붕 슬래브 = `eave_y`, `top_y` = `ridge_y`**, `floor_height_m = (eave_y − ground_floor_y) / floors_above` |
+| `outer_radius_m`, `inner_radius_m` | `shape` "ring"(고리, `rooftop`)의 반지름. `inner_radius_m` −1은 두께 **미확보** |
+| `recess_bands` | 안으로 물린 층: `y0`, `y1`, `edges`(`edge`, `x0`, `z0`, `x1`, `z1`), `inset_m`(−1은 미확보), `conf`, `source` |
+| `cone_height_m` | 둥근 탑의 뿔형 지붕 높이. −1은 **미확보** |
+| `outline_exception_m`, `outline_exception_basis` | 측정 외곽선에서 1.5 m를 넘는 것이 허용된 블록의 실제 거리와 근거 |
 | `top_max_y` | 블록 안 최고점 |
 | `lowest_ground_y` | 블록 아래 가장 낮은 지면 |
 | `area_m2`, `center`, `note` | 면적, 중심, 메모 |
 | `*_conf` | 각 수치의 신뢰도 |
 
 - **경계 규칙**: 지상 include 블록은 경계를 공유하고 서로 겹치지 않습니다. 그래서 지상 include 블록의 `area_m2` 합이 건물 면적입니다. 예외는 도서관 주동과 원통의 겹침(51 ㎡, 의도)입니다. 지상 블록 외곽선은 옥탑 아래까지 포함하므로 옥탑 면적은 더하지 않습니다. 이전의 "이웃 밑으로 1.5 m 겹침" 규칙은 없어졌습니다.
+- **출입구 후보**: `entrances[]`에 `status` "candidate"가 있는 항목은 지면 높이가 없습니다. 지형 제어점으로 쓰면 안 됩니다.
 - **보류 블록을 켤 때**: 받침 95% 검사는 `hold` 옥탑에서 표시만 하지만, `mass_status`를 `include`로 바꾸면 실패로 잡힙니다.
 - **검증**: 블록을 바꾸면 아래 명령을 돌립니다. 실패하면 종료 코드 1입니다. 검사 항목은 옥탑 지지 면적 95% 이상(`hold` 옥탑은 표시만), 측정 외곽선과의 거리 1.5 m·면적 변화 5%, 블록 사이 겹침과 틈, `supported_by`, 옥탑 바닥이 받침 슬래브와 같은지, `mass_status`, 자기교차·방향, `top_y` 식, 지상 블록 합집합과 보정 외곽선의 차이 5% 이내입니다.
 

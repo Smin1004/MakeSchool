@@ -35,10 +35,10 @@ PARAPET = 1.2
 ADD_WING = {279: 'B02_Hocheon', 324: 'B02_Hocheon', 311: 'B02_Hocheon', 290: 'B02_Hocheon', 141: 'B06_Nuri'}
 # Blocks kept in the data but not to be extruded (brain decision 2026-12-03).
 HOLD = {
-    'B02_Hocheon#279': '건물 날개가 아니라 호천관 동쪽 외부 계단·연결 다리일 가능성(추정, 공식 사진)',
-    'B07_Library#53': '원통을 가로지르는 폭 약 3 m, 주 지붕보다 12.3 m 높은 띠. 공식 사진에 보이지 않아 모형 오류일 수 있음(정체 미확인)',
+    'B02_Hocheon#279': '호천관 E면 남쪽 끝의 낮은 돌출물(항공사진). 용도 미확인. 남쪽 연결 다리는 다른 구조물(environment.json)',
+    'B07_Library#53': '원통을 가로지르는 폭 약 3 m, 주 지붕보다 12.3 m 높은 띠. 공식 사진과 항공사진에 모두 보이지 않아 모형 오류일 수 있음(정체 미확인, 삭제하지 않고 보류)',
 }
-FRAME_REASON = '지붕 둘레의 개방형 골조(공식 사진: 기둥 위에 얹힘). 속이 찬 매스가 아님. 골조로 따로 모델링할 대상'
+FRAME_REASON = '지붕 둘레를 따라 이어진 태양광 패널 골조(항공사진). 속이 찬 매스가 아님. 만들 때는 Y 44.7의 골조로 따로 모델링할 대상'
 # Low structures (about 4 m above terrain) whose nature is unknown: not modelled, listed in buildings.md.
 LEAVE = {37, 137}
 
@@ -173,6 +173,7 @@ def in_poly(x, z, r):
 LOCAL = {b['code']: b for b in json.load(open(os.path.join(os.path.dirname(os.path.abspath(out_path)), 'campus_local.json'), encoding='utf-8'))['buildings']}
 SET_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outline_settings.json')   # chosen detail per building; delete to search again (minutes)
 SETTINGS = json.load(open(SET_PATH, encoding='utf-8')) if os.path.exists(SET_PATH) else {}
+SHAPES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'outline_shapes.json'), encoding='utf-8'))   # fit_shapes.py, fit_pavilion.py
 POLISH = {'B02_Hocheon': (286, 283, 290), 'B03_Sejong': (174,), 'B07_Library': (31,), 'B08_Baeyang': (15,), 'B09_Club': (162,),
           'B11_Kindergarten': (227,)}               # blocks whose short wall pieces are cleaned (brain request 2026-12-03)
 CYLINDER = {'B07_Library': (0.24, -84.42, 5.43)}   # real curve, kept as a cylinder block
@@ -183,6 +184,10 @@ for code, ids in SEL.items():
     b = vw['buildings'][code]
     key = [q['block_id'].split('#')[1] for q in b['blocks']]
     blocks = {int(i) if i.isdigit() else i: q for i, q in zip(key, b['blocks'])}
+    if code == 'B08_Baeyang':                       # back to the state before the pavilion split, so that a second run gives the same result
+        blocks = {i: q for i, q in blocks.items() if not str(i)[1:] in ('nw', 'w', 'e', 'se')}
+        for i, q in SHAPES['B08_base'].items():
+            blocks[int(i)] = dict(q, footprint=[])
     if code == 'B02_Hocheon':
         for i in ['284p'] + FRAME_IDS:
             c = seg[i]
@@ -336,6 +341,80 @@ for code, ids in SEL.items():
             if OL.hausdorff(r['ring'], new[i]) > 0.02:
                 r['ring'] = new[i]
                 r['status'] = 'straightened' if off[i] < 0.01 else 'straightened_except_spots' if off[i] < 0.5 else 'measured_simplified'
+    if SHAPES.get(code, {}).get('ok'):              # walls seen to be straight on the aerial photo, placed on the measured cells
+        for i, r in SHAPES[code]['blocks'].items():
+            res[int(i)].update(ring=[(p['x'], p['z']) for p in r], status='straight_aerial')
+        uni = OL.rings_of(list(PL.node({i: r['ring'] for i, r in res.items()}).values()))
+    if code == 'B08_Baeyang':                       # the pavilion in seven parts (gable, four corner towers, two lower parts)
+        PV = SHAPES['B08_pavilion']
+        rect = {i: [(p['x'], p['z']) for p in r] for i, r in PV['rects'].items()}
+        lab_of = lambda i: int(i) if i.isdigit() else i
+        where = lambda k: next((lab_of(i) for i, r in rect.items() if in_poly(X(k), Z(k), fix(r))), None)
+        lost = set(part.pop(4))
+        for i in list(part):
+            lost |= {k for k in part[i] if where(k) is not None}
+            part[i] -= lost
+        tiles = {lab_of(i): set() for i in rect}
+        allk = set(home) | {k for k in range(NX * NZ) if D[k] is not None and where(k) is not None}
+        for k in allk:
+            if where(k) is not None:
+                tiles[where(k)].add(k)
+                lost.discard(k)
+        while lost:                                 # cells of the old pavilion outside the seven parts go to the neighbour with the closest roof
+            for k in sorted(lost):
+                near = {i for i, c in part.items() for m in nb(k) if m in c}
+                if near:
+                    part[min(near, key=lambda i: abs(roof[i] - D[k]))].add(k)
+                    lost.discard(k)
+                    break
+            else:
+                print('   pavilion: cells left out', len(lost), [(X(k), Z(k), D[k]) for k in lost])
+                break
+        old = {i: r['ring'] for i, r in res.items()}
+        lines_p = {}
+        for r in list(rect.values()) + list(old.values()):
+            for (x1, z1), (x2, z2) in zip(r, r[1:] + r[:1]):
+                a = math.atan2(z2 - z1, x2 - x1) % math.pi
+                c = -math.sin(a) * x1 + math.cos(a) * z1
+                # a wall that runs within 2 cm of a line already there uses that line (avoids hair-thin pieces)
+                if not any(max(abs(-math.sin(b) * x + math.cos(b) * z - d) for x, z in ((x1, z1), (x2, z2))) < 0.02 for b, d in lines_p.values()):
+                    lines_p[len(lines_p)] = (a, c)
+        xs, zs = [p[0] for r in old.values() for p in r], [p[1] for r in old.values() for p in r]
+        pcs = [p for _, p in OL.split([(min(xs) - 5, min(zs) - 5), (max(xs) + 5, min(zs) - 5), (max(xs) + 5, max(zs) + 5), (min(xs) - 5, max(zs) + 5)], list(lines_p.values()))]
+        own = []
+        for p in pcs:
+            cx, cz = sum(q[0] for q in p) / len(p), sum(q[1] for q in p) / len(p)
+            o = next((lab_of(i) for i, r in rect.items() if OL.in_ring(cx, cz, r)), None)
+            if o is None:
+                o = next((i for i, r in old.items() if OL.in_ring(cx, cz, r)), 0)
+            own.append('free' if o == 4 and not OL.in_ring(cx, cz, rect['4']) else o)
+        nbr = OL.neighbours(pcs)
+        cellof = lambda p: int(round((sum(q[1] for q in p) / len(p) - G['z0']) / ST)) * NX + int(round((sum(q[0] for q in p) / len(p) - G['x0']) / ST))
+        for n, o in enumerate(own):                 # strips of the old pavilion outline: owner of the cell they lie in
+            if o == 'free':
+                own[n] = next((i for i, c in part.items() if cellof(pcs[n]) in c), 0)
+        own = OL.tidy(pcs, own)
+        for i in list(tiles) + [i for i in res if i != 4]:
+            r = OL.rings_of([p for p, o in zip(pcs, own) if o == i])
+            if i in tiles:
+                part[i] = tiles[i]
+            st = 'straight_aerial' if i in tiles else res[i]['status']
+            res[i] = dict(res.get(i, {}), ring=PL.corners(list(r[0])), status=st, dist=0, area=0, pieces=len(r), holes=0)
+        uni = OL.rings_of([p for p, o in zip(pcs, own) if o])
+        for i in tiles:
+            e = PV['roof_elev_m'][str(i)]
+            q = {a: b for a, b in blocks[4].items() if a != 'roof'} if i != 4 else blocks[4]
+            c = tiles[i]
+            q.update(block_id=f'{code}#{i}', role='wing', supported_by='', roof_elev_m=e, roof_max_elev_m=round(max(D[k] for k in c), 1), pavilion=True, mass_status='include', hold_reason='',
+                     center=dict(x=round(sum(map(X, c)) / len(c), 1), z=round(sum(map(Z, c)) / len(c), 1)), base_elev_m=round(sorted(T[k] for k in c)[len(c) // 10], 1), floors_from_1f_est=7,
+                     note={'4': '중앙 파빌리온의 박공 부분', '4w': '파빌리온 모서리 탑 사이의 낮은 부분(서)', '4e': '파빌리온 모서리 탑 사이의 낮은 부분(동)'}.get(str(i), '파빌리온 모서리 탑') + '. 높이는 관측, 7층은 공식 층수(중앙부)를 나눠 쓴 추정')
+            if i == 4:
+                q['roof'] = dict(type='gable', eave_elev_m=PV['eave_elev_m'], ridge_elev_m=PV['ridge_elev_m'], ridge_from=PV['ridge_from'], ridge_to=PV['ridge_to'])
+                q['roof_elev_m'] = PV['eave_elev_m']
+            blocks[i] = q
+            ground[i] = tiles[i]
+            roof[i] = q['roof_elev_m']
+            tops.pop(i, None)
     print(f'{code}: axes {tuned} chord {chord}, {len(lines)} lines, setting {setting}, over limit {bad}')
     for i, r in res.items():
         print(f'   {i} {blocks[i]["role"]} dist {r["dist"]} area {r["area"]:+.1%} pieces {r["pieces"]} holes {r["holes"]} {r["status"]} vertices {len(r["ring"] or [])} cells m2 {len(part[i]) * ST * ST}')

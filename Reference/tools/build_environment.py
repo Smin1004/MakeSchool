@@ -131,7 +131,9 @@ env = dict(
     walls=[dict(id='wall/86gil', name='용마산로86길 쪽 콘크리트 옹벽', located=False, height_m=-1, height_conf='미확보', material='콘크리트, 위에 난간', material_conf='관측 (로드뷰 2026-07)',
                 xz_conf='미확보 (로드뷰 촬영 지점을 좌표로 재지 않음. 배양관 북서쪽 86길 끝 부근)', note='안쪽 높은 단에 아이보리색 건물(배양관으로 추정)')],
     structures=[
-        dict(id='structure/hocheon_bridge', name='호천관 동쪽 외부 계단·연결 다리', located=True, x=54.8, z=89.4, top_y=round(54.7 - DATUM, 1), xz_conf='추정 (campus_local.json B02 #279 매스와 같은 것으로 판단)', top_y_conf='관측 (VWorld 3D)', note='공식 사진에서 호천관 동쪽 끝에서 언덕 쪽 데크로 이어지는 다리가 보임'),
+        dict(id='structure/hocheon_bridge', name='호천관 남쪽 연결 다리', mass_status='hold', located=True, x=44.5, z=74.0, x0=43.0, z0=82.0, x1=45.5, z1=66.0, width_m=5.0, top_y=-1, xz_conf='추정 (항공사진, ±2 m. B02 #279와는 다른 구조물)', width_conf='추정 (항공사진)', top_y_conf='미확보 (VWorld 3 m 이상 칸에 없음)', note='호천관 남동쪽에서 흥학관 쪽 데크로 이어지는 다리. 항공사진과 로드뷰에서 보임. 생성하지 않음'),
+        dict(id='structure/pitch_west_louver', name='운동장 서쪽 세로 루버 벽 매스', mass_status='hold', located=False, top_y=-1, xz_conf='미확보 (흥학관 남쪽에서 동아리관 쪽으로 이어짐)', top_y_conf='미확보', note='로드뷰 A2·A3에서 보임. 크기 미확보, 생성하지 않음'),
+        dict(id='structure/blue_roof', name='누리관 북쪽 하늘색 지붕 건물', mass_status='hold', located=True, x=-59.0, z=-13.0, top_y=-1, xz_conf='추정 (항공사진, ±2 m)', top_y_conf='미확보', note='공식 사진의 하늘색 금속 지붕 부속물과 같은 것으로 보임(추정). 생성하지 않음'),
         dict(id='structure/seoil_porch', name='서일관 북쪽 현관 포치', located=True, x=14.2, z=-35.9, top_y=round(57.7 - DATUM, 1), xz_conf='관측 계산 (VWorld의 낮은 매스 중심)', top_y_conf='관측 (VWorld 3D)', note='공식 사진의 중앙 포치와 같은 것으로 판단(추정)'),
         dict(id='structure/unknown_63', name='배양관·도서관 사이 낮은 구조물', located=True, x=-18.2, z=-102.2, top_y=round(63.0 - DATUM, 1), xz_conf='관측 (VWorld 3D)', top_y_conf='관측 (VWorld 3D)', note='지형보다 약 3.6 m 높음. 정체 미확인. 도서관 사진의 경사로 또는 덮개 구조일 수 있음'),
         dict(id='structure/jideok_ramp', name='지덕관 현관 앞 경사로 또는 계단', located=False, top_y=-1, xz_conf='미확보', top_y_conf='미확보', note='공식 사진: 흰 난간벽.')],
