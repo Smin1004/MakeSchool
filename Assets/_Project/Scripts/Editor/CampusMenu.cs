@@ -42,7 +42,7 @@ namespace MakeSchool.EditorTools
             log.AddRange(PathGenerator.Generate(model, terrain));
             foreach (var r in BuildingGenerator.GenerateAll(model, terrain))
             {
-                log.Add($"{r.code}: 삼각형 {r.triangles} → {r.prefabPath}");
+                log.Add($"{r.code}: 삼각형 LOD0 {r.lod0} / LOD1 {r.lod1} / LOD2 {r.lod2}, 관측 입면을 적용한 벽 {r.facadeWalls}개(색만 포함), 창 {r.windows}개 → {r.prefabPath}");
                 foreach (var n in r.notes) log.Add($"  {r.code} {n}");
             }
             foreach (var e in SupportCheck.Run(model)) if (!e.Ok) { log.Add("경고 " + e); Debug.LogWarning("[MakeSchool] " + e); }

@@ -74,6 +74,25 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - 변을 못 찾거나, 한쪽 모서리만 맞거나, Y 구간이 겹치거나, 물리면 외곽선이 꼬이면 만들지 않고 경고합니다.
 - 1층이 물린 곳의 빈 공간은 보행 격자에서 여전히 건물 안으로 셉니다(실제 컨트롤러는 들어갈 수 있음).
 
+## 입면 v2 (`FacadePlan`, `FacadeBuilder`, P3)
+
+- 입력: `Data/facade_rules.json`(P0, 출처는 `facade_rules_source.json`). **관측 면만** 적용하고 placeholder 면은 층 구분선만 둔다. 다른 면을 복사하지 않는다.
+- 문장으로 된 관측을 이렇게만 읽는다:
+  - `curtain_wall`이 있고 위치를 한정하는 말(저층·중앙·가운데·모서리·남쪽·북쪽·현관·맨 아래·일부·안쪽·최상)이 없으면 그 벽 전체를 커튼월로 만든다.
+  - 그렇지 않고 `window_type`이 있으면 층마다 창을 낸다. `bays`가 있으면 그 수만큼 나누고, `-1`이면 가로 띠창 하나로 단순화한다.
+  - 둘 다 없으면 색만 칠한다.
+  - 층 번호가 있는 띠(`bands`)만 그 층에 적용하고, 층을 모르는 띠는 적용하지 않는다.
+  - 한 변에 위치를 모르는 구역이 둘 이상이면 그 변에는 적용하지 않는다.
+- 벽은 좌표로 찾는다(`EdgeFinder`). 못 찾으면 경고만 한다. 면·구역마다 어떻게 처리했는지는 보고서 4절 "입면" 표에 있다.
+- 창은 벽에서 조금 띄운 유리판과 테두리이고, 커튼월은 유리판과 멀리언이다. 충돌체가 없고 벽을 뚫지 않아 창 깊이가 없다. 물린 층에서는 물린 벽 앞에 붙는다.
+- 치수(`facade_defaults.json`)와 색(`material_palette.json`, color_note를 보고 고른 대표색)은 **추정(임시)**이다. 텍스처는 쓰지 않는다(단색 URP Lit).
+- LOD:
+  - LOD0: 매스와 창
+  - LOD1: 매스와 층 구분선
+  - LOD2: 매스만. 박공·고리 블록은 LOD1 매스를 쓴다.
+  - 충돌체는 LOD0 매스에만 있다. 전환 높이도 임시값이다.
+- 같은 프리팹 안에 이름이 같은 오브젝트가 있으면 저장할 때마다 fileID가 바뀐다. 그래서 LOD2 오브젝트 이름은 `<id>_LOD2`이다.
+
 ## 로드뷰 시점 캡처 (`CompareCapture`)
 
 메뉴 `MakeSchool/검증/로드뷰 시점 캡처`. 시점은 `Data/compare_views.json`(P0), 출력은 `Docs/P1/compare/`. 세로 화각 94.5°는 추정입니다. 로드뷰 이미지는 저장하지 않습니다. `F1`은 높이 비교에 쓰지 않습니다(파일 이름과 목록에 표시). 시점 파일만 다시 가져올 때: `-executeMethod MakeSchool.EditorTools.Validation.CompareCapture.ImportViewsArg -p0commit <해시>`.
@@ -167,7 +186,7 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 
 ## 테스트와 성능
 
-- EditMode `BlockRulesTests`(블록 규칙, 지형), `AttachmentTests`(부착 부품), `ShapeTests`(박공·고리·물린 층·후보 출입구), PlayMode `FirstPersonControllerTests`(속도·계단·경사), `CampusWalkTests`(정문 → 28개 지점, 결과 `Docs/P1/walk_test.md`, 계단 2곳 오르기).
+- EditMode `BlockRulesTests`(블록 규칙, 지형), `AttachmentTests`(부착 부품), `ShapeTests`(박공·고리·물린 층·후보 출입구), `FacadeTests`(입면·LOD), PlayMode `FirstPersonControllerTests`(속도·계단·경사), `CampusWalkTests`(정문 → 28개 지점, 결과 `Docs/P1/walk_test.md`, 계단 2곳 오르기).
 - 성능: 메뉴 `MakeSchool/검증/성능 측정용 빌드` 후 `Builds/PerfProbe/MakeSchool.exe -perfprobe <결과.md>`. 결과와 조건은 `Docs/P1/perf_baseline.md`.
 - 빌드하면 `Assets/Settings`와 `ProjectSettings`가 자동으로 바뀐다(프리필터 값 등). 의도한 변경이 아니면 커밋하지 말고 되돌린다.
 

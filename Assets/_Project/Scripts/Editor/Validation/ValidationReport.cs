@@ -21,6 +21,46 @@ namespace MakeSchool.EditorTools.Validation
     {
         static string F(float v, string fmt = "0.00") => float.IsNaN(v) ? "–" : v.ToString(fmt, CultureInfo.InvariantCulture);
 
+        /// <summary>입면 적용 표 (관측 면만)와 건물별 LOD 삼각형 수.</summary>
+        public static void FacadeRows(StringBuilder sb, CampusModel m)
+        {
+            sb.AppendLine("### 입면 (P3 v2, 관측 면만)");
+            sb.AppendLine();
+            var plan = FacadePlan.Load();
+            if (plan == null) { sb.AppendLine("facade_rules.json 없음."); sb.AppendLine(); return; }
+            string src = Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.Data, "facade_rules_source.json");
+            sb.AppendLine($"입력: `facade_rules.json` ({plan.source}, P0 `{(File.Exists(src) ? (string)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(src))["commit"] : "?")}`). 관측 면 {plan.observedFaces}개만 적용하고 placeholder 면 {plan.placeholderFaces}개는 층 구분선만 둡니다(다른 면을 복사하지 않음).");
+            sb.AppendLine();
+            sb.AppendLine("창 크기·간격·창턱 높이·멀리언 간격·유리 띄움과 색은 사진에서 재지 않은 값입니다: `facade_defaults.json`, `material_palette.json`의 **추정(임시)**. 벽을 뚫지 않아 창 깊이는 없습니다.");
+            sb.AppendLine();
+            sb.AppendLine("| 건물 | 면 | 구역 | 벽 | 처리 |");
+            sb.AppendLine("|---|---|---|---|---|");
+            foreach (var r in plan.rows)
+            {
+                string res = r.result;
+                var w = r.wall;
+                if (w != null)
+                {
+                    var k = m.Find(w.building)?.blocks.Find(q => q.id == w.blockId);
+                    if (k == null) res = "**블록 없음 → 적용 안 함**; " + res;
+                    else if (FacadePlan.Resolve(w, k, Polygon2D.Clean(k.Outline()), out string err) == -1) res = $"**벽을 못 찾음({err}) → 적용 안 함**; " + res;
+                }
+                sb.AppendLine($"| {r.building} | {r.face} | {r.zone} | {r.edge} | {res} |");
+            }
+            sb.AppendLine();
+            sb.AppendLine("| 건물 | LOD0 삼각형 (매스 + 창) | LOD1 (매스 + 층 구분선) | LOD2 (매스만) |");
+            sb.AppendLine("|---|---|---|---|");
+            foreach (var b in m.buildings)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ProjectPaths.BuildingPrefab(b.code));
+                var lg = prefab != null ? prefab.GetComponent<LODGroup>() : null;
+                if (lg == null) { sb.AppendLine($"| {b.code} | – | – | – |"); continue; }
+                int T(int i) => lg.GetLODs()[i].renderers.Where(x => x != null).Sum(x => x.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3);
+                sb.AppendLine($"| {b.code} | {T(0)} | {T(1)} | {T(2)} |");
+            }
+            sb.AppendLine();
+        }
+
         /// <summary>박공·고리·물린 층 표. 임시 치수를 쓴 블록이 있으면 true.</summary>
         public static bool ShapeRows(StringBuilder sb, CampusModel m)
         {
@@ -226,6 +266,7 @@ namespace MakeSchool.EditorTools.Validation
             sb.AppendLine();
 
             bool tempShape = ShapeRows(sb, m);
+            FacadeRows(sb, m);
             sb.AppendLine("### 보류 블록 (mass_status = hold)");
             sb.AppendLine();
             var held = m.buildings.SelectMany(b => b.heldBlocks.Select(k => (b, k))).ToList();
@@ -264,6 +305,7 @@ namespace MakeSchool.EditorTools.Validation
             }
             sum.AppendLine("- 독립 자료인 OSM 외곽선과의 차이(OSM 꼭짓점에서 블록 외곽선까지 최대 거리): " + string.Join(", ", osmMax.Select(o => $"{o.code} {o.max:0.0} m")) + ". 어느 쪽이 맞는지는 이 수치로 판단할 수 없습니다.");
             sum.AppendLine("- **도로·보도 폭과 계단 단 수는 실측이 아니라 임시값(추정(임시))입니다** (7절).");
+            sum.AppendLine("- **입면의 창 치수·간격·색과 LOD 전환값은 실측이 아니라 임시값(추정(임시))입니다** (4절 입면).");
             if (tempShape) sum.AppendLine("- **고리 두께나 물린 층 깊이에 실측이 아닌 임시값(추정(임시))을 쓴 블록이 있습니다** (4절).");
             sum.AppendLine("- 위성사진·로드뷰와의 대조는 아직 하지 않았습니다.");
             sb.Replace("@@SUMMARY@@", sum.ToString());

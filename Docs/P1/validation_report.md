@@ -13,6 +13,7 @@
 - 정리한 외곽선과 측정 외곽선의 거리: 최대 3.92 m. 1.5 m를 넘는 블록: B02_Hocheon#286 1.67 m, B02_Hocheon#290 1.67 m, B07_Library#31 3.92 m. (도서관 #31은 측정 외곽선이 원통 계단 타워를 포함해서 차이가 큼)
 - 독립 자료인 OSM 외곽선과의 차이(OSM 꼭짓점에서 블록 외곽선까지 최대 거리): B05_Jideok 22.8 m, B02_Hocheon 13.5 m, B01_Heunghak 4.0 m, B08_Baeyang 3.8 m, B03_Sejong 2.8 m, B07_Library 2.4 m, B04_Seoil 2.4 m, B06_Nuri 2.3 m, B09_Club 1.6 m. 어느 쪽이 맞는지는 이 수치로 판단할 수 없습니다.
 - **도로·보도 폭과 계단 단 수는 실측이 아니라 임시값(추정(임시))입니다** (7절).
+- **입면의 창 치수·간격·색과 LOD 전환값은 실측이 아니라 임시값(추정(임시))입니다** (4절 입면).
 - **고리 두께나 물린 층 깊이에 실측이 아닌 임시값(추정(임시))을 쓴 블록이 있습니다** (4절).
 - 위성사진·로드뷰와의 대조는 아직 하지 않았습니다.
 
@@ -223,6 +224,65 @@
 | B04_Seoil#pediment | 박공 | 처마 Y 34.70, 용마루 Y 38.30 | – | 관측 (VWorld 칸 74.7~78.3 m, 공식 사진의 삼각 박공) |
 | B08_Baeyang#4 | 박공 | 처마 Y 50.40, 용마루 Y 55.10 | – | 관측 (VWorld 격자에 두 경사면을 맞춤, 잔차 0.05 m. 항공사진의 박공과 일치) |
 
+### 입면 (P3 v2, 관측 면만)
+
+입력: `facade_rules.json` (draft-1, P0 `fbd3fa16fa8e1a9063cb1c42194a38ea8138dad1`). 관측 면 18개만 적용하고 placeholder 면 22개는 층 구분선만 둡니다(다른 면을 복사하지 않음).
+
+창 크기·간격·창턱 높이·멀리언 간격·유리 띄움과 색은 사진에서 재지 않은 값입니다: `facade_defaults.json`, `material_palette.json`의 **추정(임시)**. 벽을 뚫지 않아 창 깊이는 없습니다.
+
+| 건물 | 면 | 구역 | 벽 | 처리 |
+|---|---|---|---|---|
+| B01_Heunghak | N | main | B01_Heunghak#214 변 3 | 커튼월 "세로 프레임 + 유리" |
+| B01_Heunghak | W | main | B01_Heunghak#214 변 0 | 창·커튼월 정보 없음 → 색만; 띠 "유리 로비": 층 미확보 → 적용 안 함; 띠 "세로 창 박스": 층 미확보 → 적용 안 함; 띠 "기둥이 드러난 개방층": 층 미확보 → 적용 안 함; 띠 "돌출 박스(상단 엠블럼 사인)": 층 미확보 → 적용 안 함 |
+| B02_Hocheon | S | left | – | 벽 미확보 → 적용 안 함 (베이 미확보 → 가로 띠창 "왼쪽 구간: 층마다 3~5쪽 창") |
+| B02_Hocheon | S | middle | – | 벽 미확보 → 적용 안 함 (창 정보 없음 (커튼월 "가운데 구간이 저층부터 상층까지 이어지는 유리 커튼월"은 위치를 몰라 적용 안 함)) |
+| B02_Hocheon | S | right | – | 벽 미확보 → 적용 안 함 (창·커튼월 정보 없음 → 색만) |
+| B02_Hocheon | S | face | – | 벽 미확보 → 적용 안 함 (창 3칸 "저층부: 격자 창") |
+| B02_Hocheon | W | podium | B02_Hocheon#311 변 5 | 베이 미확보 → 가로 띠창 "세로 띠창" |
+| B02_Hocheon | W | tower | B02_Hocheon#290 변 3 | 같은 변에 위치를 모르는 구역 2개 → 적용 안 함 |
+| B02_Hocheon | W | tower | B02_Hocheon#286 변 6 | 베이 미확보 → 가로 띠창 "타워부는 세로 핀 사이" |
+| B02_Hocheon | W | groove | B02_Hocheon#290 변 3 | 같은 변에 위치를 모르는 구역 2개 → 적용 안 함 |
+| B02_Hocheon | W | face | – | 벽 미확보 → 적용 안 함 (창·커튼월 정보 없음 → 색만) |
+| B03_Sejong | S | corner | – | 벽 미확보 → 적용 안 함 (창 1칸 "층마다 모서리 곡면 창") |
+| B03_Sejong | W | long | B03_Sejong#174 변 9 | 창·커튼월 정보 없음 → 색만; 띠 "9단" 1~9층: 창 4칸 "구간마다 층별 가로 띠창(여러 쪽으로 분할)" |
+| B03_Sejong | W | curved | – | 벽 미확보 → 적용 안 함 (창·커튼월 정보 없음 → 색만) |
+| B04_Seoil | N | wing | B04_Seoil#79 변 0 | 같은 변에 위치를 모르는 구역 3개 → 적용 안 함 |
+| B04_Seoil | N | projection | B04_Seoil#79 변 0 | 같은 변에 위치를 모르는 구역 3개 → 적용 안 함 |
+| B04_Seoil | N | center | B04_Seoil#79 변 0 | 같은 변에 위치를 모르는 구역 3개 → 적용 안 함 |
+| B04_Seoil | N | face | B04_Seoil#79 변 0 | 창·커튼월 정보 없음 → 색만 |
+| B05_Jideok | N | main | B05_Jideok#90 변 8 | 창 4칸 "구간마다 층별 가로 띠창(4쪽 안팎)"; 띠 "최상 2개 층이 벽면보다 돌출" 6~7층: 띠 값 없음 → 구역 값 |
+| B05_Jideok | E | main | B05_Jideok#90 변 7 | 베이 미확보 → 가로 띠창 "층별 띠창" |
+| B06_Nuri | N | tower | – | 벽 미확보 → 적용 안 함 (베이 미확보 → 가로 띠창 "주동: 작은 창 세로 1열(5개 보임)") |
+| B06_Nuri | N | low_wing | – | 벽 미확보 → 적용 안 함 (베이 미확보 → 가로 띠창 "저층 날개: 가로 창과 세로 창 혼합") |
+| B06_Nuri | N | lowest | – | 벽 미확보 → 적용 안 함 (창·커튼월 정보 없음 → 색만) |
+| B06_Nuri | N | face | – | 벽 미확보 → 적용 안 함 (창·커튼월 정보 없음 → 색만) |
+| B06_Nuri | S | face | – | 벽 미확보 → 적용 안 함 (베이 미확보 → 가로 띠창 "세로 띠 형태의 녹색 유리 구간" (커튼월 "주동 중앙부에 여러 층 높이의 녹색 유리 격자"은 위치를 몰라 적용 안 함)) |
+| B06_Nuri | W | face | B06_Nuri#94 변 6 | 커튼월 "격자형 청록 반사 유리 커튼월" |
+| B06_Nuri | W | face | B06_Nuri#141 변 0 | 커튼월 "격자형 청록 반사 유리 커튼월" |
+| B07_Library | N | cylinder | B07_Library#cylinder 변 -1 | 베이 미확보 → 가로 띠창 "원통: 층마다 곡면 띠창"; 띠 "출입구층" 1~1층: 띠 값 없음 → 구역 값; 띠 "띠창 11단" 2~12층: 띠 값 없음 → 구역 값 |
+| B07_Library | N | slab | B07_Library#31 변 8 | 베이 미확보 → 가로 띠창 "판상: 층마다 가로 슬롯 창 1개 + 작은 창 1개" |
+| B07_Library | N | face | B07_Library#31 변 8 | 창·커튼월 정보 없음 → 색만 |
+| B07_Library | N | face | B07_Library#cylinder 변 -1 | 창·커튼월 정보 없음 → 색만 |
+| B08_Baeyang | N | pavilion | B08_Baeyang#4 변 0 | 창·커튼월 정보 없음 → 색만; 띠 "포르티코 2개 층" 1~2층: 창 정보 없음 (커튼월 "현관 안쪽 2개 층 높이 유리"은 위치를 몰라 적용 안 함); 띠 "창 5단" 3~7층: 창 3칸 "격자 분할 창, 최상단은 작은 창 한 쌍" |
+| B08_Baeyang | W | face | B08_Baeyang#26 변 6 | 베이 미확보 → 가로 띠창 "층마다 격자 창" |
+| B09_Club | S | main | B09_Club#162 변 0 | 베이 미확보 → 가로 띠창 "상부 세로 창" (커튼월 "저층 모서리 유리"은 위치를 몰라 적용 안 함) |
+| B09_Club | W | main | B09_Club#162 변 3 | 베이 미확보 → 가로 띠창 "상부: 세로로 긴 창, 폭이 서로 다름" (커튼월 "남쪽 저층: 통유리(청록), 가로 2~3단 분할"은 위치를 몰라 적용 안 함) |
+| B11_Kindergarten | N | face | B11_Kindergarten#227 변 5 | 창 3칸 "석재 벽 사이 세로 창" (커튼월 "정문 쪽 곡면 모서리가 여러 층 높이 유리 커튼월"은 위치를 몰라 적용 안 함); 띠 "창 3단": 층 미확보 → 적용 안 함 |
+
+| 건물 | LOD0 삼각형 (매스 + 창) | LOD1 (매스 + 층 구분선) | LOD2 (매스만) |
+|---|---|---|---|
+| B01_Heunghak | 1100 | 164 | 12 |
+| B02_Hocheon | 1248 | 1108 | 108 |
+| B03_Sejong | 876 | 516 | 76 |
+| B04_Seoil | 626 | 626 | 326 |
+| B05_Jideok | 1122 | 772 | 96 |
+| B06_Nuri | 1890 | 1104 | 156 |
+| B07_Library | 3298 | 2410 | 196 |
+| B08_Baeyang | 3134 | 2944 | 512 |
+| B09_Club | 132 | 92 | 12 |
+| B10_MainGate | – | – | – |
+| B11_Kindergarten | 298 | 178 | 24 |
+
 ### 보류 블록 (mass_status = hold)
 
 매스를 만들지 않았고 아래 수치·평면 검사에서도 빠져 있습니다.
@@ -405,29 +465,29 @@ TIN 삼각형 2156개, 단 1개
 주변 블록: OSM 높이 있는 9동 생성, 높이 없는 29동은 지어내지 않고 생략
 경고: way/1416050582 띠 없음
 길: 도로 13개, 보도 21개, 계단 2곳, 삼각형 35084 (폭·단 수는 추정(임시))
-B01_Heunghak: 삼각형 164 → Assets/_Project/Buildings/B01_Heunghak/Prefabs/B01_Heunghak_Exterior.prefab
+B01_Heunghak: 삼각형 LOD0 1100 / LOD1 164 / LOD2 12, 관측 입면을 적용한 벽 2개(색만 포함), 창 0개 → Assets/_Project/Buildings/B01_Heunghak/Prefabs/B01_Heunghak_Exterior.prefab
   B01_Heunghak 경고: B01_Heunghak#214 물린 층 Y 0.0~3.7: 블록 높이에 맞춰 0.3~3.7으로 자름
   B01_Heunghak B01_Heunghak#214 물린 층 Y 0.0~3.7: 물린 깊이 미확보 → 추정(임시) 0.60 m
   B01_Heunghak B01_Heunghak#214 물린 층 Y 11.3~13.8: 물린 깊이 미확보 → 추정(임시) 0.60 m
-B02_Hocheon: 삼각형 1108 → Assets/_Project/Buildings/B02_Hocheon/Prefabs/B02_Hocheon_Exterior.prefab
+B02_Hocheon: 삼각형 LOD0 1248 / LOD1 1108 / LOD2 108, 관측 입면을 적용한 벽 2개(색만 포함), 창 14개 → Assets/_Project/Buildings/B02_Hocheon/Prefabs/B02_Hocheon_Exterior.prefab
   B02_Hocheon B02_Hocheon#279: 보류(hold) → 매스 생성 안 함. 호천관 E면 남쪽 끝의 낮은 돌출물(항공사진). 용도 미확인. 남쪽 연결 다리는 다른 구조물(environment.json)
   B02_Hocheon B02_Hocheon#284: 보류(hold) → 매스 생성 안 함. 지붕 둘레를 따라 이어진 태양광 패널 골조(항공사진). 속이 찬 매스가 아님. 만들 때는 Y 44.7의 골조로 따로 모델링할 대상
   B02_Hocheon B02_Hocheon#284b: 보류(hold) → 매스 생성 안 함. 지붕 둘레를 따라 이어진 태양광 패널 골조(항공사진). 속이 찬 매스가 아님. 만들 때는 Y 44.7의 골조로 따로 모델링할 대상
-B03_Sejong: 삼각형 516 → Assets/_Project/Buildings/B03_Sejong/Prefabs/B03_Sejong_Exterior.prefab
-B04_Seoil: 삼각형 626 → Assets/_Project/Buildings/B04_Seoil/Prefabs/B04_Seoil_Exterior.prefab
+B03_Sejong: 삼각형 LOD0 876 / LOD1 516 / LOD2 76, 관측 입면을 적용한 벽 1개(색만 포함), 창 36개 → Assets/_Project/Buildings/B03_Sejong/Prefabs/B03_Sejong_Exterior.prefab
+B04_Seoil: 삼각형 LOD0 626 / LOD1 626 / LOD2 326, 관측 입면을 적용한 벽 1개(색만 포함), 창 0개 → Assets/_Project/Buildings/B04_Seoil/Prefabs/B04_Seoil_Exterior.prefab
   B04_Seoil B04_Seoil#79: 블록 바닥 Y 14.0보다 지면이 0.9 m 낮음 → 기초 스커트
   B04_Seoil B04_Seoil#ring: 고리 안쪽 반지름 미확보 → 추정(임시) 두께 0.50 m
   B04_Seoil B04_Seoil#porch: 보류(hold) → 매스 생성 안 함. 기둥으로 받친 열린 포치(공식 사진). 속이 찬 매스로 압출하면 현관이 막힘. 기둥과 지붕으로 따로 모델링할 대상
-B05_Jideok: 삼각형 772 → Assets/_Project/Buildings/B05_Jideok/Prefabs/B05_Jideok_Exterior.prefab
-B06_Nuri: 삼각형 1104 → Assets/_Project/Buildings/B06_Nuri/Prefabs/B06_Nuri_Exterior.prefab
-B07_Library: 삼각형 2410 → Assets/_Project/Buildings/B07_Library/Prefabs/B07_Library_Exterior.prefab
+B05_Jideok: 삼각형 LOD0 1122 / LOD1 772 / LOD2 96, 관측 입면을 적용한 벽 2개(색만 포함), 창 35개 → Assets/_Project/Buildings/B05_Jideok/Prefabs/B05_Jideok_Exterior.prefab
+B06_Nuri: 삼각형 LOD0 1890 / LOD1 1104 / LOD2 156, 관측 입면을 적용한 벽 2개(색만 포함), 창 0개 → Assets/_Project/Buildings/B06_Nuri/Prefabs/B06_Nuri_Exterior.prefab
+B07_Library: 삼각형 LOD0 3298 / LOD1 2410 / LOD2 196, 관측 입면을 적용한 벽 2개(색만 포함), 창 396개 → Assets/_Project/Buildings/B07_Library/Prefabs/B07_Library_Exterior.prefab
   B07_Library B07_Library#31: 블록 바닥 Y 19.0보다 지면이 2.5 m 낮음 → 기초 스커트
   B07_Library B07_Library#cylinder: 블록 바닥 Y 19.0보다 지면이 2.6 m 낮음 → 기초 스커트
   B07_Library B07_Library#53: 보류(hold) → 매스 생성 안 함. 원통을 가로지르는 폭 약 3 m, 주 지붕보다 12.3 m 높은 띠. 공식 사진과 항공사진에 모두 보이지 않아 모형 오류일 수 있음(정체 미확인, 삭제하지 않고 보류)
-B08_Baeyang: 삼각형 2944 → Assets/_Project/Buildings/B08_Baeyang/Prefabs/B08_Baeyang_Exterior.prefab
-B09_Club: 삼각형 92 → Assets/_Project/Buildings/B09_Club/Prefabs/B09_Club_Exterior.prefab
-B10_MainGate: 삼각형 0 → Assets/_Project/Buildings/B10_MainGate/Prefabs/B10_MainGate_Exterior.prefab
+B08_Baeyang: 삼각형 LOD0 3134 / LOD1 2944 / LOD2 512, 관측 입면을 적용한 벽 2개(색만 포함), 창 19개 → Assets/_Project/Buildings/B08_Baeyang/Prefabs/B08_Baeyang_Exterior.prefab
+B09_Club: 삼각형 LOD0 132 / LOD1 92 / LOD2 12, 관측 입면을 적용한 벽 2개(색만 포함), 창 4개 → Assets/_Project/Buildings/B09_Club/Prefabs/B09_Club_Exterior.prefab
+B10_MainGate: 삼각형 LOD0 0 / LOD1 0 / LOD2 0, 관측 입면을 적용한 벽 0개(색만 포함), 창 0개 → Assets/_Project/Buildings/B10_MainGate/Prefabs/B10_MainGate_Exterior.prefab
   B10_MainGate 매스 없음 (마커만)
-B11_Kindergarten: 삼각형 178 → Assets/_Project/Buildings/B11_Kindergarten/Prefabs/B11_Kindergarten_Exterior.prefab
+B11_Kindergarten: 삼각형 LOD0 298 / LOD1 178 / LOD2 24, 관측 입면을 적용한 벽 1개(색만 포함), 창 12개 → Assets/_Project/Buildings/B11_Kindergarten/Prefabs/B11_Kindergarten_Exterior.prefab
   B11_Kindergarten B11_Kindergarten#227: 블록 바닥 Y -0.5보다 지면이 0.8 m 낮음 → 기초 스커트
 ```

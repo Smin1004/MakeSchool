@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using MakeSchool.Data;
 using MakeSchool.Geo;
@@ -24,18 +25,21 @@ namespace MakeSchool.EditorTools.Generation
         public class Result
         {
             public string code; public string prefabPath; public int triangles; public List<string> notes = new();
+            /// <summary>LOD별 삼각형 수 (LOD0 = 매스 + 입면, LOD1 = 매스, LOD2 = 매스만).</summary>
+            public int lod0, lod1, lod2, facadeWalls, windows;
         }
 
         public static List<Result> GenerateAll(CampusModel model, TerrainModel terrain)
         {
             var results = new List<Result>();
+            var plan = FacadePlan.Load();
             try
             {
                 for (int i = 0; i < model.buildings.Count; i++)
                 {
                     var b = model.buildings[i];
                     EditorUtility.DisplayProgressBar("MakeSchool", $"건물 생성 {b.code}", (float)i / model.buildings.Count);
-                    results.Add(Generate(b, terrain));
+                    results.Add(Generate(b, terrain, plan));
                 }
             }
             finally
@@ -46,7 +50,7 @@ namespace MakeSchool.EditorTools.Generation
             return results;
         }
 
-        public static Result Generate(BuildingSpec b, TerrainModel terrain)
+        public static Result Generate(BuildingSpec b, TerrainModel terrain, FacadePlan plan = null)
         {
             var res = new Result { code = b.code, prefabPath = ProjectPaths.BuildingPrefab(b.code) };
             string dir = $"{ProjectPaths.Buildings}/{b.code}";
@@ -69,6 +73,9 @@ namespace MakeSchool.EditorTools.Generation
             var info = root.AddComponent<BuildingInfo>();
             info.code = b.code; info.displayName = b.name; info.schema = b.schema; info.groundFloorY = b.groundFloorY;
             var lod0 = new GameObject("LOD0"); lod0.transform.SetParent(root.transform, false);
+            GameObject lod2 = null;
+            var lods = new[] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
+            var bWalls = plan?.walls.Where(w => w.building == b.code).ToList() ?? new List<FacadePlan.Wall>();
             var mats = new[] { GreyboxMaterials.Wall, GreyboxMaterials.FloorBand, GreyboxMaterials.Roof, GreyboxMaterials.Basement };
             var renderers = new List<Renderer>();
             var meshes = new List<Mesh>();
@@ -80,20 +87,90 @@ namespace MakeSchool.EditorTools.Generation
                 // 옥탑의 ground_floor_y = 받치는 블록의 지붕 슬래브 Y. 어긋나면 보정하지 않고 SupportCheck가 경고한다.
                 float baseY = k.BottomY;
                 float groundMin = GroundMin(k, outline, terrain);
-                var mb = new MeshBuilder(4) { origin = pivot };
+                // 입면: 이 블록의 관측 벽을 좌표로 찾는다. 같은 변에 여러 구역이면 face가 아닌 구역을 쓴다
+                var found = new Dictionary<int, FacadePlan.Wall>();
+                foreach (var w in bWalls.Where(w => w.blockId == k.id))
+                {
+                    int ei = FacadePlan.Resolve(w, k, outline, out string err);
+                    if (ei == -1) { res.notes.Add($"경고: 입면 {w.building}/{w.face}/{w.zone} {k.id}: 벽을 못 찾음 ({err}) → 적용 안 함"); continue; }
+                    if (!found.TryGetValue(ei, out var had) || had.zone == "face") found[ei] = w;
+                }
+                res.facadeWalls += found.Count;
+                var blockMats = new List<Material>(mats);
+                var edgeSub = new Dictionary<int, int>();
+                foreach (var kv in found)
+                {
+                    var c = FacadeConfig.Pick(kv.Value.colorKey, "wall");
+                    if (c == null) continue;
+                    string mn = "Fa_" + ColorUtility.ToHtmlStringRGB(c.Value);
+                    int si = blockMats.FindIndex(x => x.name == "Greybox_" + mn);
+                    if (si < 0) { blockMats.Add(GreyboxMaterials.Get(mn, c.Value)); si = blockMats.Count - 1; }
+                    edgeSub[kv.Key] = si;
+                }
+                var mb = new MeshBuilder(blockMats.Count) { origin = pivot };
+                if (edgeSub.Count > 0) mb.SubFor = (p, q, s) => s == SubWall && EdgeOf(outline, p, q, edgeSub) is int j ? edgeSub[j] : s;
                 if (!BuildBlock(mb, k, outline, baseY, groundMin, SupportCheck.IsElevated(b, k), res)) continue;
 
                 var mesh = mb.ToMesh($"{b.code}_{SafeId(k.id)}");
                 meshes.Add(mesh);
                 res.triangles += mb.TriangleCount;
+                res.lod0 += mb.TriangleCount; res.lod1 += mb.TriangleCount;
 
                 var go = new GameObject(SafeId(k.id));
                 go.transform.SetParent(lod0.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = mats;
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = blockMats.ToArray();
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
                 renderers.Add(mr);
+                lods[0].Add(mr); lods[1].Add(mr);
+
+                // LOD0 입면 (창·커튼월)
+                if (found.Values.Any(w => w.kind != FacadePlan.Kind.None || w.bands.Any(r => r.kind != FacadePlan.Kind.None)))
+                {
+                    var fMats = new List<Material>(); var fSub = new Dictionary<string, int>();
+                    int Sub(Color c, float smooth) { string n = "Fa_" + ColorUtility.ToHtmlStringRGB(c) + (smooth > 0.5f ? "_glass" : ""); if (!fSub.TryGetValue(n, out int i)) { fMats.Add(GreyboxMaterials.Get(n, c, smooth)); i = fSub[n] = fMats.Count - 1; } return i; }
+                    float gs = FacadeConfig.D("glass_smoothness");
+                    var subs = found.ToDictionary(kv => kv.Key, kv => (g: Sub(FacadeConfig.Pick(kv.Value.colorKey, "glass") ?? FacadeConfig.DefaultGlass, gs), f: Sub(FacadeConfig.Pick(kv.Value.colorKey, "frame") ?? FacadeConfig.DefaultFrame, 0.2f)));
+                    var fm = new MeshBuilder(fMats.Count) { origin = pivot };
+                    var bands = BlockShapes.Bands(k, outline, levels0(k, baseY), k.RoofSlabY, new List<string>());
+                    foreach (var kv in found)
+                    {
+                        var fb = new FacadeBuilder(fm, subs[kv.Key].g, subs[kv.Key].f);
+                        if (kv.Key == -2)
+                            for (int i = 0; i < outline.Count; i++) fb.Wall(k, kv.Value, outline[i], outline[(i + 1) % outline.Count], y => 0, res.notes, true);
+                        else
+                        {
+                            int ei = kv.Key;
+                            fb.Wall(k, kv.Value, outline[ei], outline[(ei + 1) % outline.Count],
+                                y => bands.Where(bd => bd.sel.Contains(ei) && y > bd.y0 && y < bd.y1).Select(bd => bd.inset).DefaultIfEmpty(0).Max(), res.notes);
+                        }
+                        res.windows += fb.windows;
+                    }
+                    if (fm.TriangleCount > 0)
+                    {
+                        var fmesh = fm.ToMesh($"{b.code}_{SafeId(k.id)}_Facade"); meshes.Add(fmesh);
+                        var fgo = new GameObject(SafeId(k.id) + "_Facade"); fgo.transform.SetParent(lod0.transform, false);
+                        fgo.AddComponent<MeshFilter>().sharedMesh = fmesh;
+                        var fr = fgo.AddComponent<MeshRenderer>(); fr.sharedMaterials = fMats.ToArray();
+                        GameObjectUtility.SetStaticEditorFlags(fgo, StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+                        lods[0].Add(fr); res.lod0 += fm.TriangleCount; res.triangles += fm.TriangleCount;
+                    }
+                }
+
+                // LOD2: 매스만 (층 구분선·파라펫 안쪽 없음). 박공·고리는 LOD1 매스를 그대로 씀
+                var sm = new MeshBuilder(blockMats.Count) { origin = pivot, SubFor = mb.SubFor };
+                if (k.roof == null && !k.IsRing && BuildSimple(sm, k, outline, baseY, groundMin, SupportCheck.IsElevated(b, k)))
+                {
+                    if (lod2 == null) { lod2 = new GameObject("LOD2"); lod2.transform.SetParent(root.transform, false); }
+                    var smesh = sm.ToMesh($"{b.code}_{SafeId(k.id)}_LOD2"); meshes.Add(smesh);
+                    var sgo = new GameObject(SafeId(k.id) + "_LOD2"); sgo.transform.SetParent(lod2.transform, false);
+                    sgo.AddComponent<MeshFilter>().sharedMesh = smesh;
+                    var sr = sgo.AddComponent<MeshRenderer>(); sr.sharedMaterials = blockMats.ToArray();
+                    GameObjectUtility.SetStaticEditorFlags(sgo, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+                    lods[2].Add(sr); res.lod2 += sm.TriangleCount;
+                }
+                else { lods[2].Add(mr); res.lod2 += mb.TriangleCount; }
 
                 info.blocks.Add(new BuildingInfo.BlockInfo
                 {
@@ -123,7 +200,8 @@ namespace MakeSchool.EditorTools.Generation
             if (renderers.Count > 0)
             {
                 var lg = root.AddComponent<LODGroup>();
-                lg.SetLODs(new[] { new LOD(0.01f, renderers.ToArray()) });
+                var h = FacadeConfig.Defaults["lod_screen_heights"].Select(x => (float)x).ToArray();
+                lg.SetLODs(new[] { new LOD(h[0], lods[0].ToArray()), new LOD(h[1], lods[1].ToArray()), new LOD(h[2], lods[2].ToArray()) });
                 lg.RecalculateBounds();
             }
             else res.notes.Add("매스 없음 (마커만)");
@@ -136,6 +214,35 @@ namespace MakeSchool.EditorTools.Generation
             PrefabUtility.SaveAsPrefabAsset(root, res.prefabPath);
             Object.DestroyImmediate(root);
             return res;
+        }
+
+        static float levels0(BlockSpec k, float baseY) { var l = k.FloorLevels(); return k.floorsBelow == 0 ? baseY : Mathf.Min(l[0], baseY); }
+
+        /// <summary>외곽선(또는 물린 외곽선)의 조각 p→q가 원래 외곽선의 어느 변 위에 있는지. 물린 깊이만큼 떨어져 있어도 같은 변으로 본다.</summary>
+        static int? EdgeOf(List<Vector2> o, Vector2 p, Vector2 q, Dictionary<int, int> want)
+        {
+            if (want.ContainsKey(-2)) return -2;
+            Vector2 mid = (p + q) * 0.5f, d = (q - p).normalized;
+            foreach (int j in want.Keys)
+            {
+                Vector2 a = o[j], b = o[(j + 1) % o.Count]; float len = (b - a).magnitude; Vector2 e = (b - a) / len;
+                if (Vector2.Dot(d, e) < 0.99f) continue;
+                float s = Vector2.Dot(mid - a, e), dist = Mathf.Abs(Polygon2D.Cross(e, mid - a));
+                if (s > -0.1f && s < len + 0.1f && dist < 1.5f) return j;
+            }
+            return null;
+        }
+
+        /// <summary>LOD2 매스: 바닥에서 최고점까지 벽 한 겹 + 윗면 + 밑면.</summary>
+        static bool BuildSimple(MeshBuilder mb, BlockSpec k, List<Vector2> outline, float baseY, float groundMin, bool elevated)
+        {
+            if (float.IsNaN(k.groundFloorY) || float.IsNaN(k.TopY) || k.TopY - baseY < 0.5f) return false;
+            float bottom = levels0(k, baseY);
+            if (!elevated && !float.IsInfinity(groundMin) && groundMin < bottom - 0.05f) bottom = groundMin - 0.5f;
+            mb.Walls(SubWall, outline, bottom, k.TopY);
+            mb.Cap(SubRoof, outline, k.TopY, up: true);
+            mb.Cap(SubBasement, outline, bottom, up: false);
+            return true;
         }
 
         static float GroundMin(BlockSpec k, List<Vector2> outline, TerrainModel terrain)

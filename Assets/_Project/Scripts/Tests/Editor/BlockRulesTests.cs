@@ -114,7 +114,14 @@ namespace MakeSchool.Tests
                 var before = files.Select(System.IO.File.ReadAllText).ToArray();
                 BuildingGenerator.Generate(b, null);
                 AssetDatabase.SaveAssets();
-                for (int i = 0; i < files.Length; i++) Assert.AreEqual(before[i], System.IO.File.ReadAllText(files[i]), files[i] + " 재생성 결과가 다름");
+                for (int i = 0; i < files.Length; i++)
+                {
+                    string after = System.IO.File.ReadAllText(files[i]);
+                    if (before[i] == after) continue;
+                    var x = before[i].Split('\n'); var y = after.Split('\n');
+                    int d = 0; while (d < x.Length && d < y.Length && x[d] == y[d]) d++;
+                    Assert.Fail($"{files[i]} 재생성 결과가 다름: {d + 1}번째 줄 \"{(d < x.Length ? x[d] : "")}\" → \"{(d < y.Length ? y[d] : "")}\"");
+                }
             }
             finally { AssetDatabase.DeleteAsset(dir); }
         }

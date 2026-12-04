@@ -95,6 +95,8 @@ namespace MakeSchool.EditorTools.Generation
         public class Band
         {
             public float y0, y1; public List<Vector2> outline; public float inset; public bool provisional; public int edges;
+            /// <summary>물린 변 번호 (외곽선 기준).</summary>
+            public HashSet<int> sel = new();
             /// <summary>물린 변마다 원래 변과 안으로 들어간 벽 사이의 수평면 (a, b, b', a').</summary>
             public List<Vector2[]> ledges = new();
         }
@@ -123,7 +125,7 @@ namespace MakeSchool.EditorTools.Generation
                 if (sel.Count == 0) continue;
                 var band = Inset(outline, sel, inset);
                 if (band == null) { notes.Add($"경고: {id}: {inset:0.0} m 물리면 외곽선이 꼬임 → 만들지 않음"); continue; }
-                band.y0 = y0; band.y1 = y1; band.inset = inset; band.provisional = prov; band.edges = sel.Count;
+                band.y0 = y0; band.y1 = y1; band.inset = inset; band.provisional = prov; band.edges = sel.Count; band.sel = sel;
                 if (prov) notes.Add($"{id}: 물린 깊이 미확보 → 추정(임시) {inset:0.00} m");
                 res.Add(band);
             }

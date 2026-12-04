@@ -1,0 +1,97 @@
+using System.Collections.Generic;
+using System.Linq;
+using MakeSchool.Data;
+using MakeSchool.Geo;
+using UnityEngine;
+
+namespace MakeSchool.EditorTools.Generation
+{
+    /// <summary>
+    /// 관측 면의 창·커튼월 메시(LOD0 전용, 충돌체 없음). 벽면에서 glass_offset_m만큼 띄운 유리판과 테두리.
+    /// 치수는 모두 facade_defaults.json의 추정(임시)값이다. 벽을 뚫지 않으므로 창 깊이는 표현하지 않는다.
+    /// </summary>
+    public class FacadeBuilder
+    {
+        readonly MeshBuilder _mb; readonly int _glass, _frame;
+        readonly float sill, head, margin, pier, minW, off, frame, mSpace, mWidth, mDepth;
+        public int windows;
+
+        public FacadeBuilder(MeshBuilder mb, int glassSub, int frameSub)
+        {
+            _mb = mb; _glass = glassSub; _frame = frameSub;
+            var d = FacadeConfig.Defaults;
+            float F(string k) => (float)d[k];
+            sill = F("sill_m"); head = F("head_gap_m"); margin = F("edge_margin_m"); pier = F("pier_m"); minW = F("min_window_m");
+            off = F("glass_offset_m"); frame = F("frame_m"); mSpace = F("mullion_spacing_m"); mWidth = F("mullion_width_m"); mDepth = F("mullion_depth_m");
+        }
+
+        /// <summary>벽 하나(변 a→b, 바깥 법선 n)에 층마다 창을 붙인다. inset(y)는 물린 층에서 벽이 안으로 들어간 거리.</summary>
+        public void Wall(BlockSpec k, FacadePlan.Wall w, Vector2 a, Vector2 b, System.Func<float, float> inset, List<string> notes, bool segmentOfCurve = false)
+        {
+            var levels = k.FloorLevels(); float slab = k.RoofSlabY;
+            float len = (b - a).magnitude; if (len < 0.3f) return;
+            Vector2 dir = (b - a) / len, n = Polygon2D.OutwardNormal(a, b);
+            for (int f = 1; f <= k.floorsAbove; f++)
+            {
+                int li = k.floorsBelow + f - 1;
+                float y0 = levels[li], y1 = li + 1 < levels.Count ? levels[li + 1] : slab;
+                var (kind, bays) = w.At(f);
+                if (kind == FacadePlan.Kind.None || y1 - y0 < 1.5f) continue;
+                float o = off - inset((y0 + y1) * 0.5f);
+                Vector3 P(float s, float y, float extra = 0) { var q = a + dir * s + n * (o + extra); return new Vector3(q.x, y, q.y); }
+                Vector3 N3 = new(n.x, 0, n.y);
+                if (kind == FacadePlan.Kind.Curtain)
+                {
+                    Quad(_glass, P(0, y0), P(len, y0), P(len, y1), P(0, y1), N3);
+                    if (segmentOfCurve) { Box(P(0, y0), P(len, y0), y0, y0 + mWidth, n, dir); continue; }
+                    int cols = Mathf.Max(1, Mathf.RoundToInt(len / mSpace));
+                    for (int c = 0; c <= cols; c++)
+                    {
+                        float s = Mathf.Clamp(len * c / cols, mWidth * 0.5f, len - mWidth * 0.5f);
+                        Box(P(s - mWidth * 0.5f, y0), P(s + mWidth * 0.5f, y0), y0, y1, n, dir);
+                    }
+                    Box(P(0, y0), P(len, y0), y0, y0 + mWidth, n, dir);
+                    continue;
+                }
+                float wy0 = y0 + sill, wy1 = y1 - head;
+                if (wy1 - wy0 < 0.3f) continue;
+                float m = segmentOfCurve ? 0 : Mathf.Min(margin, len * 0.25f), usable = len - 2 * m;
+                int cnt = kind == FacadePlan.Kind.Bays ? bays : 1;
+                float ww = (usable - (cnt - 1) * pier) / cnt;
+                if (cnt > 1 && ww < minW)
+                {
+                    notes.Add($"{w.building}/{w.face}/{w.zone} {k.id}: {cnt}칸 창이 벽 길이 {len:0.0} m에 들어가지 않아 가로 띠창으로 단순화");
+                    cnt = 1; ww = usable;
+                }
+                if (ww < minW) continue;
+                for (int c = 0; c < cnt; c++)
+                {
+                    float s0 = m + c * (ww + pier), s1 = s0 + ww;
+                    Quad(_glass, P(s0, wy0), P(s1, wy0), P(s1, wy1), P(s0, wy1), N3);
+                    windows++;
+                    if (segmentOfCurve) continue;
+                    // 테두리 (유리보다 조금 앞)
+                    float e = 0.005f;
+                    Quad(_frame, P(s0 - frame, wy0 - frame, e), P(s1 + frame, wy0 - frame, e), P(s1 + frame, wy0, e), P(s0 - frame, wy0, e), N3);
+                    Quad(_frame, P(s0 - frame, wy1, e), P(s1 + frame, wy1, e), P(s1 + frame, wy1 + frame, e), P(s0 - frame, wy1 + frame, e), N3);
+                    Quad(_frame, P(s0 - frame, wy0, e), P(s0, wy0, e), P(s0, wy1, e), P(s0 - frame, wy1, e), N3);
+                    Quad(_frame, P(s1, wy0, e), P(s1 + frame, wy0, e), P(s1 + frame, wy1, e), P(s1, wy1, e), N3);
+                }
+            }
+        }
+
+        void Quad(int s, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n) =>
+            _mb.Quad(s, a, b, c, d, n, new Vector2(a.x + a.z, a.y), new Vector2(b.x + b.z, b.y), new Vector2(c.x + c.z, c.y), new Vector2(d.x + d.z, d.y));
+
+        /// <summary>벽에서 튀어나온 멀리언 (앞면 + 옆면 둘 + 윗면). p0→p1은 벽 쪽 밑변.</summary>
+        void Box(Vector3 p0, Vector3 p1, float y0, float y1, Vector2 n, Vector2 dir)
+        {
+            Vector3 o = new Vector3(n.x, 0, n.y) * mDepth, d3 = new(dir.x, 0, dir.y);
+            Vector3 A(Vector3 p, float y) => new(p.x, y, p.z);
+            Quad(_frame, A(p0, y0) + o, A(p1, y0) + o, A(p1, y1) + o, A(p0, y1) + o, new Vector3(n.x, 0, n.y));
+            Quad(_frame, A(p0, y0), A(p0, y0) + o, A(p0, y1) + o, A(p0, y1), -d3);
+            Quad(_frame, A(p1, y0) + o, A(p1, y0), A(p1, y1), A(p1, y1) + o, d3);
+            Quad(_frame, A(p0, y1), A(p0, y1) + o, A(p1, y1) + o, A(p1, y1), Vector3.up);
+        }
+    }
+}

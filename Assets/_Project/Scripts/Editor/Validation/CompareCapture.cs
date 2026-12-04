@@ -24,16 +24,22 @@ namespace MakeSchool.EditorTools.Validation
         public static void CaptureMenu() => CaptureAll(CampusMenu.LoadModel());
 
         /// <summary>배치용: -p0commit &lt;해시&gt;의 Reference/compare_views.json을 Data/로 꺼낸다. 건물 데이터와 커밋이 다를 수 있어 출처를 따로 적는다.</summary>
-        public static void ImportViewsArg()
+        public static void ImportViewsArg() => ImportFile("compare_views.json");
+
+        /// <summary>배치용: -p0commit &lt;해시&gt;의 Reference/facade_rules.json을 Data/로 꺼낸다.</summary>
+        public static void ImportFacadeRulesArg() => ImportFile("facade_rules.json");
+
+        /// <summary>Reference/&lt;file&gt;을 Data/로 꺼내고 출처를 Data/&lt;이름&gt;_source.json에 적는다 (건물 데이터와 커밋이 다를 수 있음).</summary>
+        static void ImportFile(string file)
         {
             var a = System.Environment.GetCommandLineArgs();
             int i = System.Array.IndexOf(a, "-p0commit");
             if (i < 0 || i + 1 >= a.Length) throw new System.ArgumentException("-p0commit <해시> 필요");
             string commit = CampusMenu.Git($"rev-parse --verify {a[i + 1]}^{{commit}}").Trim();
-            string text = CampusMenu.Git($"show {commit}:Reference/compare_views.json");
+            string text = CampusMenu.Git($"show {commit}:Reference/{file}");
             var utf8 = new UTF8Encoding(false);
-            File.WriteAllText(Full(ProjectPaths.CompareViewsJson), text, utf8);
-            File.WriteAllText(Full(ProjectPaths.CompareViewsSource), "{\n  \"commit\": \"" + commit + "\",\n  \"files\": [\"compare_views.json\"]\n}\n", utf8);
+            File.WriteAllText(Full(ProjectPaths.Data + "/" + file), text, utf8);
+            File.WriteAllText(Full(ProjectPaths.Data + "/" + Path.GetFileNameWithoutExtension(file) + "_source.json"), "{\n  \"commit\": \"" + commit + "\",\n  \"files\": [\"" + file + "\"]\n}\n", utf8);
             AssetDatabase.Refresh();
         }
 
