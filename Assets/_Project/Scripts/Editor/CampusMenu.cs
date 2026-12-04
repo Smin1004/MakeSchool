@@ -158,7 +158,13 @@ namespace MakeSchool.EditorTools
         {
             string c = Read(ProjectPaths.CampusJson);
             if (c == null) throw new FileNotFoundException("campus_local.json 없음. 메뉴 '1 데이터 가져오기'를 먼저 실행하세요.", ProjectPaths.CampusJson);
-            return CampusDataLoader.Load(c, Read(ProjectPaths.VWorldJson), Read(ProjectPaths.DemJson), Read(ProjectPaths.EnvironmentJson));
+            var m = CampusDataLoader.Load(c, Read(ProjectPaths.VWorldJson), Read(ProjectPaths.DemJson), Read(ProjectPaths.EnvironmentJson));
+            string views = Read(ProjectPaths.CompareViewsJson);
+            if (views != null)
+                foreach (Newtonsoft.Json.Linq.JObject v in Newtonsoft.Json.Linq.JObject.Parse(views)["views"])
+                    if (((string)v["ground_conf"] ?? "").StartsWith("관측"))
+                        m.viewGround.Add(new SpotElevation { name = "로드뷰 " + (string)v["view_id"], pos = new Vector2((float)v["x"], (float)v["z"]), y = (float)v["ground_y"] });
+            return m;
         }
 
         public static TerrainModel LoadTerrain(CampusModel m) => TerrainModel.Build(m, Read(ProjectPaths.PlatformsJson), Read(ProjectPaths.PathWidthsJson));

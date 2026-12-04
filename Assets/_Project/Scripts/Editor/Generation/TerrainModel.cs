@@ -137,6 +137,15 @@ namespace MakeSchool.EditorTools.Generation
             foreach (var s in m.envPoints)
                 if (!m.buildings.Any(b => b.blocks.Any(k => !Validation.SupportCheck.IsElevated(b, k) && Polygon2D.Contains(k.Outline(), s.pos)))) Add(s.pos, s.y, "environment: " + s.name);
             t.log.Add($"environment.json 지형점 {m.envPoints.Count}개 중 {t.controls.Count - env0}개 사용 (단·건물 안, 0.5 m 안 중복 제외)");
+            // 로드뷰 촬영점 지면: 같은 자리(0.5 m)에 관측이 있으면 Add가 버리고, 3 m 안 관측과 0.3 m 넘게 다르면 충돌로 보고 넣지 않는다
+            foreach (var v in m.viewGround)
+            {
+                var near = t.controls.Select((c, i) => (c, i)).Where(q => (new Vector2(q.c.x, q.c.z) - v.pos).magnitude < 3f && Mathf.Abs(q.c.y - v.y) > 0.3f).ToList();
+                if (near.Count > 0) { var q = near[0]; t.log.Add($"{v.name} 지면 ({v.pos.x:0.0}, {v.pos.y:0.0}) Y {v.y:0.0}: 3 m 안 관측 ({q.c.x:0.0}, {q.c.z:0.0}) Y {q.c.y:0.0}와 충돌 → 넣지 않음 [{t.controlSources[q.i]}]"); continue; }
+                int before = t.controls.Count;
+                Add(v.pos, v.y, v.name + " 지면 (VWorld)");
+                t.log.Add($"{v.name} 지면 ({v.pos.x:0.0}, {v.pos.y:0.0}) Y {v.y:0.0}: {(t.controls.Count > before ? "제어점으로 넣음" : "단 안이거나 0.5 m 안에 관측이 있어 넣지 않음")}");
+            }
             foreach (var b in m.buildings)
                 foreach (var e in b.entrances) if (!e.IsCandidate) Add(e.pos, e.groundY, $"entrance {b.code} ({e.source})");
             if (!string.IsNullOrEmpty(platformsJson))

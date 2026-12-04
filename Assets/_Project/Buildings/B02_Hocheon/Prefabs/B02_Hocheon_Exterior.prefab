@@ -139,7 +139,7 @@ Transform:
   m_GameObject: {fileID: 1091363584673562239}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 38.235, y: 0, z: 107.619995}
+  m_LocalPosition: {x: 38.05, y: 0, z: 107.075}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -174,7 +174,7 @@ MonoBehaviour:
     topY: 41.5
     bottomY: -3.6
     floorHeight: 3.6636362
-    labelPos: {x: -0.7720337, y: 44.5, z: -1.1207733}
+    labelPos: {x: -0.5769386, y: 44.5, z: -0.6069031}
   - id: B02_Hocheon#283
     kind: wing
     conf: 
@@ -185,29 +185,7 @@ MonoBehaviour:
     topY: 33.9
     bottomY: -3.6
     floorHeight: 3.6333334
-    labelPos: {x: 12.554527, y: 36.9, z: -5.500084}
-  - id: B02_Hocheon#290
-    kind: wing
-    conf: 
-    floorsAbove: 10
-    floorsBelow: 1
-    groundFloorY: 0
-    roofSlabY: 37.1
-    topY: 38.3
-    bottomY: -3.6
-    floorHeight: 3.7099998
-    labelPos: {x: -13.377445, y: 41.3, z: -2.2757568}
-  - id: B02_Hocheon#324
-    kind: wing
-    conf: 
-    floorsAbove: 4
-    floorsBelow: 1
-    groundFloorY: 0
-    roofSlabY: 15.3
-    topY: 16.5
-    bottomY: -3.6
-    floorHeight: 3.825
-    labelPos: {x: 14.42651, y: 19.5, z: 14.298904}
+    labelPos: {x: 12.541237, y: 36.9, z: -5.0851974}
   - id: B02_Hocheon#311
     kind: wing
     conf: 
@@ -218,7 +196,29 @@ MonoBehaviour:
     topY: 13.5
     bottomY: -3.6
     floorHeight: 4.1
-    labelPos: {x: -5.3147163, y: 16.5, z: 14.709366}
+    labelPos: {x: -5.949234, y: 16.5, z: 14.777702}
+  - id: B02_Hocheon#290
+    kind: wing
+    conf: 
+    floorsAbove: 10
+    floorsBelow: 1
+    groundFloorY: 0
+    roofSlabY: 37.1
+    topY: 38.3
+    bottomY: -3.6
+    floorHeight: 3.7099998
+    labelPos: {x: -14.179096, y: 41.3, z: -3.126358}
+  - id: B02_Hocheon#324
+    kind: wing
+    conf: 
+    floorsAbove: 4
+    floorsBelow: 1
+    groundFloorY: 0
+    roofSlabY: 15.3
+    topY: 16.5
+    bottomY: -3.6
+    floorHeight: 3.825
+    labelPos: {x: 14.50573, y: 19.5, z: 14.556114}
   - id: B02_Hocheon#284p
     kind: rooftop
     conf: 
@@ -229,8 +229,8 @@ MonoBehaviour:
     topY: 44.4
     bottomY: 40.3
     floorHeight: 4.1000023
-    labelPos: {x: 4.526638, y: 47.4, z: 1.4918594}
-  generatedFrom: schema=blocks, blocks=6, tris=1892
+    labelPos: {x: 4.7116394, y: 47.4, z: 2.0368576}
+  generatedFrom: schema=blocks, blocks=6, tris=1108
 --- !u!205 &4709354414614578072
 LODGroup:
   m_ObjectHideFlags: 0
@@ -239,7 +239,7 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1091363584673562239}
   serializedVersion: 2
-  m_LocalReferencePoint: {x: -0.0000009536743, y: 20.400002, z: 0.0000038146973}
+  m_LocalReferencePoint: {x: 0, y: 20.400002, z: 0.0000038146973}
   m_Size: 48
   m_FadeMode: 0
   m_AnimateCrossFading: 0
@@ -250,9 +250,9 @@ LODGroup:
     renderers:
     - renderer: {fileID: 7563263170538355733}
     - renderer: {fileID: 2916214751548794147}
+    - renderer: {fileID: 5202119431271573682}
     - renderer: {fileID: 2306908686825629292}
     - renderer: {fileID: 749824989095078893}
-    - renderer: {fileID: 5202119431271573682}
     - renderer: {fileID: 6190550490839961871}
   m_Enabled: 1
 --- !u!1 &1812619258694353209
@@ -280,7 +280,7 @@ Transform:
   m_GameObject: {fileID: 1812619258694353209}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -13.619001, y: 0, z: -2.5909958}
+  m_LocalPosition: {x: -13.434, y: 0, z: -2.0459976}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -398,6 +398,37 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 6774229831792058431, guid: 3b6da9fd8cb94ca43903263f1f9d6a69, type: 2}
+--- !u!1 &2512282994854725886
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 873792495348540223}
+  m_Layer: 0
+  m_Name: Entrance_1_Candidate
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &873792495348540223
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2512282994854725886}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -10.049999, y: -0.54257137, z: 9.925003}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2614549526746897751}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3326597857407010277
 GameObject:
   m_ObjectHideFlags: 0
@@ -541,9 +572,9 @@ Transform:
   m_Children:
   - {fileID: 5005353346445676994}
   - {fileID: 4603353142010176075}
+  - {fileID: 2504521411908118786}
   - {fileID: 7489949569987575528}
   - {fileID: 7249790953321070890}
-  - {fileID: 2504521411908118786}
   - {fileID: 3234721184360521506}
   m_Father: {fileID: 8442930785945603509}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -801,6 +832,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5934863113380815159}
+  - {fileID: 873792495348540223}
   m_Father: {fileID: 8442930785945603509}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8133930469365214364

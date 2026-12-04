@@ -26,6 +26,8 @@ namespace MakeSchool.Data
         public List<PathSpec> paths = new();
         /// <summary>environment.json에서 located=false라 만들지 않는 항목 이름.</summary>
         public List<string> unlocated = new();
+        /// <summary>로드뷰 촬영점의 관측 지면 (compare_views.json ground_y, VWorld).</summary>
+        public List<SpotElevation> viewGround = new();
         public DemGrid dem;                             // 30 m DEM (보조)
         public List<string> warnings = new();
 
