@@ -287,7 +287,8 @@ namespace MakeSchool.EditorTools.Validation
             PathGenerator.Append(sb, m, t);
             OutdoorGenerator.Append(sb);
             AttachmentSync.Append(sb, m);
-            sb.AppendLine("## 9. 생성 로그");
+            InteriorGenerator.Append(sb, m);
+            sb.AppendLine("## 10. 생성 로그");
             sb.AppendLine();
             sb.AppendLine("```");
             foreach (var l in log) sb.AppendLine(l);

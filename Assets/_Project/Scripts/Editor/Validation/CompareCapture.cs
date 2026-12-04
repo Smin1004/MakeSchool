@@ -29,6 +29,9 @@ namespace MakeSchool.EditorTools.Validation
         /// <summary>배치용: -p0commit &lt;해시&gt;의 Reference/facade_rules.json을 Data/로 꺼낸다.</summary>
         public static void ImportFacadeRulesArg() => ImportFile("facade_rules.json");
 
+        /// <summary>배치용: -p0commit &lt;해시&gt;의 Reference/interiors.json을 Data/로 꺼낸다.</summary>
+        public static void ImportInteriorsArg() => ImportFile("interiors.json");
+
         /// <summary>Reference/&lt;file&gt;을 Data/로 꺼내고 출처를 Data/&lt;이름&gt;_source.json에 적는다 (건물 데이터와 커밋이 다를 수 있음).</summary>
         static void ImportFile(string file)
         {

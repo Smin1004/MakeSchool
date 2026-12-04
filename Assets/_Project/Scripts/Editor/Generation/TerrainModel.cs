@@ -57,6 +57,9 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         public readonly List<Stair> stairs = new();
+        /// <summary>실내가 있는 건물의 지상 블록 외곽선. 지형 메시는 이 안을 비운다(실내 바닥을 뚫지 않게). 바깥벽이 지하층 바닥까지 내려가 틈은 보이지 않는다.</summary>
+        public readonly List<List<Vector2>> cuts = new();
+        public bool InCut(Vector2 p) => cuts.Any(c => Polygon2D.Contains(c, p));
         public PathConfig paths;
 
         public readonly List<Vector3> controls = new();     // x, y, z (관측)
@@ -123,6 +126,10 @@ namespace MakeSchool.EditorTools.Generation
                             steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(yb - ya) / t.paths.riserMax - 1e-3f)) });
                     }
             }
+
+            foreach (var code in InteriorGenerator.Codes)
+                foreach (var k in m.Find(code)?.blocks.Where(k => !Validation.SupportCheck.IsElevated(m.Find(code), k)) ?? Enumerable.Empty<BlockSpec>())
+                    t.cuts.Add(Polygon2D.Clean(k.Outline()));
 
             void Add(Vector2 p, float y, string src)
             {

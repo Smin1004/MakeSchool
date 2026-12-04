@@ -92,6 +92,7 @@ namespace MakeSchool.EditorTools.Validation
                 float y = t.SurfaceHeight(p.x, p.y), ground = Ground(eRoot, p.x, p.y);
                 if (dump != null) dump.AppendLine($"{p.x:0.0},{p.y:0.0},{y:0.00},{(ground < -1000 ? -999 : ground):0.00}");
                 if (!t.extent.Contains(p)) continue; // 지형을 만들지 않는 범위 밖
+                if (t.InCut(p)) continue; // 실내가 있는 건물 안 (지형을 비운 곳, 실내 씬이 바닥)
                 // 단 경계 1.5 m 안은 1 m 격자 절토면·덮개 모서리라 모델과 다를 수 있음 → 따로 센다
                 bool nearEdge = ground > -1000 && t.platforms.Any(q => Polygon2D.DistanceToEdges(q.poly, p) < 1.5f);
                 // 급경사에서 1 m 격자 메시는 모델 곡면보다 낮을 수 있으므로, 단 밖에서는 둘러싼 격자 꼭짓점 4개의 최저값을 기준으로 본다

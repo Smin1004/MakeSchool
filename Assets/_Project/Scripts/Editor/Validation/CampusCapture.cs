@@ -53,6 +53,29 @@ namespace MakeSchool.EditorTools.Validation
             return files;
         }
 
+        /// <summary>내부 씬을 잠깐 열어 1층 로비→복도와 계단실을 찍는다.</summary>
+        public static void CaptureInteriors()
+        {
+            foreach (var kv in MakeSchool.EditorTools.Generation.InteriorGenerator.Last)
+            {
+                var L = kv.Value; string path = MakeSchool.EditorTools.Generation.InteriorGenerator.ScenePath(kv.Key);
+                var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Additive);
+                float y = L.levels[System.Math.Max(0, L.lobbyFloor)] + 1.6f;
+                Vector2 e = L.W(L.U(L.entrance), L.vc), dirU = L.u;
+                var core = L.cores.Find(q => q.dir > 0) ?? (L.cores.Count > 0 ? L.cores[0] : null);
+                DynamicGI.UpdateEnvironment();
+                for (int w = 0; w < 2; w++) FirstPerson(new Vector3(e.x, y, e.y), Quaternion.LookRotation(new Vector3(dirU.x, 0, dirU.y)).eulerAngles, "__warmup.png", 70); // 씬을 막 연 뒤 첫 렌더는 결과가 달라질 수 있어 예열
+                File.Delete(Path.Combine(OutDir, "__warmup.png"));
+                FirstPerson(new Vector3(e.x, y, e.y), Quaternion.LookRotation(new Vector3(dirU.x, 0, dirU.y)).eulerAngles, $"interior_{kv.Key}_1f_corridor.png", 70);
+                if (core != null)
+                {
+                    Vector2 p = L.W(core.near - core.dir * 2.5f, core.doorV);
+                    FirstPerson(new Vector3(p.x, y, p.y), Quaternion.LookRotation(new Vector3(dirU.x, 0, dirU.y) * core.dir).eulerAngles, $"interior_{kv.Key}_1f_stair.png", 70);
+                }
+                UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
         static Camera TempCamera()
         {
             var go = new GameObject("__capture_cam") { hideFlags = HideFlags.HideAndDontSave };

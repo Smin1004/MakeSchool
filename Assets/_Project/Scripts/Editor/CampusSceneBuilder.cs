@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using MakeSchool.Geo;
 using MakeSchool.Data;
 using MakeSchool.EditorTools.Generation;
 using MakeSchool.Player;
@@ -74,6 +76,16 @@ namespace MakeSchool.EditorTools
             var tc = Get<Camera>(top);
             tc.orthographic = true; tc.orthographicSize = 150; tc.farClipPlane = 600; tc.enabled = false;
 
+            // 내부 씬 스트리밍 (PLAN 2.4): 건물 가까이 오면 Interior_<코드>.unity를 additive로 로드
+            var st = Get<MakeSchool.Interiors.InteriorStreamer>(Root("[Interiors]"));
+            var icfg = InteriorGenerator.Cfg.Load();
+            st.entries.Clear();
+            foreach (var code in InteriorGenerator.Codes)
+            {
+                var b = model.Find(code); if (b == null) continue;
+                var pts = b.blocks.SelectMany(k => k.Outline()).ToList(); var cxz = Polygon2D.Bounds(pts).center;
+                st.entries.Add(new MakeSchool.Interiors.InteriorStreamer.Entry { code = code, scenePath = InteriorGenerator.ScenePath(code), center = new Vector3(cxz.x, b.groundFloorY, cxz.y), loadRadius = icfg.loadRadius, unloadMargin = icfg.unloadMargin });
+            }
             Root(AttachmentSync.RootName);
             var log = AttachmentSync.Sync(AttachmentSync.InOpenScene(), model);
 

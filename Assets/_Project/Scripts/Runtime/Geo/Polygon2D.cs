@@ -171,6 +171,37 @@ namespace MakeSchool.Geo
             return d1 >= -1e-6f && d2 >= -1e-6f && d3 >= -1e-6f;
         }
 
+        /// <summary>볼록 다각형들(pieces)에서 볼록 다각형 hole(CCW)을 뺀 조각들. 각 변의 바깥 쪽을 차례로 떼어 낸다.</summary>
+        public static List<List<Vector2>> SubtractConvex(List<List<Vector2>> pieces, IList<Vector2> hole)
+        {
+            var res = new List<List<Vector2>>();
+            foreach (var p in pieces)
+            {
+                var rest = p;
+                for (int e = 0; e < hole.Count && rest.Count >= 3; e++)
+                {
+                    Vector2 a = hole[e], b = hole[(e + 1) % hole.Count];
+                    var outside = HalfPlane(rest, a, b, false); if (outside.Count >= 3 && Area(outside) > 1e-6f) res.Add(outside);
+                    rest = HalfPlane(rest, a, b, true);
+                }
+            }
+            return res;
+        }
+
+        /// <summary>a→b의 왼쪽(inside=true) 또는 오른쪽만 남긴 볼록 다각형.</summary>
+        public static List<Vector2> HalfPlane(List<Vector2> poly, Vector2 a, Vector2 b, bool inside)
+        {
+            var o = new List<Vector2>(); Vector2 d = b - a;
+            for (int j = 0; j < poly.Count; j++)
+            {
+                Vector2 p = poly[j], q = poly[(j + 1) % poly.Count];
+                float sp = Cross(d, p - a) * (inside ? 1 : -1), sq = Cross(d, q - a) * (inside ? 1 : -1);
+                if (sp >= 0) o.Add(p);
+                if ((sp >= 0) != (sq >= 0)) o.Add(Vector2.Lerp(p, q, sp / (sp - sq)));
+            }
+            return o;
+        }
+
         public static List<Vector2> Circle(Vector2 center, float radius, int segments = 32)
         {
             var r = new List<Vector2>(segments);

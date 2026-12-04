@@ -39,6 +39,10 @@ namespace MakeSchool.Validation
             if (fp != null) fp.enabled = false;
             Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
             cam.transform.SetParent(null, true);
+            // -interiors가 있으면 내부 씬을 모두 로드한 상태로, 없으면 스트리밍을 끈 채로 잰다
+            bool interiors = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-interiors") >= 0;
+            var streamer = FindFirstObjectByType<MakeSchool.Interiors.InteriorStreamer>();
+            if (streamer != null) { if (interiors) streamer.LoadAllNow(); else streamer.enabled = false; }
             yield return new WaitForSecondsRealtime(3f);
 
             var views = new List<(string name, Vector3 pos, Vector3 euler)>
@@ -52,7 +56,8 @@ namespace MakeSchool.Validation
             var sb = new StringBuilder("# P1 성능 기준선 (자동 생성)\n\n");
             sb.Append($"- GPU: {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), CPU: {SystemInfo.processorType}\n");
             sb.Append($"- 실제 렌더 크기: {Screen.width}×{Screen.height} (창 모드), 품질: {QualitySettings.names[QualitySettings.GetQualityLevel()]}, 개발 빌드: {Debug.isDebugBuild}, vSync 끔\n");
-            sb.Append($"- 시점마다 {Warmup:0}초 예열 뒤 {Measure:0}초 측정\n\n");
+            sb.Append($"- 시점마다 {Warmup:0}초 예열 뒤 {Measure:0}초 측정\n");
+            sb.Append($"- 내부 씬: {(interiors ? "모두 로드함" : "로드 안 함")}\n\n");
             sb.Append("| 시점 | 평균 fps | 하위 1% fps | 평균 ms | Draw Calls | Batches | SetPass | 삼각형 |\n|---|---|---|---|---|---|---|---|\n");
             foreach (var v in views)
             {

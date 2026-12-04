@@ -15,6 +15,8 @@ namespace MakeSchool.EditorTools.Generation
         readonly MeshBuilder _mb; readonly int _glass, _frame;
         readonly float sill, head, margin, pier, minW, off, frame, mSpace, mWidth, mDepth;
         public int windows;
+        /// <summary>만든 창·커튼월 판 (변 a→b, 변 위 s0~s1, 높이 y0~y1). 실내 벽 검사에 쓴다.</summary>
+        public readonly List<(Vector2 a, Vector2 b, float s0, float s1, float y0, float y1)> spans = new();
 
         public FacadeBuilder(MeshBuilder mb, int glassSub, int frameSub)
         {
@@ -43,6 +45,7 @@ namespace MakeSchool.EditorTools.Generation
                 if (kind == FacadePlan.Kind.Curtain)
                 {
                     Quad(_glass, P(0, y0), P(len, y0), P(len, y1), P(0, y1), N3);
+                    spans.Add((a, b, 0, len, y0, y1));
                     if (segmentOfCurve) { Box(P(0, y0), P(len, y0), y0, y0 + mWidth, n, dir); continue; }
                     int cols = Mathf.Max(1, Mathf.RoundToInt(len / mSpace));
                     for (int c = 0; c <= cols; c++)
@@ -68,6 +71,7 @@ namespace MakeSchool.EditorTools.Generation
                 {
                     float s0 = m + c * (ww + pier), s1 = s0 + ww;
                     Quad(_glass, P(s0, wy0), P(s1, wy0), P(s1, wy1), P(s0, wy1), N3);
+                    spans.Add((a, b, s0, s1, wy0, wy1));
                     windows++;
                     if (segmentOfCurve) continue;
                     // 테두리 (유리보다 조금 앞)

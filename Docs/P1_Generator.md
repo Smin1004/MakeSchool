@@ -205,6 +205,19 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
   - 라이트맵 1장(BC6H, 1 byte/texel)은 약 1 MB이고, 방향성 라이트맵을 쓰면 두 배다. 따라서 1~6 MB 정도로 추정한다.
   - 굽는 시간은 재지 않았다. MX450(2 GB)에서 GPU Progressive로 2 texel/m 시험 베이크를 한 번 돌려 재는 것을 권한다.
 
+## 내부 (P6 B 등급 시범, `InteriorGenerator`)
+
+- 대상은 세종관(B03)이다. 결과는 `Scenes/Interiors/Interior_B03_Sejong.unity`(같은 월드 좌표)이고, `[Interiors]`의 `InteriorStreamer`가 60 m 안에서 additive로 로드한다. 층 바닥은 외관 main 블록의 층 레벨과 같다.
+- **가정**(보고서 9절):
+  - 계단실이 옥탑 #197·#172 아래로 이어지고, 왕복 계단이다.
+  - 장축 중앙에 복도가 있다.
+  - 복도 양쪽에 같은 폭의 실이 있다. 칸막이가 관측 창 위에 오면 창 사이로 옮긴다.
+  - 1층 출입구 쪽 실은 로비다.
+  - 시설을 실에 배정한 것은 추정이다.
+- **치수:** `interior_defaults.json`의 추정(임시) 값이다.
+- **진입:** 외관 벽에는 문 구멍이 없다. `InteriorPortal`이 출입구 상자 안이나 건물 안에서 외관 충돌체를 끈다. 실내가 있는 건물의 외곽선 안은 지형 메시를 비운다.
+- **알려진 문제:** `interior_B03_Sejong_1f_corridor.png`는 같은 입력으로 다시 만들어도 바이트가 달랐다. 원인은 확인하지 못했다(표지의 동적 글꼴로 추정).
+
 ## 재생성 결과의 안정성
 
 - 같은 입력이면 `Assets/_Project`와 `Docs/P1`의 모든 생성 파일이 바이트까지 같다(두 번 재생성해 확인). 이전에는 메시를 지우고 새로 넣어 `fileID`가 매번 무작위로 바뀌었고, 형상이 같아도 LFS에 새 파일이 쌓였다.

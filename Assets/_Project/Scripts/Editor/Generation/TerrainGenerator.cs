@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using MakeSchool.Data;
 using MakeSchool.Geo;
 using UnityEditor;
@@ -115,17 +116,45 @@ namespace MakeSchool.EditorTools.Generation
                     uv[i] = new Vector2((cx + ix * Cell) * 0.1f, (cz + iz * Cell) * 0.1f);
                 }
             var tri = new List<int>((nx - 1) * (nz - 1) * 6);
+            var vl = new List<Vector3>(v); var nl = new List<Vector3>(n); var ul = new List<Vector2>(uv);
+            // 실내가 있는 건물 외곽선 안은 비운다: 걸치는 삼각형은 외곽선 밖 조각만 남김
+            var cutTris = t.cuts.Select(cp => (bounds: Polygon2D.Bounds(cp), tris: Polygon2D.Triangulate(cp).Select((x, i) => (x, i)).GroupBy(q => q.i / 3).Select(g => g.Select(q => cp[q.x]).ToList()).Select(tr => Polygon2D.SignedArea(tr) < 0 ? Enumerable.Reverse(tr).ToList() : tr).ToList())).ToList();
+            void Tri(int a, int b, int c)
+            {
+                Vector2 A = new(cx + v[a].x, cz + v[a].z), B = new(cx + v[b].x, cz + v[b].z), C = new(cx + v[c].x, cz + v[c].z);
+                var cell = Polygon2D.Bounds(new[] { A, B, C });
+                var hit = cutTris.Where(q => q.bounds.Overlaps(cell)).ToList();
+                if (hit.Count == 0) { tri.Add(a); tri.Add(b); tri.Add(c); return; }
+                var pieces = new List<List<Vector2>> { Polygon2D.SignedArea(new[] { A, B, C }) > 0 ? new List<Vector2> { A, B, C } : new List<Vector2> { A, C, B } };
+                foreach (var q in hit) foreach (var ct in q.tris) pieces = Polygon2D.SubtractConvex(pieces, ct);
+                float det = Polygon2D.Cross(B - A, C - A);
+                foreach (var p in pieces)
+                {
+                    int i0 = vl.Count;
+                    foreach (var s in p)
+                    {
+                        float wb = Polygon2D.Cross(s - A, C - A) / det, wc = Polygon2D.Cross(B - A, s - A) / det, wa = 1 - wb - wc;
+                        vl.Add(new Vector3(s.x - cx, wa * v[a].y + wb * v[b].y + wc * v[c].y, s.y - cz));
+                        nl.Add((wa * n[a] + wb * n[b] + wc * n[c]).normalized); ul.Add(new Vector2(s.x * 0.1f, s.y * 0.1f));
+                    }
+                    for (int j = 1; j + 1 < p.Count; j++)
+                    {
+                        // 원래 삼각형과 같은 감기(위를 향함): 2D CCW 조각 → (0, j+1, j)
+                        tri.Add(i0); tri.Add(i0 + j + 1); tri.Add(i0 + j);
+                    }
+                }
+            }
             for (int iz = 0; iz < nz - 1; iz++)
                 for (int ix = 0; ix < nx - 1; ix++)
                 {
                     int a = iz * nx + ix, b = a + 1, c = a + nx, d = c + 1;
                     // 위를 향하도록: (a, c, b), (b, c, d)  → Cross(c−a, b−a)는 +Y
-                    tri.Add(a); tri.Add(c); tri.Add(b);
-                    tri.Add(b); tri.Add(c); tri.Add(d);
+                    Tri(a, c, b);
+                    Tri(b, c, d);
                 }
             var m = new Mesh();
-            if (v.Length > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            m.vertices = v; m.normals = n; m.uv = uv; m.SetTriangles(tri, 0);
+            if (vl.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m.SetVertices(vl); m.SetNormals(nl); m.SetUVs(0, ul); m.SetTriangles(tri, 0);
             m.RecalculateBounds(); m.RecalculateTangents();
             return m;
         }
