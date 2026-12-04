@@ -315,6 +315,89 @@ def gen_blocks(code, v, e):
     return out
 
 
+
+# ---- official values (building register etc.), Reference/official_overrides.json ----
+OVR_FIELDS = {'floors_above': '지상 층수', 'floors_below': '지하 층수', 'height_m': '높이(1층 바닥에서 주 지붕 끝까지)', 'building_area_m2': '건축면적', 'gross_floor_area_m2': '연면적'}
+OVR_LIMIT = dict(floor_height=(2.6, 5.0), height_m=2.0, area=0.10)   # beyond these the value is not applied without "force": true
+_ovp = os.path.join(out_dir, 'official_overrides.json')
+OVR = json.load(open(_ovp, encoding='utf-8')) if os.path.exists(_ovp) else dict(overrides=[])
+ovr_log = []
+
+
+def apply_official(e):
+    """Apply official values to building e. Observed values are kept in observed_values; big differences are warnings, not silent changes."""
+    for o in [o for o in OVR['overrides'] if o['code'] == e['code']]:
+        f, val, force = o['field'], o['value'], o.get('force', False)
+        tag = f"{e['code']} {f}={val}"
+        if f not in OVR_FIELDS or o.get('block_id') or not o.get('source') or not o.get('checked'):
+            ovr_log.append(dict(item=tag, result='거부', why='field가 목록에 없거나 block_id를 썼거나 source/checked가 비어 있음'))
+            continue
+        conf = f"확정 ({o['source']}, 확인 {o['checked']})"
+        blocks = e.get('blocks', [])
+        main = next((k for k in blocks if k['kind'] == 'main' and k['shape'] == 'prism'), None)
+        keep = e.get('observed_values', {})
+        if f in ('building_area_m2', 'gross_floor_area_m2'):
+            have = e.get('footprint_corrected_area_m2') if f == 'building_area_m2' else None
+            e.setdefault('official', {})[f] = dict(value=val, conf=conf)
+            if have and abs(val / have - 1) > OVR_LIMIT['area']:
+                ovr_log.append(dict(item=tag, result='기록, 경고', why=f'관측 외곽선 면적 {have} m2와 {abs(val / have - 1):.0%} 차이. 외곽선은 바꾸지 않음'))
+            else:
+                ovr_log.append(dict(item=tag, result='기록', why='면적은 비교용으로만 기록(외곽선을 바꾸지 않음)'))
+            continue
+        if main is None:
+            ovr_log.append(dict(item=tag, result='거부', why='main 블록이 없음'))
+            continue
+        slab = main['top_y'] - main['parapet_m']
+        if f == 'floors_below':
+            keep.setdefault('floors_below', e['floors_below'])
+            e['floors_below'], e['floors_conf'] = val, conf
+            for k in blocks:
+                if not k['supported_by'] and k['shape'] in ('prism', 'cylinder') and k['floors_below']:
+                    keep.setdefault(f"{k['block_id']}.floors_below", k['floors_below'])
+                    k['floors_below'], k['floors_below_conf'] = val, conf if k is main else '추정 (건물 지하 층수 적용, 공식 값)'
+            e['observed_values'] = keep
+            ovr_log.append(dict(item=tag, result='적용', why='지하 층수. 높이는 바뀌지 않음'))
+            continue
+        if f == 'floors_above':
+            fh = round((slab - main['ground_floor_y']) / val, 3)
+            if not OVR_LIMIT['floor_height'][0] <= fh <= OVR_LIMIT['floor_height'][1] and not force:
+                ovr_log.append(dict(item=tag, result='보류(경고)', why=f'관측 슬래브로 나누면 층고 {fh} m. 범위 밖이라 적용하지 않음("force": true로 강제)'))
+                continue
+            keep.setdefault('floors_above', e['floors_above'])
+            keep.setdefault(f"{main['block_id']}.floors_above", main['floors_above'])
+            keep.setdefault(f"{main['block_id']}.floor_height_m", main['floor_height_m'])
+            e['floors_above'], e['floors_conf'] = val, conf
+            main.update(floors_above=val, floors_above_conf=conf, floor_height_m=fh, floor_height_conf='관측 계산 ((관측 슬래브 - 1층 바닥) / 공식 층수)')
+            e['observed_values'] = keep
+            ovr_log.append(dict(item=tag, result='적용', why=f'main 블록 층고 {keep[main["block_id"] + ".floor_height_m"]} -> {fh} m. 지붕 높이와 옥탑은 그대로'))
+            continue
+        if f == 'height_m':
+            new_top = round(main['ground_floor_y'] + val, 2)
+            d = new_top - main['top_y']
+            if abs(d) > OVR_LIMIT['height_m'] and not force:
+                ovr_log.append(dict(item=tag, result='보류(경고)', why=f'관측 top_y {main["top_y"]}와 {d:+.1f} m 차이. 적용하지 않음("force": true로 강제)'))
+                continue
+            keep.setdefault(f"{main['block_id']}.top_y", main['top_y'])
+            keep.setdefault(f"{main['block_id']}.floor_height_m", main['floor_height_m'])
+            keep.setdefault('height_above_ground_floor_m', e.get('height_above_ground_floor_m'))
+            new_slab = new_top - main['parapet_m']
+            main.update(top_y=round(new_top, 1), top_y_conf=conf, floor_height_m=round((new_slab - main['ground_floor_y']) / main['floors_above'], 3), floor_height_conf='관측 계산 ((공식 높이 - 파라펫) / 층수)')
+            e['height_above_ground_floor_m'], e['height_conf'] = round(new_slab - main['ground_floor_y'], 1), conf
+            moved = []
+            for k in blocks:                        # rooftops on the main block move with its slab and keep their own height
+                if k['supported_by'] == main['block_id']:
+                    keep.setdefault(f"{k['block_id']}.ground_floor_y", k['ground_floor_y'])
+                    keep.setdefault(f"{k['block_id']}.top_y", k['top_y'])
+                    k['ground_floor_y'] = round(k['ground_floor_y'] + d, 1)
+                    k['top_y'] = round(k['top_y'] + d, 1)
+                    if k.get('roof'):
+                        keep.setdefault(f"{k['block_id']}.roof", dict(k['roof']))
+                        k['roof'] = dict(k['roof'], eave_y=round(k['roof']['eave_y'] + d, 1), ridge_y=k['top_y'])
+                    moved.append(k['block_id'])
+            e['observed_values'] = keep
+            ovr_log.append(dict(item=tag, result='적용', why=f'main top_y {d:+.1f} m. 함께 옮긴 옥탑: {", ".join(moved) or "없음"}'))
+
+
 bl = [nodes[r] for r in ways[BOUNDARY][0]]
 BLAT = (min(q[0] for q in bl), max(q[0] for q in bl))
 BLON = (min(q[1] for q in bl), max(q[1] for q in bl))
@@ -458,6 +541,7 @@ for s in SPECS:
     g = GIS.get(s['code'])
     if g:
         e['gis_building_info'] = g
+    apply_official(e)
     local['buildings'].append(e)
 
 for nid, tg in node_tags.items():
@@ -492,9 +576,13 @@ meta = dict(
     json_shape='JsonUtility-friendly: points are {x,z} objects; tags objects are informational and can be ignored',
     source='OpenStreetMap API 0.6 map call (c) OpenStreetMap contributors, ODbL 1.0; floors/markers from seoil.ac.kr campus map',
     retrieved='2026-12-02',
+    official_overrides='official_overrides.json의 값 ' + str(len(OVR['overrides'])) + '개. 적용 결과는 official_override_log',
     campus_boundary_area_m2=bnd['area_m2'],
 )
 json.dump(dict(type='FeatureCollection', features=features), open(f'{out_dir}/campus.geojson', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+meta['official_override_log'] = ovr_log
+for x in ovr_log:
+    print('official:', x['item'], x['result'], '-', x['why'])
 json.dump(dict(meta=meta, **local), open(f'{out_dir}/campus_local.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('origin', LAT0, LON0, 'features', len(features))
 for e in local['buildings']:

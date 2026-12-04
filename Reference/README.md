@@ -17,6 +17,7 @@
 | `facades.json` | **입면 생성기 입력(P3)**. 건물 코드·4방위 면별로 보이는 층, 베이 수, 창 형식, 커튼월, 재질·색 메모, 출입구. 값마다 `*_conf`와 출처. 숫자 −1과 빈 문자열은 **미확보** |
 | `facades.md` | 같은 내용의 읽는 문서. 둘 다 `tools/build_facades.py`가 생성 |
 | `facade_rules.json` | **입면 규칙 초안(P3 생성기 v2 입력)**. `facades.json` 관측을 `blocks[]`의 벽(변)에 연결. `tools/build_facade_rules.py`가 생성하고 `tools/check_facade_rules.py`가 검사 |
+| `official_overrides.json` | **공식 값 덮어쓰기 목록**(지금은 비어 있음). 건물 코드, 필드(`floors_above`, `floors_below`, `height_m`, `building_area_m2`, `gross_floor_area_m2`), 값, 출처, 확인일. `build.py`가 읽어 우선 적용하고 관측값은 `observed_values`에 남김. 관측과 크게 다르면 적용하지 않고 `meta.official_override_log`에 경고. 바뀔 수 있는 항목 표는 `buildings.md` 1-3절 |
 | `comparison.md` | **로드뷰·항공사진 대조 기록**(2026-12-03)과 수정 제안 목록. 반영 결과는 `buildings.md` 5-3절 |
 | `compare_views.json` | 대조에 쓴 로드뷰 시점 8개(프로젝트 좌표, 눈높이, 방위). P1이 같은 시점 캡처를 뽑는 용도 |
 | `buildings.md` | 건물별 표: 층수, 높이, 지붕, 외장, 출처, 신뢰도, 외곽선 식별 근거, 실내 자료 링크 |

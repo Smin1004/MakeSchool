@@ -1,0 +1,22 @@
+{
+ "meta": {
+  "purpose": "공식 값(건축물대장 등)이 들어오면 관측값보다 우선 적용할 목록. tools/build.py가 읽음. 지금은 비어 있음(값을 지어내지 않음)",
+  "entry": {
+   "code": "건물 코드 (예: B05_Jideok)",
+   "field": "floors_above | floors_below | height_m | building_area_m2 | gross_floor_area_m2",
+   "value": "숫자",
+   "source": "출처 (예: 건축물대장 표제부, 문서 번호나 URL)",
+   "checked": "확인일 YYYY-MM-DD",
+   "force": "선택. true면 관측값과 크게 어긋나도 적용",
+   "note": "선택"
+  },
+  "rules": [
+   "floors_above: main 블록의 층수를 바꾸고 층고 = (관측 슬래브 - 1층 바닥) / 공식 층수로 다시 계산. 지붕 높이와 옥탑은 그대로. 층고가 2.6~5.0 m 밖이면 적용하지 않고 경고",
+   "floors_below: 건물과 지하가 있는 지상 블록의 지하 층수. 높이는 그대로",
+   "height_m: 1층 바닥에서 주 지붕 끝(파라펫 포함)까지. main 블록 top_y와 층고를 바꾸고, main 위의 옥탑을 같은 만큼 옮김. 관측과 2 m 넘게 다르면 적용하지 않고 경고",
+   "building_area_m2, gross_floor_area_m2: 비교용으로만 기록(official). 외곽선은 바꾸지 않음. 관측 외곽선 면적과 10% 넘게 다르면 경고",
+   "바뀐 값의 관측값은 건물의 observed_values에 남고, 적용 결과는 campus_local.json meta.official_override_log에 남음"
+  ]
+ },
+ "overrides": []
+}
