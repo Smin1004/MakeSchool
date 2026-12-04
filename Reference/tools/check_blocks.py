@@ -10,6 +10,7 @@ Blocks with mass_status 'hold' are left out of the union and listed separately.
 OSM and GIS areas are printed for comparison only (they are different sources, not targets).
 """
 import sys, json, math
+sys.stdout.reconfigure(encoding='utf-8')   # Windows consoles default to cp949, which cannot print some characters (e.g. the dash)
 
 STEP = 0.25
 # Blocks allowed to leave the 1.5 m limit (brain decision 2026-12-03, at most 2.5 m, straight walls seen on the aerial photo). Listed in the output.

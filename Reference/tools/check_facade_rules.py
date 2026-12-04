@@ -7,6 +7,7 @@ placeholder face/wall carrying values, observed text that is not a literal part 
 zone edge not marked observed (or the other way round), bay/floor numbers that facades.json does not have, size-like fields.
 """
 import sys, json, math
+sys.stdout.reconfigure(encoding='utf-8')   # Windows consoles default to cp949, which cannot print some characters (e.g. the dash)
 
 root = sys.argv[1]
 load = lambda p: json.load(open(p, encoding='utf-8'))
