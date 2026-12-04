@@ -77,6 +77,11 @@ namespace MakeSchool.EditorTools
         public static Material Road => Get("Road", new Color(0.30f, 0.30f, 0.32f));
         public static Material Footway => Get("Footway", new Color(0.66f, 0.60f, 0.50f));
         public static Material Stairs => Get("Stairs", new Color(0.74f, 0.73f, 0.70f));
+        // 외부 환경 대표색 (추정(임시), 관측 색상값 아님)
+        public static Material Foliage => Get("Foliage", new Color(0.33f, 0.45f, 0.28f));
+        public static Material Trunk => Get("Trunk", new Color(0.40f, 0.32f, 0.25f));
+        public static Material Fence => Get("Fence", new Color(0.30f, 0.50f, 0.35f));
+        public static Material Curb => Get("Curb", new Color(0.85f, 0.75f, 0.30f));
         public static Material Context => Get("Context", new Color(0.70f, 0.70f, 0.72f));
     }
 }

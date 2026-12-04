@@ -172,6 +172,20 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - 데이터를 되돌리고 재생성하면 `Assets/_Project`와 `Docs/P1`의 파일이 시험 전과 같습니다. 되돌린 직후 첫 재생성에서는 보고서에 "부품을 옮김" 로그 한 줄이 더 있고, 한 번 더 재생성하면 그 줄도 사라져 모두 같습니다.
 - 시험하지 않은 것: 지하 층수·1층 바닥 변경, 외곽선이 크게 바뀌는 경우의 실제 건물(외곽선 변화는 EditMode 테스트의 가짜 건물로만 확인).
 
+## 외부 환경 (`OutdoorGenerator`, P4)
+
+- 입력은 `environment.json`의 `trees`, `forest_areas`, `walls`, `fences`, `gate.part_points`이고, 출력은 `Environment/Outdoor/`이다. 미확보 치수는 `shape_defaults.json`의 `outdoor` **추정(임시)** 값을 쓴다.
+- **나무:** 위치와 수관 지름은 데이터에서 온다. 높이 = 수관 지름 × 비율(임시)이다. 상록은 원뿔, 상록·낙엽을 모르면 둥근 수관으로 만든다.
+- **숲:** 구역 외곽선만 관측이다. 구역 안 나무의 개수와 자리는 고정 난수로 흔든 격자이며 **관측이 아니다**. 건물·운동장 단·계단 위는 비운다.
+- **옹벽·단차:** 선을 따라 벽 양쪽 1 m의 지형 중 높은 쪽을 윗면, 낮은 쪽 − 0.5 m를 밑면으로 한다. 높이는 지형에서만 가져온다. 다음 구간은 만들지 않는다.
+  - 길·계단 자리
+  - 건물 안
+  - 운동장 단 경계 2 m 안
+- **펜스·정문 섬:** 위치는 데이터이고, 높이·크기는 임시값이다.
+- **만들지 않는 것:** hold 구조물(호천관 다리, 파란 차양 등), 크기가 없는 구조물, `located: false` 항목.
+- **LOD:** 나무와 숲은 LOD0과 LOD1(단순 수관)을 두고, 모두 정적 배칭 대상이다. 옹벽·펜스·정문 섬에는 충돌체를 둔다.
+- **보행 검사:** 칸 중심뿐 아니라 칸 사이 이동도 몸높이(지면 + 0.9 m)에서 외부 환경 충돌체에 막히는지 본다. 검사를 강화한 것이다.
+
 ## 재생성 결과의 안정성
 
 - 같은 입력이면 `Assets/_Project`와 `Docs/P1`의 모든 생성 파일이 바이트까지 같다(두 번 재생성해 확인). 이전에는 메시를 지우고 새로 넣어 `fileID`가 매번 무작위로 바뀌었고, 형상이 같아도 LFS에 새 파일이 쌓였다.
@@ -187,7 +201,7 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 
 ## 테스트와 성능
 
-- EditMode `BlockRulesTests`(블록 규칙, 지형), `AttachmentTests`(부착 부품), `ShapeTests`(박공·고리·물린 층·후보 출입구), `FacadeTests`(입면·LOD), PlayMode `FirstPersonControllerTests`(속도·계단·경사), `CampusWalkTests`(정문 → 28개 지점, 결과 `Docs/P1/walk_test.md`, 계단 2곳 오르기).
+- EditMode `BlockRulesTests`(블록 규칙, 지형), `AttachmentTests`(부착 부품), `ShapeTests`(박공·고리·물린 층·후보 출입구), `FacadeTests`(입면·LOD), `OutdoorTests`(나무·숲·옹벽·펜스), PlayMode `FirstPersonControllerTests`(속도·계단·경사), `CampusWalkTests`(정문 → 28개 지점, 결과 `Docs/P1/walk_test.md`, 계단 2곳 오르기).
 - 성능: 메뉴 `MakeSchool/검증/성능 측정용 빌드` 후 `Builds/PerfProbe/MakeSchool.exe -perfprobe <결과.md>`. 결과와 조건은 `Docs/P1/perf_baseline.md`.
 - 빌드하면 `Assets/Settings`와 `ProjectSettings`가 자동으로 바뀐다(프리필터 값 등). 의도한 변경이 아니면 커밋하지 말고 되돌린다.
 

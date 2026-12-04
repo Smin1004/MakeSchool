@@ -29,7 +29,7 @@ namespace MakeSchool.EditorTools
             }
             foreach (var go in scene.GetRootGameObjects()) if (go.name == "Main Camera") Object.DestroyImmediate(go);
 
-            SyncPrefabs(Root("[Environment]").transform, new List<string> { TerrainGenerator.TerrainPrefab, TerrainGenerator.SurrPrefab, PathGenerator.Prefab });
+            SyncPrefabs(Root("[Environment]").transform, new List<string> { TerrainGenerator.TerrainPrefab, TerrainGenerator.SurrPrefab, PathGenerator.Prefab, OutdoorGenerator.Prefab });
             SyncPrefabs(Root("[Buildings]").transform, model.buildings.ConvertAll(b => ProjectPaths.BuildingPrefab(b.code)));
 
             // 1인칭 플레이어: 정문(B10 공식 마커)에서 캠퍼스(남쪽)를 바라봄

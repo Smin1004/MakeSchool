@@ -77,6 +77,7 @@ namespace MakeSchool.EditorTools.Validation
             var gate = m.Find("B10_MainGate");
             if (campus == null || gate == null || float.IsNaN(gate.marker.x)) { sb.AppendLine("보행 검사 생략: 경계 또는 정문 없음"); return; }
             Rect r = Polygon2D.Bounds(campus.footprint);
+            var outdoor = eRoot.Find("Campus_Outdoor");
             int x0 = Mathf.FloorToInt(r.xMin) - 25, z0 = Mathf.FloorToInt(r.yMin) - 25;
             int nx = Mathf.CeilToInt(r.width) + 50, nz = Mathf.CeilToInt(r.height) + 50;
             Vector2 At(int i) => new Vector2(x0 + i % nx + 0.5f, z0 + i / nx + 0.5f);
@@ -111,7 +112,7 @@ namespace MakeSchool.EditorTools.Validation
                 bool block = m.buildings.Any(b => b.blocks.Any(k => !SupportCheck.IsElevated(b, k)
                         && k.TopY > ground + 0.4f && k.BottomY < ground + 1.75f && Polygon2D.Contains(k.Outline(), p)))
                     || Physics.OverlapCapsule(new Vector3(p.x, ground + 0.65f, p.y), new Vector3(p.x, ground + 1.5f, p.y), 0.25f)
-                        .Any(c => c.transform.IsChildOf(bRoot) || c.name.StartsWith("Stairs_")); // 계단 옆면에 몸이 닿는 칸도 제외
+                        .Any(c => c.transform.IsChildOf(bRoot) || c.name.StartsWith("Stairs_") || (outdoor != null && c.transform.IsChildOf(outdoor))); // 계단 옆면·펜스·옹벽에 몸이 닿는 칸도 제외
                 if (!block) h[i] = ground;
             }
 
@@ -126,7 +127,7 @@ namespace MakeSchool.EditorTools.Validation
                 foreach (int a in new[] { c + 1, c - 1, c + nx, c - nx })
                 {
                     if (a < 0 || a >= h.Length || Mathf.Abs(a % nx - cx) > 1 || seen[a] || float.IsNaN(h[a])) continue;
-                    if (!Steppable(eRoot, At(c), At(a), h[c], h[a])) continue;
+                    if (!Steppable(eRoot, At(c), At(a), h[c], h[a], outdoor)) continue;
                     seen[a] = true; from[a] = c; queue.Enqueue(a);
                 }
             }
@@ -171,9 +172,11 @@ namespace MakeSchool.EditorTools.Validation
         }
 
         /// <summary>두 칸 사이를 0.1 m로 나눠 실제 지면을 쏘아 확인.</summary>
-        static bool Steppable(Transform eRoot, Vector2 a, Vector2 b, float h0, float h1)
+        static bool Steppable(Transform eRoot, Vector2 a, Vector2 b, float h0, float h1, Transform outdoor)
         {
             if (Mathf.Abs(h1 - h0) > 1f) return false;
+            // 칸 사이에 펜스·옹벽처럼 얇은 장애물이 있으면 몸 높이(지면 + 0.9 m)에서 막힘
+            if (outdoor != null && Physics.Linecast(new Vector3(a.x, h0 + 0.9f, a.y), new Vector3(b.x, h1 + 0.9f, b.y), out var hit) && hit.collider.transform.IsChildOf(outdoor)) return false;
             float prev = h0;
             for (int s = 1; s <= 10; s++)
             {

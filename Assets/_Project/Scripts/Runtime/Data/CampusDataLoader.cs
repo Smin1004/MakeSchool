@@ -307,6 +307,23 @@ namespace MakeSchool.Data
                     foreach (JObject p in Arr(l, "points")) ps.points.Add(new Vector3(F(p, "x"), F(p, "y") + corr, F(p, "z")));
                     if (ps.points.Count >= 2) m.paths.Add(ps);
                 }
+            foreach (JObject t in Arr(e, "trees"))
+                m.trees.Add(new TreeSpec { id = S(t, "id"), pos = new Vector2(F(t, "x"), F(t, "z")), y = F(t, "y") + corr, crownD = F(t, "crown_d_m"), leaf = S(t, "leaf") ?? "", note = S(t, "note") ?? "" });
+            foreach (JObject f in Arr(e, "forest_areas"))
+                m.forests.Add(new ForestSpec { id = S(f, "id"), name = S(f, "name"), outline = Pts(f["outline"]) });
+            foreach (JObject w in Arr(e, "walls"))
+                if ((bool?)w["located"] != false && Pts(w["points"]).Count >= 2)
+                    m.retainingWalls.Add(new LineFeatureSpec { id = S(w, "id"), name = S(w, "name"), note = S(w, "note"), points = Pts(w["points"]), dropMin = F(w, "terrain_drop_min_m"), dropMax = F(w, "terrain_drop_max_m"), heightM = F(w, "height_m") });
+            foreach (JObject f in Arr(e, "fences"))
+                if ((bool?)f["located"] != false && Pts(f["outline"]).Count >= 3)
+                    m.fences.Add(new FenceSpec { id = S(f, "id"), name = S(f, "name"), outline = Pts(f["outline"]), heightM = F(f, "height_m") });
+            foreach (JObject p in Arr(e["gate"] as JObject, "part_points"))
+                if ((bool?)p["located"] != false) m.gateParts.Add(new GatePartSpec { name = S(p, "name"), pos = new Vector2(F(p, "x"), F(p, "z")) });
+            foreach (JObject s in Arr(e, "structures"))
+            {
+                string why = S(s, "mass_status") == "hold" ? "mass_status hold" : (bool?)s["located"] == false ? "위치 미확보" : "크기 미확보(위치·높이만 있음)";
+                m.skippedOutdoor.Add((S(s, "id"), S(s, "name"), why));
+            }
             foreach (string group in new[] { "walls", "structures", "parking" })
                 foreach (JObject l in Arr(e, group))
                     if ((bool?)l["located"] == false) m.unlocated.Add(S(l, "name", "id"));

@@ -28,6 +28,13 @@ namespace MakeSchool.Data
         public List<string> unlocated = new();
         /// <summary>로드뷰 촬영점의 관측 지면 (compare_views.json ground_y, VWorld).</summary>
         public List<SpotElevation> viewGround = new();
+        public List<TreeSpec> trees = new();
+        public List<ForestSpec> forests = new();
+        public List<LineFeatureSpec> retainingWalls = new();
+        public List<FenceSpec> fences = new();
+        public List<GatePartSpec> gateParts = new();
+        /// <summary>외부 환경 중 만들지 않는 것(hold, 크기 미확보 등)과 이유.</summary>
+        public List<(string id, string name, string why)> skippedOutdoor = new();
         public DemGrid dem;                             // 30 m DEM (보조)
         public List<string> warnings = new();
 
@@ -163,6 +170,12 @@ namespace MakeSchool.Data
         public float widthM = -1, riseM = float.NaN; public int stepCount = -1; // -1 = 미확보
         public Vector2 P(int i) => new(points[i].x, points[i].z);
     }
+
+    [Serializable] public class TreeSpec { public string id, leaf, note; public Vector2 pos; public float y, crownD; }
+    [Serializable] public class ForestSpec { public string id, name; public List<Vector2> outline = new(); }
+    [Serializable] public class LineFeatureSpec { public string id, name, note; public List<Vector2> points = new(); public float dropMin, dropMax, heightM = -1; }
+    [Serializable] public class FenceSpec { public string id, name; public List<Vector2> outline = new(); public float heightM = -1; }
+    [Serializable] public class GatePartSpec { public string name; public Vector2 pos; }
 
     [Serializable]
     public class SpotElevation { public string name; public Vector2 pos; public float y; }

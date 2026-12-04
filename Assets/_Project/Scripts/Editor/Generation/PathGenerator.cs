@@ -243,7 +243,7 @@ namespace MakeSchool.EditorTools.Generation
             sb.AppendLine();
             sb.AppendLine("계단은 관측 지형점 사이의 높이차를 단 높이 " + F(t.paths.riserMax, "0.00") + " m 이하로 나눈 것입니다. 실제 계단참과 단 배치는 미확보입니다.");
             sb.AppendLine();
-            sb.AppendLine("만들지 않은 것: `located: false` 항목(" + string.Join(", ", m.unlocated) + "), 수목(좌표 없음), 호천관 동쪽 다리(B02 #279, 보류), 좌표만 있고 크기가 없는 구조물(서일관 포치, 배양관·도서관 사이 구조물). 정문은 공식 마커 위치의 빈 오브젝트 `B10_MainGate_Exterior`만 있습니다.");
+            sb.AppendLine("만들지 않은 것: `located: false` 항목(" + string.Join(", ", m.unlocated) + "), hold·크기 미확보 구조물(아래 표). 정문은 공식 마커 위치의 빈 오브젝트 `B10_MainGate_Exterior`만 있습니다.");
             sb.AppendLine();
         }
     }

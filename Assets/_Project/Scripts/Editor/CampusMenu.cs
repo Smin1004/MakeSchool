@@ -40,6 +40,7 @@ namespace MakeSchool.EditorTools
             log.AddRange(TerrainGenerator.GenerateTerrain(model, terrain));
             log.AddRange(TerrainGenerator.GenerateSurroundings(model, terrain));
             log.AddRange(PathGenerator.Generate(model, terrain));
+            log.AddRange(OutdoorGenerator.Generate(model, terrain));
             foreach (var r in BuildingGenerator.GenerateAll(model, terrain))
             {
                 log.Add($"{r.code}: 삼각형 LOD0 {r.lod0} / LOD1 {r.lod1} / LOD2 {r.lod2}, 관측 입면을 적용한 벽 {r.facadeWalls}개(색만 포함), 창 {r.windows}개 → {r.prefabPath}");
@@ -131,6 +132,7 @@ namespace MakeSchool.EditorTools
             var log = TerrainGenerator.GenerateTerrain(m, t);
             log.AddRange(TerrainGenerator.GenerateSurroundings(m, t));
             log.AddRange(PathGenerator.Generate(m, t));
+            log.AddRange(OutdoorGenerator.Generate(m, t));
             Debug.Log("[MakeSchool]\n" + string.Join("\n", log));
         }
 

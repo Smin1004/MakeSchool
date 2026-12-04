@@ -285,6 +285,7 @@ namespace MakeSchool.EditorTools.Validation
             SceneCheck.Append(sb, m, t);
             TerrainReport.Append(sb, m, t);
             PathGenerator.Append(sb, m, t);
+            OutdoorGenerator.Append(sb);
             AttachmentSync.Append(sb, m);
             sb.AppendLine("## 9. 생성 로그");
             sb.AppendLine();

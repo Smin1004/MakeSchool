@@ -2,5 +2,27 @@
   "status": "추정(임시)",
   "note": "데이터에서 치수가 미확보(-1)인 모양에 쓰는 그레이박스용 임시값. 실측이나 자료에 근거한 값이 아니다. 데이터에 0보다 큰 값이 있으면 그 값을 쓴다.",
   "ring_thickness_m": 0.5,
-  "recess_inset_m": 0.6
+  "recess_inset_m": 0.6,
+  "outdoor": {
+    "note": "외부 환경(P4)의 미확보 치수. 그레이박스용 임시값이며 실측이 아니다. 숲 간격과 지름은 임의 배치용",
+    "tree_height_per_crown_d_evergreen": 1.4,
+    "tree_height_per_crown_d_other": 1.1,
+    "tree_trunk_height_ratio": 0.35,
+    "tree_trunk_radius_ratio": 0.03,
+    "forest_spacing_m": 6.0,
+    "forest_jitter_ratio": 0.35,
+    "forest_crown_d_min_m": 4.0,
+    "forest_crown_d_max_m": 7.0,
+    "wall_thickness_m": 0.3,
+    "wall_probe_m": 1.0,
+    "wall_path_clearance_m": 1.0,
+    "fence_height_m": 4.0,
+    "fence_post_spacing_m": 3.0,
+    "gate_island_diameter_m": 2.0,
+    "gate_island_height_m": 0.15,
+    "lod_screen_heights": [
+      0.05,
+      0.01
+    ]
+  }
 }
