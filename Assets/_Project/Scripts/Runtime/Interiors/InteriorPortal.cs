@@ -12,6 +12,9 @@ namespace MakeSchool.Interiors
     public class InteriorPortal : MonoBehaviour
     {
         public string exteriorName;            // 예: B03_Sejong_Exterior
+        public string displayName;             // 공식 명칭 (데이터)
+        public List<float> levels = new();     // 층 바닥 Y (아래층부터)
+        public List<string> floorNames = new(); // "B1", "1", …
         public List<Vector2> inner = new();    // 실내 벽 안쪽 외곽선 (x, z)
         public float bottomY, topY;
         public Vector3 entranceCenter, entranceSize;

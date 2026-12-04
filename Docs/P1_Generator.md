@@ -229,6 +229,19 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
   - 글자를 미리 아틀라스에 넣는 방법으로는 고쳐지지 않았다.
   - 메시·프리팹·씬은 같다.
 
+## 탐방 기본기 (P7)
+
+- **조작:** WASD 걷기(1.4 m/s), Shift 달리기(4 m/s), 마우스 시선, E(게임패드 X) 문 열기·닫기, M 지도, F 점검용 비행. 계단은 걸어서 오른다(계단 높이 0.35 m 이하).
+- **문(`InteriorDoor`):** 실내 문은 경첩에서 실 쪽으로 90° 열린다(B 등급이라 실 안은 비어 있음). 같은 크기 문은 메시 하나를 같이 쓰고, 멀면 LODGroup이 그리지 않는다.
+- **표지:** TextMesh라 표지마다 draw call 1회다. LODGroup으로 화면에서 작아지면(약 13 m 밖) 그리지 않는다.
+- **화면 글(`ExplorationHUD`):** 건물 외곽선 8 m 안이면 건물 이름(데이터의 공식 명칭)을 띄운다. 실내면 "이름 · 층"(지하는 "지하 n층")으로 띄운다.
+  - 확인: 정문 스폰 (1.65, 80.49)에서 가장 가까운 건물은 부설어린이집(외곽선까지 6.0 m)이고, 그다음은 흥학관(14.6 m)이다. 반경 8 m(추정(임시))이므로 스폰에서는 "부설어린이집"이 뜨는 것이 규칙대로다.
+- **미니맵:** `Shared/UI/Minimap.png`(2 px/m, 위 = 북)는 데이터 외곽선(캠퍼스 경계, 운동장, 도로·보도, 건물 블록)으로만 그린다. 현재 위치와 방향은 화살표로 표시한다.
+- **Occlusion Culling:** 재생성할 때 Campus_Main을 굽는다(`OcclusionBake`, smallestOccluder 5 m, smallestHole 0.25 m). 데이터는 `Scenes/Campus_Main/OcclusionCullingData.asset`이다. 실내 씬은 굽지 않았다.
+- **빌드:** 메뉴 `MakeSchool/검증/성능 측정용 빌드` → `Builds/Windows/MakeSchool.exe`(git 제외).
+  - `-smoketest <파일>`: 정문 스폰에서 3초 걷고 결과를 적은 뒤 끝낸다.
+  - `-perfprobe <파일> [-interiors]`: 성능을 잰다.
+
 ## 재생성 결과의 안정성
 
 - 같은 입력이면 `Assets/_Project`와 `Docs/P1`의 모든 생성 파일이 바이트까지 같다(두 번 재생성해 확인). 이전에는 메시를 지우고 새로 넣어 `fileID`가 매번 무작위로 바뀌었고, 형상이 같아도 LFS에 새 파일이 쌓였다.
@@ -244,7 +257,7 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 
 ## 테스트와 성능
 
-- EditMode `BlockRulesTests`(블록 규칙, 지형), `AttachmentTests`(부착 부품), `ShapeTests`(박공·고리·물린 층·후보 출입구), `FacadeTests`(입면·LOD), `OutdoorTests`(나무·숲·옹벽·펜스), PlayMode `FirstPersonControllerTests`(속도·계단·경사), `CampusWalkTests`(정문 → 28개 지점, 결과 `Docs/P1/walk_test.md`, 계단 2곳 오르기).
+- EditMode `BlockRulesTests`(블록 규칙, 지형), `AttachmentTests`(부착 부품), `ShapeTests`(박공·고리·물린 층·후보 출입구), `FacadeTests`(입면·LOD), `OutdoorTests`(나무·숲·옹벽·펜스), `MinimapTests`; PlayMode `ExplorationTests`(문 열기, 건물 이름·층), `InteriorWalkTests`(건물별 출입구→최상층), PlayMode `FirstPersonControllerTests`(속도·계단·경사), `CampusWalkTests`(정문 → 28개 지점, 결과 `Docs/P1/walk_test.md`, 계단 2곳 오르기).
 - 성능: 메뉴 `MakeSchool/검증/성능 측정용 빌드` 후 `Builds/PerfProbe/MakeSchool.exe -perfprobe <결과.md>`. 결과와 조건은 `Docs/P1/perf_baseline.md`.
 - 빌드하면 `Assets/Settings`와 `ProjectSettings`가 자동으로 바뀐다(프리필터 값 등). 의도한 변경이 아니면 커밋하지 말고 되돌린다.
 

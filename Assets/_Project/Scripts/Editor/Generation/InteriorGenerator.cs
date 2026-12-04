@@ -65,7 +65,7 @@ namespace MakeSchool.EditorTools.Generation
             public Dictionary<int, List<float>> boundaries = new(); // side(+1/−1) → 실 경계 u
             public List<(int floor, Vector2 a, Vector2 b)> walls = new();   // 칸막이·계단실 벽 (평면 선분)
             public List<string> notes = new(), signs = new();
-            public int trimmed, dropped; public Vector2 entrance, entranceOut; public float entranceGround; public int entranceSide; public int lobbyFloor = -1;
+            public int trimmed, dropped; public List<(int floor, Vector2 a, Vector2 b, float y, float h)> doors = new(); public Vector2 entrance, entranceOut; public float entranceGround; public int entranceSide; public int lobbyFloor = -1;
             public List<(Vector2 a, Vector2 b, float s0, float s1, float y0, float y1)> windows = new();
             public Vector2 W(float uu, float vv) => u * uu + v * vv;
             public float U(Vector2 p) => Vector2.Dot(p, u);
@@ -420,8 +420,11 @@ namespace MakeSchool.EditorTools.Generation
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
             }
 
+            Doors(root.transform, L, c, mats[SD], meshes);
+
             // 진입 장치
             var portal = root.AddComponent<InteriorPortal>();
+            portal.displayName = m.Find(code).name; portal.levels = L.levels.Take(L.levels.Count - 1).ToList(); portal.floorNames = new List<string>(L.floorNames);
             portal.exteriorName = code + "_Exterior"; portal.inner = new List<Vector2>(L.inner); portal.bottomY = L.levels[0]; portal.topY = L.levels[^1];
             if (L.entrance != default)
             {
@@ -537,14 +540,53 @@ namespace MakeSchool.EditorTools.Generation
             Vector2 g0 = a + d * (s0 - w / 2), g1 = a + d * (s0 + w / 2);
             Partition(mb, s, a, g0, y0, y1, c); Partition(mb, s, g1, b, y0, y1, c); Partition(mb, s, g0, g1, y0 + h, y1, c);
             L.walls.Add((fi, a, g0)); L.walls.Add((fi, g1, b));
-            if (doorSub >= 0) Partition(mb, doorSub, g0, g1, y0, y0 + h, new Cfg { partition = 0.05f });
+            if (doorSub >= 0) L.doors.Add((fi, g0, g1, y0, h));
+        }
+
+        const float SignCull = 0.05f, DoorCull = 0.04f;
+
+        /// <summary>여닫는 문: 경첩(g0)에 놓인 상자. 실 쪽으로 열리게 각도 부호를 정한다. 같은 크기는 메시 하나를 같이 쓴다.</summary>
+        static void Doors(Transform root, Layout L, Cfg c, Material mat, List<Mesh> meshes)
+        {
+            var parent = new GameObject("Doors").transform; parent.SetParent(root, false);
+            var shared = new Dictionary<string, Mesh>();
+            int i = 0;
+            foreach (var d in L.doors)
+            {
+                float w = (d.b - d.a).magnitude; string key = $"{w:0.00}x{d.h:0.00}";
+                if (!shared.TryGetValue(key, out var mesh))
+                {
+                    var mb = new MeshBuilder(1); float t = 0.05f;
+                    var box = new List<Vector2> { new(0, -t / 2), new(w, -t / 2), new(w, t / 2), new(0, t / 2) };
+                    mb.Walls(0, box, 0, d.h); mb.Cap(0, box, d.h, up: true); mb.Cap(0, box, 0, up: false);
+                    mesh = mb.ToMesh($"{L.code}_Door_{key}"); shared[key] = mesh; meshes.Add(mesh);
+                }
+                var go = new GameObject($"Door_F{L.floorNames[d.floor]}_{i++}"); go.transform.SetParent(parent, false);
+                Vector2 dir = (d.b - d.a) / w; var d3 = new Vector3(dir.x, 0, dir.y);
+                go.transform.SetPositionAndRotation(new Vector3(d.a.x, d.y, d.a.y), Quaternion.LookRotation(Vector3.Cross(d3, Vector3.up)));
+                // 로컬 +X = 문 폭 방향(d.a→d.b), 메시는 로컬 (x, z) = 월드 x, z 로 만들었으므로 회전을 맞춘 자식에 붙임
+                var panel = new GameObject("Panel"); panel.transform.SetParent(go.transform, false);
+                panel.transform.localRotation = Quaternion.Euler(-90, 0, 0) * Quaternion.identity;
+                panel.transform.localRotation = Quaternion.identity;
+                var mf = panel.AddComponent<MeshFilter>(); mf.sharedMesh = mesh;
+                var mr = panel.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat;
+                var bc = panel.AddComponent<BoxCollider>(); bc.center = new Vector3(w / 2, d.h / 2, 0); bc.size = new Vector3(w, d.h, 0.05f);
+                var door = go.AddComponent<InteriorDoor>();
+                // 실 쪽(복도에서 먼 쪽)으로 열리게: 복도 중심선에서 문까지의 방향
+                Vector2 mid = (d.a + d.b) / 2; float side = Mathf.Sign(L.V(mid) - L.vc);
+                var room = new Vector3(L.v.x, 0, L.v.y) * side;
+                door.openAngle = Vector3.Dot(room, go.transform.forward) < 0 ? 90f : -90f;
+                var lg = go.AddComponent<LODGroup>(); lg.SetLODs(new[] { new LOD(DoorCull, new Renderer[] { mr }) }); lg.RecalculateBounds();
+            }
         }
 
         static void Sign(Transform parent, string text, Vector3 at, Vector2 facing, string name)
         {
             var go = new GameObject("Sign_" + name); go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(at, Quaternion.LookRotation(new Vector3(-facing.x, 0, -facing.y)));
+            var lg = go.AddComponent<LODGroup>(); // 멀면 그리지 않음 (표지마다 draw call 1회)
             var tm = go.AddComponent<TextMesh>(); tm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); go.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material; tm.text = text; tm.characterSize = 0.05f; tm.fontSize = 48; tm.anchor = TextAnchor.MiddleCenter; tm.color = Color.black;
+            lg.SetLODs(new[] { new LOD(SignCull, new Renderer[] { go.GetComponent<MeshRenderer>() }) }); lg.size = 1f; lg.localReferencePoint = Vector3.zero;
         }
 
         /// <summary>왕복 계단: 가까운 끝 → 먼 끝 중간참(층고의 절반) → 가까운 끝 다음 층. 0번 차선은 올라가고 1번 차선은 돌아온다.</summary>

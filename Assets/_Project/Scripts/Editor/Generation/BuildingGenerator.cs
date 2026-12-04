@@ -174,6 +174,7 @@ namespace MakeSchool.EditorTools.Generation
                 }
                 else { lods[2].Add(mr); res.lod2 += mb.TriangleCount; }
 
+                if (!SupportCheck.IsElevated(b, k)) info.outlines.Add(new BuildingInfo.Ring { pts = new List<Vector2>(outline) });
                 info.blocks.Add(new BuildingInfo.BlockInfo
                 {
                     id = k.id, kind = k.kind, conf = k.conf, floorsAbove = k.floorsAbove, floorsBelow = k.floorsBelow,

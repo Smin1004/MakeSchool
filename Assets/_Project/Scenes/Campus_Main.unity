@@ -8,8 +8,8 @@ OcclusionCullingSettings:
     smallestOccluder: 5
     smallestHole: 0.25
     backfaceThreshold: 100
-  m_SceneGUID: 00000000000000000000000000000000
-  m_OcclusionCullingData: {fileID: 0}
+  m_SceneGUID: 99c9720ab356a0642a771bea13969a05
+  m_OcclusionCullingData: {fileID: 36300000, guid: 80e14bd6ea9116547b23a26c7b9cf34f, type: 2}
 --- !u!104 &2
 RenderSettings:
   m_ObjectHideFlags: 0
@@ -952,6 +952,8 @@ GameObject:
   - component: {fileID: 587761315}
   - component: {fileID: 587761314}
   - component: {fileID: 587761313}
+  - component: {fileID: 587761317}
+  - component: {fileID: 587761316}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -1024,6 +1026,34 @@ Transform:
   - {fileID: 256129743}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &587761316
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 587761312}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75788c9ed02db124c8f520a12595a40b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  minimap: {fileID: 11400000, guid: 27b6087b341519e4fa79a1659c1c91e9, type: 2}
+  nearDistance: 8
+  showMap: 0
+--- !u!114 &587761317
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 587761312}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19d411865ea839b46b37cbc43558dd05, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  reach: 2.5
 --- !u!1 &610710853
 GameObject:
   m_ObjectHideFlags: 0

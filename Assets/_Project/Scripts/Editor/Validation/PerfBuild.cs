@@ -12,7 +12,7 @@ namespace MakeSchool.EditorTools.Validation
         [MenuItem("MakeSchool/검증/성능 측정용 빌드 (Builds/PerfProbe)", priority = 63)]
         public static void Build()
         {
-            string exe = Path.Combine(ProjectPaths.RepoRoot, "Builds", "PerfProbe", "MakeSchool.exe");
+            string exe = Path.Combine(ProjectPaths.RepoRoot, "Builds", "Windows", "MakeSchool.exe");
             Directory.CreateDirectory(Path.GetDirectoryName(exe));
             var rep = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

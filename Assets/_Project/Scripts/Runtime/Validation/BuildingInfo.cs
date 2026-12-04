@@ -12,6 +12,9 @@ namespace MakeSchool.Validation
         public string schema;
         public float groundFloorY;
         public List<BlockInfo> blocks = new();
+        /// <summary>지상 블록 외곽선 (x, z). 화면의 건물 이름 표시에 쓴다.</summary>
+        public List<Ring> outlines = new();
+        [Serializable] public class Ring { public List<Vector2> pts = new(); }
         [TextArea] public string generatedFrom;
 
         [Serializable]

@@ -56,6 +56,8 @@ namespace MakeSchool.EditorTools
             player.transform.rotation = Quaternion.Euler(0, 180, 0);
             Get<CharacterController>(player);
             var fpc = Get<FirstPersonController>(player);
+            Get<Interactor>(player);
+            Get<MakeSchool.UI.ExplorationHUD>(player).minimap = MinimapGenerator.Generate(model, terrain);
             var camGo = Child(player, "Eye Camera"); camGo.tag = "MainCamera";
             camGo.transform.localPosition = new Vector3(0, fpc.eyeHeight, 0);
             var cam = Get<Camera>(camGo);
