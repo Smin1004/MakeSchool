@@ -538,6 +538,29 @@ for s in SPECS:
                      footprint_corrected_measured=v['footprint_vworld_measured'], outline_axes_deg=v['outline_axes_deg'],
                      outline_axes_source=v['outline_axes_source'], outline_chord_axis_deg=v['outline_chord_axis_deg'],
                      blocks_note='blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. 관측 지붕고 = 벽 윗끝 = top_y (2026-12-04 규칙). 지붕 슬래브 = top_y - parapet_m, floor_height_m = (슬래브 Y - ground_floor_y) / floors_above, 즉 top_y = ground_floor_y + floors_above x floor_height_m + parapet_m. 박공은 top_y = ridge_y, 파라펫 0. mass_status가 hold인 블록은 압출하지 않음(hold_reason 참조). 원통은 center + radius_m, footprint 생략. supported_by = 옥탑을 받치는 지상 블록의 block_id(지상 블록은 빈 문자열). 지상 블록 footprint는 옥탑 아래까지 포함하고, 이웃 지상 블록과 같은 경계를 쓴다(틈·겹침 없음). footprint_measured = 정리 전 칸 경계.')
+    # entrances added 2026-12-04 for the P1 walk test (comparison.md 6). Ground heights read from the stored VWorld terrain
+    VWG = 'VWorld 지형 2026-12-02 (관측, vw_grid.json에서 읽음)'
+    ADD = {
+        'B04_Seoil': [dict(x=14.38, z=-38.69, source='공식 캠퍼스맵 사진 N면(중앙 돌출 포치, 기둥 + 유리문, 앞에 계단) + VWorld 포치 매스(57.7 m)', floor='1F', floor_conf='추정 (문 앞 포치 바닥 Y 14.2 = 1층 14.0)',
+                           conf='추정 (문은 #79 N벽 가운데, 포치 안쪽으로 놓음. ±2 m)', note='주 출입구. 포치 앞 마당은 Y 13.0으로 약 1.2 m 계단', ground_elev_m=54.2, ground_y=14.2, ground_elev_source=VWG)],
+        'B07_Library': [dict(x=0.24, z=-79.0, source='공식 캠퍼스맵 사진 N면(원통 아래 유리 출입구, 원통은 띠창 11단 + 출입구층)', floor='미확인', floor_conf='미확인 (문 앞 지면 16.4가 지금 1층 바닥 19.0보다 2.6 m 낮음. comparison.md 6 참조)',
+                            conf='추정 (원통 북쪽 끝으로 놓음. ±2 m)', note='주 출입구 후보. 원통 계단 타워의 출입구층', ground_elev_m=56.4, ground_y=16.4, ground_elev_source=VWG)],
+        'B08_Baeyang': [dict(x=-42.5, z=-107.97, source='공식 캠퍼스맵 사진 N면(2개 층 높이 열주 포르티코 안 유리문) + VWorld: 벽 앞 27.6 m 매스(#33) = 포르티코', floor='1F', floor_conf='추정 (문 앞 지면 Y 19.4 = 1층 19.3)',
+                            conf='추정 (문은 파빌리온 #4 N벽 가운데로 놓음. ±2 m)', note='주 출입구. 포르티코(#33) 밑을 지나 들어감', ground_elev_m=59.4, ground_y=19.4, ground_elev_source=VWG)],
+        'B09_Club': [dict(x=-9.35, z=1.83, status='candidate', source='대학저널 2021(2층 주 출입구, 잔디마당 연결)', floor='2F', floor_conf='추정 (운동장 쪽 지면 Y 12.0 = 2층 바닥 11.9)',
+                         conf='추정 (운동장을 향한 #162 E벽에 있다는 것만 앎. 위치는 벽 가운데로 놓음)', note='주 출입구(2층). 정확한 위치는 미확보라 후보. 지면 높이는 넣지 않음')],
+    }
+    UPD = {
+        'B05_Jideok': {0: dict(floor='1F', floor_conf='추정 (공식 사진: 문이 앞 지면보다 높고 흰 난간벽의 경사로 또는 계단이 있음. 벽 앞 지면 Y 12.3~12.5, 1층 14.0)',
+                               note='북측. 문은 1층, 앞 지면(Y 11.5~12.5)에서 경사로 또는 계단으로 약 1.5~2.5 m 오름(environment.json structure/jideok_ramp). B1 바닥(10.8)과의 0.7 m 차이는 문 레벨이 아님')},
+        'B09_Club': {0: dict(floor='미확인', floor_conf='미확인 (지면 Y 2.2는 B2 0.2와 B1 4.1 사이. 북측 벽 앞 지면이 서쪽 1.3에서 동쪽 3.2로 오르는 경사로)',
+                             note='북측. 보이는 시점이 없어 문 레벨은 안 보임(comparison.md 5-3, 6)')},
+    }
+    for i, u in UPD.get(s['code'], {}).items():
+        e['entrances'][i] = dict(e['entrances'][i], **u)
+    e['entrances'] = e['entrances'] + ADD.get(s['code'], [])
+    if s['code'] == 'B06_Nuri':
+        e['entrance_note'] = '공식 사진 N면에 "창 없는 코어 아래 유리 현관, 옆에 둥근 기둥의 필로티"가 있으나 어느 벽인지 근거가 없어 출입구를 비움. N면은 공공도로에서 보이지 않음'
     if s['code'] == 'B02_Hocheon':                  # seen on the road view; no ground height, so it must not be used as a terrain control point
         e['entrances'] = e['entrances'] + [dict(x=28.0, z=117.0, status='candidate', source='카카오 로드뷰 2026-07 (comparison.md B1)', conf='추정 (±2 m, 화면 방향과 모델 벽의 교점)',
                                                 note='W면 저층부 안쪽으로 들어간 유리 출입구. OSM 출입구 노드(24.6, 105.0)는 그대로 둠. 지면 높이 없음')]
