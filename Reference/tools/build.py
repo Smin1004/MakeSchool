@@ -183,7 +183,7 @@ def num(v):
         return None
 
 
-BLOCK_KINDS = ('main', 'wing', 'pavilion', 'rooftop', 'stair_core')
+BLOCK_KINDS = ('main', 'wing', 'pavilion', 'portico', 'rooftop', 'stair_core')
 
 BLOCK_NOTE = {'B01_Heunghak#214': '로드뷰 세 시점에서 지붕선이 다른 건물보다 슬래브 대비 1~2 m 낮게 읽힘(comparison.md 5-1). 값은 바꾸지 않음',
               'B06_Nuri#102': '받침 기준(95%)을 맞추려고 가장자리를 잘라냄(면적 -4.7%). 잘린 변은 측정값이 아님',
@@ -303,6 +303,10 @@ def gen_blocks(code, v, e):
         if ex:
             out[-1].update(outline_exception_m=ex, outline_exception_basis=SHAPES[code]['basis'])
     extra_shapes(code, out)
+    for k in out:                                   # brain decision 2026-12-04 (comparison.md 26): open colonnade, not a solid mass
+        if k['block_id'] == 'B08_Baeyang#33':
+            k.update(kind='portico', kind_conf='추정 (공식 사진의 2개 층 높이 열주 포르티코와 위치·높이가 같음)', mass_status='hold',
+                     hold_reason='열주 포르티코(공식 사진). 속이 찬 매스로 압출하면 주 출입구를 막음. 기둥 개수·간격은 미확보라 생성기의 임시 기본값으로 기둥과 지붕판을 만들 대상')
     if code == 'B07_Library':
         out.append(dict(
             block_id='B07_Library#cylinder', kind='stair_core', supported_by='', supported_by_conf='', kind_conf='관측 (공식 사진: 청록 유리 원통형 계단 타워)', shape='cylinder',

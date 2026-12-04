@@ -50,7 +50,7 @@ python -I -X utf8 Reference/tools/dem.py Reference/campus_local.json Reference
 | 필드 | 뜻 |
 |---|---|
 | `block_id` | `코드#번호` |
-| `kind` | 블록 종류. 사용한 값:<br>• `main`: 주동<br>• `wing`: 날개·저층부<br>• `pavilion`: 배양관 중앙 7층부. `top_y`에 박공이 포함되어 층고가 크게 계산됨<br>• `rooftop`: 옥탑·기계실·박공<br>• `stair_core`: 계단실 옥탑, 원통 계단 타워 |
+| `kind` | 블록 종류. 사용한 값:<br>• `main`: 주동<br>• `wing`: 날개·저층부<br>• `pavilion`: 배양관 중앙 파빌리온(박공 #4, 모서리 탑, 사이 부분)<br>• `portico`: 열주 포르티코(배양관 #33). `hold`이지만 기둥과 지붕판으로 만들 대상. 기둥 개수·간격 미확보<br>• `rooftop`: 옥탑·기계실·박공<br>• `stair_core`: 계단실 옥탑, 원통 계단 타워 |
 | `supported_by`, `supported_by_conf` | 옥탑(`rooftop`, prism `stair_core`)을 받치는 지상 블록의 `block_id`. 지상 블록과 원통은 빈 문자열 |
 | `shape` | `prism`(외곽선 압출), `cylinder`, `ring`. 원통은 `center` {x,z} + `radius_m`, 고리는 `center` + `outer_radius_m`을 쓰고 `footprint`는 빈 배열. 원통은 도서관 계단 타워와 배양관 #3(옥탑), 고리는 서일관 `#ring` |
 | `footprint` | [{x,z}…]. 위에서 볼 때 반시계, 닫는 점 반복 없음. 건물 주축에 맞춰 직선으로 정리한 외곽선(관측 기반 정리). 측정 외곽선에서 1.5 m 이내, 면적 변화 5% 이내 |

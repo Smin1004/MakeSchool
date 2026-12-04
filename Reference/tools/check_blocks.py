@@ -157,7 +157,8 @@ for b in d['buildings']:
                 lim = k['outline_exception_m'] + 0.02
         if dist > lim or abs(da) > 0.051:
             fails.append(f'{n}: outline differs from footprint_measured by {dist:.2f} m / {da:+.1%}')
-    g_ids = [k['block_id'] for k in bl if k['shape'] == 'prism' and not k.get('supported_by') and k['mass_status'] == 'include']
+    built = lambda k: k['mass_status'] == 'include' or k.get('kind') == 'portico'   # a portico is held back as a solid mass but still built (columns + roof)
+    g_ids = [k['block_id'] for k in bl if k['shape'] == 'prism' and not k.get('supported_by') and built(k)]
     for i, x in enumerate(g_ids):
         for y in g_ids[i + 1:]:
             c = len(ras[x] & ras[y]) * A
@@ -168,7 +169,7 @@ for b in d['buildings']:
     for k in bl:
         if k['kind'] in ('rooftop', 'stair_core') and k['shape'] == 'prism' and not k.get('supported_by'):
             fails.append(f'{k["block_id"]}: rooftop without supported_by')
-    ground = set().union(*(ras[k['block_id']] for k in bl if k['shape'] == 'prism' and not k.get('supported_by') and k.get('mass_status') != 'hold'))
+    ground = set().union(*(ras[k['block_id']] for k in bl if k['shape'] == 'prism' and not k.get('supported_by') and built(k)))
     for k in bl:
         if k.get('mass_status') == 'hold':
             r = ras[k['block_id']]
