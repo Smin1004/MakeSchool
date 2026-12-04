@@ -183,6 +183,7 @@ def num(v):
         return None
 
 
+GROUND_FIX = {'B07_Library': (56.4, '추정 (원통 단 수와 공식 층수, VWorld 지형. 화면으로는 안 보임. comparison.md 27, 브레인 승인 2026-12-04)')}
 BLOCK_KINDS = ('main', 'wing', 'pavilion', 'portico', 'rooftop', 'stair_core')
 
 BLOCK_NOTE = {'B01_Heunghak#214': '로드뷰 세 시점에서 지붕선이 다른 건물보다 슬래브 대비 1~2 m 낮게 읽힘(comparison.md 5-1). 값은 바꾸지 않음',
@@ -303,6 +304,9 @@ def gen_blocks(code, v, e):
         if ex:
             out[-1].update(outline_exception_m=ex, outline_exception_basis=SHAPES[code]['basis'])
     extra_shapes(code, out)
+    for k in out:                                   # walls with terrain above the first floor (wall_ground.py)
+        if SHAPES.get('earth_bermed', {}).get(k['block_id']):
+            k['earth_bermed'] = SHAPES['earth_bermed'][k['block_id']]
     for k in out:                                   # brain decision 2026-12-04 (comparison.md 26): open colonnade, not a solid mass
         if k['block_id'] == 'B08_Baeyang#33':
             k.update(kind='portico', kind_conf='추정 (공식 사진의 2개 층 높이 열주 포르티코와 위치·높이가 같음)', mass_status='hold',
@@ -518,12 +522,14 @@ for s in SPECS:
     if bh:
         e.update(basement_floor_height_m=bh[0], basement_floor_height_conf=bh[1])
     v = VW.get(s['code'])
+    if v and s['code'] in GROUND_FIX:                 # first-floor level decided after the road-view comparison
+        v = dict(v, ground_floor_elev_m=GROUND_FIX[s['code']][0])
     if v:
         prev = dict(floor_height_m=e['floor_height_m'], height_above_ground_floor_m=e['height_above_ground_floor_m'],
                     ground_floor_elev_m=e['ground_floor_elev_m'], note='P0 1차 추정값 (2026-12-02 1차 커밋)')
         g0 = v['ground_floor_elev_m']
         e.update(ground_floor_elev_m=g0, ground_floor_elev_min_m=v['ground_floor_range'][0], ground_floor_elev_max_m=v['ground_floor_range'][1],
-                 ground_floor_y=round(g0 - ELEV_DATUM, 1), ground_floor_elev_conf='관측 (VWorld DEM/3D, vworld_measurements.json)',
+                 ground_floor_y=round(g0 - ELEV_DATUM, 1), ground_floor_elev_conf=GROUND_FIX[s['code']][1] if s['code'] in GROUND_FIX else '관측 (VWorld DEM/3D, vworld_measurements.json)',
                  lowest_exposed_floor=v['lowest_exposed_floor'], lowest_exposed_elev_m=v['lowest_exposed_elev_m'],
                  lowest_exposed_y=round(v['lowest_exposed_elev_m'] - ELEV_DATUM, 1), prev_estimate=prev, vworld_basis=v['basis'])
         if v['roof_main_m'] is not None:
@@ -547,8 +553,8 @@ for s in SPECS:
     ADD = {
         'B04_Seoil': [dict(x=14.38, z=-38.69, source='공식 캠퍼스맵 사진 N면(중앙 돌출 포치, 기둥 + 유리문, 앞에 계단) + VWorld 포치 매스(57.7 m)', floor='1F', floor_conf='추정 (문 앞 포치 바닥 Y 14.2 = 1층 14.0)',
                            conf='추정 (문은 #79 N벽 가운데, 포치 안쪽으로 놓음. ±2 m)', note='주 출입구. 포치 앞 마당은 Y 13.0으로 약 1.2 m 계단', ground_elev_m=54.2, ground_y=14.2, ground_elev_source=VWG)],
-        'B07_Library': [dict(x=0.24, z=-79.0, source='공식 캠퍼스맵 사진 N면(원통 아래 유리 출입구, 원통은 띠창 11단 + 출입구층)', floor='미확인', floor_conf='미확인 (문 앞 지면 16.4가 지금 1층 바닥 19.0보다 2.6 m 낮음. comparison.md 6 참조)',
-                            conf='추정 (원통 북쪽 끝으로 놓음. ±2 m)', note='주 출입구 후보. 원통 계단 타워의 출입구층', ground_elev_m=56.4, ground_y=16.4, ground_elev_source=VWG)],
+        'B07_Library': [dict(x=0.24, z=-79.0, source='공식 캠퍼스맵 사진 N면(원통 아래 유리 출입구, 원통은 띠창 11단 + 출입구층)', floor='1F', floor_conf='추정 (원통 출입구층 = 1층, 1층 바닥 16.4로 정함. comparison.md 27)',
+                            conf='추정 (원통 북쪽 끝으로 놓음. ±2 m)', note='주 출입구. 원통 계단 타워의 출입구층. 서쪽 광장(Y 19.2~19.7)은 2층(약 20.1)과 이어질 것으로 보이나 출입구 위치는 미확보', ground_elev_m=56.4, ground_y=16.4, ground_elev_source=VWG)],
         'B08_Baeyang': [dict(x=-42.5, z=-107.97, source='공식 캠퍼스맵 사진 N면(2개 층 높이 열주 포르티코 안 유리문) + VWorld: 벽 앞 27.6 m 매스(#33) = 포르티코', floor='1F', floor_conf='추정 (문 앞 지면 Y 19.4 = 1층 19.3)',
                             conf='추정 (문은 파빌리온 #4 N벽 가운데로 놓음. ±2 m)', note='주 출입구. 포르티코(#33) 밑을 지나 들어감', ground_elev_m=59.4, ground_y=19.4, ground_elev_source=VWG)],
         'B09_Club': [dict(x=-9.35, z=1.83, status='candidate', source='대학저널 2021(2층 주 출입구, 잔디마당 연결)', floor='2F', floor_conf='추정 (운동장 쪽 지면 Y 12.0 = 2층 바닥 11.9)',

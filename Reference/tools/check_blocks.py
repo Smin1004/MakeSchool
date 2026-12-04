@@ -129,6 +129,10 @@ for b in d['buildings']:
             in_fp = all(far([(g[e]['x'], g[e]['z'])], ring(k['footprint'])) < 0.3 for e in ('ridge_from', 'ridge_to'))
             if g['type'] != 'gable' or k['parapet_m'] != 0 or abs(calc - g['eave_y']) > 0.07 or k['top_y'] != g['ridge_y'] or g['ridge_y'] <= g['eave_y'] or not in_fp:
                 fails.append(f'{n}: gable roof values inconsistent')
+        for e in k.get('earth_bermed', []):          # same edge style as recess_bands
+            fp = k['footprint']
+            if not 0 <= e['edge'] < len(fp) or abs(fp[e['edge']]['x'] - e['x0']) + abs(fp[e['edge']]['z'] - e['z0']) > 0.02 or e['ground_above_floor_max_m'] <= 0:
+                fails.append(f'{n}: earth_bermed does not fit the outline')
         for q in k.get('recess_bands', []):
             fp = k['footprint']
             if not (q['y0'] < q['y1'] <= k['top_y']) or any(not 0 <= e['edge'] < len(fp) or abs(fp[e['edge']]['x'] - e['x0']) + abs(fp[e['edge']]['z'] - e['z0']) > 0.02 for e in q['edges']):

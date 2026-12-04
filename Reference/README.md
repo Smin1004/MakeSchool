@@ -65,6 +65,7 @@ python -I -X utf8 Reference/tools/dem.py Reference/campus_local.json Reference
 | `roof` | 박공 블록에만 있음: `type` "gable", `eave_y`, `ridge_y`, `ridge_from`·`ridge_to` {x,z}, `conf`. 없으면 평지붕. **박공은 `parapet_m` 0, 지붕 슬래브 = `eave_y`, `top_y` = `ridge_y`**, `floor_height_m = (eave_y − ground_floor_y) / floors_above` |
 | `outer_radius_m`, `inner_radius_m` | `shape` "ring"(고리, `rooftop`)의 반지름. `inner_radius_m` −1은 두께 **미확보** |
 | `recess_bands` | 안으로 물린 층: `y0`, `y1`, `edges`(`edge`, `x0`, `z0`, `x1`, `z1`), `inset_m`(−1은 미확보), `conf`, `source` |
+| `earth_bermed` | 바깥 지면이 1층 바닥보다 높은 벽: `edge`, `x0`…`z1`(`recess_bands`와 같은 변 방식), `ground_above_floor_min_m`·`max_m`, `conf`. 지면 아래 부분은 지하 벽 재질로 처리. `tools/vworld/wall_ground.py`가 VWorld 지형에서 계산(지금은 도서관 #31) |
 | `cone_height_m` | 둥근 탑의 뿔형 지붕 높이. −1은 **미확보** |
 | `outline_exception_m`, `outline_exception_basis` | 측정 외곽선에서 1.5 m를 넘는 것이 허용된 블록의 실제 거리와 근거 |
 | `top_max_y` | 블록 안 최고점 |
