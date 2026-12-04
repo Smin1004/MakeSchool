@@ -116,6 +116,52 @@ edges.sort(key=lambda e: (e['z'], e['x']))
 pitch = next(a for a in d['areas'] if a['name'] == '대운동장')
 py = sorted(v for v in (ground(p['x'], p['z']) for p in pitch['footprint']) if v is not None)
 inner = [ground(G['x0'] + i * ST, G['z0'] + j * ST) for i in range(NX - 1) for j in range(NZ - 1) if inside(G['x0'] + i * ST, G['z0'] + j * ST, ring(pitch['footprint']))]
+
+# ---- P4 item 1-2 (2026-12-04): trees, forest areas and terrain steps, read from the aerial photo on screen ----
+SKY = '카카오맵 스카이뷰(항공사진, 출처 표시 국토지리정보원, 촬영일 미확보), 2026-12-04 화면 판독'
+# aerial screen -> project coordinates: x = xc + (px - 600) / s, z = zc - (py - 300) / s (panel closed, s = px per m)
+def from_sky(xc, zc, s, pts):
+    return [dict(x=round(xc + (a - 600) / s, 1), z=round(zc - (b - 300) / s, 1)) for a, b in pts]
+
+
+TREE_PX = [  # (view centre x, z, px/m), (px, py), crown px, leaf, note
+    ((34.9, 104.1, 8), (455, 135), 45, '상록 추정', '호천관 북서쪽 화단. 로드뷰 B1의 소나무와 같은 자리'),
+    ((34.9, 104.1, 8), (478, 168), 30, '상록 추정', '호천관 북서쪽 화단. 로드뷰 B1의 소나무와 같은 자리'),
+    ((34.9, 104.1, 8), (520, 420), 30, '', '호천관 남서쪽'),
+    ((-33.9, -9.9, 8), (310, 345), 45, '', '86길 쪽, 하늘색 지붕 건물 서쪽'),
+    ((-33.9, -9.9, 8), (405, 398), 40, '', '하늘색 지붕 건물 남쪽'),
+    ((-33.9, -9.9, 8), (448, 392), 40, '', '하늘색 지붕 건물 남쪽'),
+    ((-33.9, -9.9, 8), (540, 305), 30, '', '붉은빛 수관(수종 미확인)'),
+    ((-33.9, -9.9, 8), (405, 262), 25, '', '풋살장 남서쪽 모서리'),
+    ((-33.9, -75.1, 8), (515, 465), 25, '', '배양관 앞 광장. 나무인지 화분형 식재인지 불확실'),
+]
+TREES = []
+for n, ((xc, zc, s), p, c, leaf, note) in enumerate(TREE_PX, 1):
+    q = from_sky(xc, zc, s, [p])[0]
+    TREES.append(dict(id=f'tree/{n:02d}', x=q['x'], z=q['z'], y=ground(q['x'], q['z']), crown_d_m=round(c / s, 1), leaf=leaf,
+                      xz_conf='추정 (항공사진 판독, ±2 m)', crown_conf='추정 (항공사진에서 본 수관 폭, ±1 m)', leaf_conf='추정 (로드뷰 B1)' if leaf else '미확보',
+                      y_conf='관측 (VWorld 지형)', source=SKY, note=note))
+FOREST_PX = [  # name, (view centre x, z, px/m), outline px
+    ('호천관·세종관 동쪽 숲(북동쪽 언덕)', (40.1, 84.9, 4), [(548, 0), (800, 0), (800, 600), (735, 600), (730, 440), (700, 405), (665, 395), (650, 330), (663, 318), (665, 140), (640, 128), (575, 112), (560, 90)]),
+    ('운동장 남동쪽·서일관 동쪽 숲(동쪽 언덕)', (40.1, -40.1, 4), [(690, 0), (800, 0), (800, 600), (470, 600), (505, 525), (560, 505), (615, 480), (612, 362), (600, 300), (640, 215), (690, 150), (700, 100)]),
+    ('서일관 동쪽 수림대', (40.1, -40.1, 4), [(520, 300), (560, 300), (560, 360), (555, 480), (540, 505), (500, 500), (475, 470), (525, 440), (518, 360)]),
+    ('배양관·도서관 남쪽 숲(남쪽 언덕)', (40.1, -165.1, 4), [(440, 60), (520, 40), (800, 0), (800, 600), (440, 600), (330, 470), (250, 420), (180, 330), (100, 200), (100, 170), (300, 165), (420, 130)]),
+]
+FORESTS = [dict(id=f'forest/{n}', name=nm, outline=from_sky(*v, pts), outline_conf='추정 (항공사진에서 수관이 이어진 범위를 손으로 그림, ±3 m)', leaf='', leaf_conf='미확보 (상록·낙엽이 섞여 보임)', source=SKY,
+                note='개별 나무로 나누지 못한 숲. 남쪽 언덕에는 흰 꽃이 핀 수관과 산책로가 보임' if n == 4 else '개별 나무로 나누지 못한 숲')
+           for n, (nm, v, pts) in enumerate(FOREST_PX, 1)]
+FOREST_NAMES = [f['name'] for f in FORESTS]
+
+
+def step_line(pts):
+    """Terrain step from slope_edges points (already in this file): line, and the range of their measured drops."""
+    near = [min(edges, key=lambda e: (e['x'] - x) ** 2 + (e['z'] - z) ** 2) for x, z in pts]
+    return dict(points=[dict(x=e['x'], z=e['z']) for e in near], terrain_drop_min_m=min(e['drop_m'] for e in near), terrain_drop_max_m=max(e['drop_m'] for e in near))
+
+
+STEP_CONF = '관측 계산 (slope_edges 점의 앞뒤 4.5 m 지형 차. 옹벽 높이 자체가 아니며 사면이 섞이면 더 큼)'
+
+
 env = dict(
     meta=dict(updated='2026-12-03', elevation_datum_m=DATUM, y_definition=f'Y = 해발 - {DATUM}', unknown='숫자 -1(폭, 단 수, 높이, 대수), 빈 문자열, conf "미확보" = 모르는 값. located=false인 항목은 좌표가 없음. 좌표의 음수는 정상 값',
               sources='위치: OpenStreetMap (c) OpenStreetMap contributors, ODbL 1.0. 높이: VWorld 지형(2026-12-02에 받은 1.5 m 간격 표본, 실제 지형 해상도는 더 거칠 수 있음)',
@@ -128,8 +174,17 @@ env = dict(
                below='운동장 아래 지하 주차장 109면(대학저널 2019-12). 범위와 깊이는 미확보'),
     roads=roads, paths=paths, stairs=stairs,
     slope_edges=edges, slope_edges_note='급한 지형을 8 m 칸마다 한 점으로 나타냄. 옹벽·사면·건물로 가려진 단차를 구분하지 못함(구분 미확보). low_y/high_y는 경사 방향 앞뒤 4.5 m 지점의 지형 Y라 실제 단차보다 작을 수 있음. under_building이 있으면 건물이 덮은 단차',
-    walls=[dict(id='wall/86gil', name='용마산로86길 쪽 콘크리트 옹벽', located=False, height_m=-1, height_conf='미확보', material='콘크리트, 위에 난간', material_conf='관측 (로드뷰 2026-07)',
-                xz_conf='미확보 (로드뷰 촬영 지점을 좌표로 재지 않음. 배양관 북서쪽 86길 끝 부근)', note='안쪽 높은 단에 아이보리색 건물(배양관으로 추정)')],
+    walls=[dict(id='wall/86gil', name='용마산로86길 쪽 콘크리트 옹벽', located=True, **step_line([(-83.0, -97.2), (-84.5, -102.8), (-89.6, -112.7), (-90.3, -126.7)]), terrain_drop_conf=STEP_CONF, height_m=-1, height_conf='미확보', material='콘크리트, 위에 난간', material_conf='관측 (로드뷰 2026-07)',
+                located_by='배양관 서쪽 86길을 따라 이어진 급경사 점 4개(아래쪽이 서쪽). 2026-12-02 로드뷰 메모의 "배양관 북서쪽 86길 끝, 안쪽 높은 단에 배양관"과 맞음. 로드뷰 F1에서 배양관 W면 아래 낮은 옹벽이 보임',
+                xz_conf='추정 (급경사 점을 이은 선, ±4 m. 옹벽이 길의 어느 쪽 가장자리인지는 미확보)', note='안쪽 높은 단에 아이보리색 건물(배양관으로 추정)'),
+           dict(id='wall/pitch_west', name='운동장 서쪽 단차(루버 벽 매스)', located=True, **step_line([(-4.8, 9.2), (-4.2, 23.3), (-2.3, 32.2), (2.7, 39.7), (4.8, 48.2)]), terrain_drop_conf=STEP_CONF, height_m=-1, height_conf='미확보',
+                material='세로 루버', material_conf='관측 (로드뷰 A2·A3)', xz_conf='추정 (급경사 점을 이은 선, 항공사진의 운동장 서쪽 데크 가장자리와 같은 방향)', note='structure/pitch_west_louver와 같은 것. 단차가 11.7 m까지 커서 옹벽보다 건물 벽에 가까움'),
+           dict(id='wall/seoil_east', name='서일관 동쪽 단차', located=True, **step_line([(21.5, -72.5), (21.5, -65.0), (26.5, -63.6), (27.3, -55.8), (29.9, -49.1), (31.9, -41.6), (36.9, -40.1)]), terrain_drop_conf=STEP_CONF, height_m=-1, height_conf='미확보',
+                material='', material_conf='미확보 (항공사진에서 나무가 덮음)', xz_conf='추정 (급경사 점을 이은 선)', note='옹벽인지 사면인지 미확보. 건물 동쪽이 언덕을 깎은 자리'),
+           dict(id='wall/jideok_south', name='지덕관 남쪽 광장 단차', located=True, **step_line([(-34.1, -82.2), (-27.5, -80.8), (-19.2, -81.8), (-18.9, -85.1)]), terrain_drop_conf=STEP_CONF, height_m=-1, height_conf='미확보',
+                material='', material_conf='미확보', xz_conf='추정 (급경사 점을 이은 선)', note='항공사진의 곡선 계단·데크 자리(comparison.md). 계단과 옹벽의 구분은 미확보'),
+           dict(id='wall/86gil_north', name='86길 북쪽 서쪽 단차', located=True, **step_line([(-81.5, -24.5), (-83.2, -32.2), (-84.7, -37.6), (-88.1, -40.9), (-90.9, -48.4)]), terrain_drop_conf=STEP_CONF, height_m=-1, height_conf='미확보',
+                material='', material_conf='미확보', xz_conf='추정 (급경사 점을 이은 선)', note='캠퍼스 경계 밖(서쪽). 옹벽인지 사면인지 미확보')],
     structures=[
         dict(id='structure/hocheon_bridge', name='호천관 남쪽 연결 다리', mass_status='hold', located=True, x=44.5, z=74.0, x0=43.0, z0=82.0, x1=45.5, z1=66.0, width_m=5.0, top_y=-1, xz_conf='추정 (항공사진, ±2 m. B02 #279와는 다른 구조물)', width_conf='추정 (항공사진)', top_y_conf='미확보 (VWorld 3 m 이상 칸에 없음)', note='호천관 남동쪽에서 흥학관 쪽 데크로 이어지는 다리. 항공사진과 로드뷰에서 보임. 생성하지 않음'),
         dict(id='structure/pitch_west_louver', name='운동장 서쪽 세로 루버 벽 매스', mass_status='hold', located=False, top_y=-1, xz_conf='미확보 (흥학관 남쪽에서 동아리관 쪽으로 이어짐)', top_y_conf='미확보', note='로드뷰 A2·A3에서 보임. 크기 미확보, 생성하지 않음'),
@@ -143,7 +198,8 @@ env = dict(
     parking=[dict(name='흥학관·운동장 지하 주차장', entrance='흥학관 서쪽에 차량 출구("OUT") 개구부', capacity=-1, located=False, conf='위치 관측(좌표 미확보). 보도된 수: 운동장 지하 109면, 흥학관 포함 172대'),
              dict(name='호천관 지하 주차장', entrance='1층 출입구(24.6, 105.0)를 바라볼 때 왼쪽 램프', capacity=-1, located=False, conf='관측 (로드뷰, 좌표 미확보)'),
              dict(name='지상 주차 구획', entrance='', capacity=-1, located=False, conf='미확보. 안내도 그림에 구획이 있으나 좌표로 옮기지 않음')],
-    trees=[], trees_conf='미확보. OSM에 수목이 없고, 위성사진은 위치 오차(약 8.5 m)가 커서 나무 좌표를 뽑지 않음',
+    trees=TREES, trees_conf='추정 (카카오 항공사진에서 따로 보이는 수관만. 캠퍼스 경계와 그 밖 20 m. 숲은 forest_areas). 운동장 서쪽 데크의 작은 어두운 물체 열은 나무인지 탁자인지 몰라 넣지 않음. 누리관 W벽에 붙은 초록 띠는 로드뷰 E1의 자전거 보관대 지붕으로 보여 넣지 않음',
+    forest_areas=FORESTS,
     tree_notes=['배양관 현관 양옆에 소나무류와 침엽수 (공식 사진)', '호천관 출입구 앞 화단에 소나무 여러 그루와 자연석 (로드뷰)', '세종관 앞 잔디 가장자리에 작은 나무들 (공식 사진)', '캠퍼스 동쪽·남쪽은 숲 (위성사진)'])
 json.dump(env, open(f'{sys.argv[2]}/environment.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('roads', len(roads), 'paths', len(paths), 'in campus', sum(e['zone'] == 'campus' for e in roads + paths), 'edges', len(edges), 'of which under building', sum(bool(e['under_building']) for e in edges))
