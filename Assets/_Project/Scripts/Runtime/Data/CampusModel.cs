@@ -73,6 +73,8 @@ namespace MakeSchool.Data
         /// <summary>박공지붕. null이면 평지붕.</summary>
         [NonSerialized] public RoofSpec roof;
         public List<RecessBand> recessBands = new();
+        /// <summary>흙에 묻히는 벽 변 (earth_bermed). 변 좌표와 벽 앞 지형의 1층 바닥 위 높이.</summary>
+        public List<BermEdge> bermed = new();
         public bool IsRing => shape == "ring";
         public float groundFloorY = float.NaN;
         public int floorsAbove, floorsBelow;
@@ -139,10 +141,14 @@ namespace MakeSchool.Data
         [Serializable] public class EdgeRef { public string label; public Vector2 a, b; }
     }
 
+    [Serializable] public class BermEdge { public Vector2 a, b; public float aboveFloorMin, aboveFloorMax; }
+
     [Serializable]
     public class EntranceSpec
     {
         public Vector2 pos; public float groundY = float.NaN; public string source, conf, note, status;
+        /// <summary>문이 있는 층 ("1F", "B1", "2F"…). 없거나 "미확인"이면 null.</summary>
+        public string floor, floorConf;
         /// <summary>후보 출입구: 마커만 만들고 지형 제어점·보행 목적지로 쓰지 않는다.</summary>
         public bool IsCandidate => status == "candidate";
     }

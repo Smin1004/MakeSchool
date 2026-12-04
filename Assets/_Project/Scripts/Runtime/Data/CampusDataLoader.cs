@@ -73,7 +73,7 @@ namespace MakeSchool.Data
                 {
                     pos = new Vector2(F(e, "x"), F(e, "z")),
                     groundY = Y(e, m, new[] { "ground_y", "y" }, new[] { "ground_elev_m", "elev_m" }),
-                    source = S(e, "source"), conf = S(e, "conf"), note = S(e, "note"), status = S(e, "status"),
+                    source = S(e, "source"), conf = S(e, "conf"), note = S(e, "note"), status = S(e, "status"), floor = S(e, "floor"), floorConf = S(e, "floor_conf"),
                 });
 
             // 건물 단위 기본값 (블록이 생략하면 상속)
@@ -175,6 +175,8 @@ namespace MakeSchool.Data
                 k.massStatus = "include";
             }
             ParseRoof(o["roof"] as JObject, k, b, m);
+            foreach (JObject be in Arr(o, "earth_bermed"))
+                k.bermed.Add(new BermEdge { a = new Vector2(F(be, "x0"), F(be, "z0")), b = new Vector2(F(be, "x1"), F(be, "z1")), aboveFloorMin = F(be, "ground_above_floor_min_m"), aboveFloorMax = F(be, "ground_above_floor_max_m") });
             foreach (JObject r in Arr(o, "recess_bands"))
             {
                 float inset = F(r, "inset_m");

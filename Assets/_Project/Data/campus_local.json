@@ -3267,7 +3267,20 @@
    "ground_floor_elev_max_m": 55.5,
    "ground_floor_y": 14.0,
    "ground_floor_elev_conf": "관측 (VWorld DEM/3D, vworld_measurements.json)",
-   "entrances": [],
+   "entrances": [
+    {
+     "x": 14.38,
+     "z": -38.69,
+     "source": "공식 캠퍼스맵 사진 N면(중앙 돌출 포치, 기둥 + 유리문, 앞에 계단) + VWorld 포치 매스(57.7 m)",
+     "floor": "1F",
+     "floor_conf": "추정 (문 앞 포치 바닥 Y 14.2 = 1층 14.0)",
+     "conf": "추정 (문은 #79 N벽 가운데, 포치 안쪽으로 놓음. ±2 m)",
+     "note": "주 출입구. 포치 앞 마당은 Y 13.0으로 약 1.2 m 계단",
+     "ground_elev_m": 54.2,
+     "ground_y": 14.2,
+     "ground_elev_source": "VWorld 지형 2026-12-02 (관측, vw_grid.json에서 읽음)"
+    }
+   ],
    "lowest_exposed_floor": "1F",
    "lowest_exposed_elev_m": 54.0,
    "lowest_exposed_y": 14.0,
@@ -4095,10 +4108,12 @@
      "z": -22.52,
      "source": "OSM footway way/1416050574 끝점",
      "conf": "추정",
-     "note": "북측. 지면이 1F보다 약 2.5 m 낮아 B1 레벨일 가능성",
+     "note": "북측. 문은 1층, 앞 지면(Y 11.5~12.5)에서 경사로 또는 계단으로 약 1.5~2.5 m 오름(environment.json structure/jideok_ramp). B1 바닥(10.8)과의 0.7 m 차이는 문 레벨이 아님",
      "ground_elev_m": 51.5,
      "ground_y": 11.5,
-     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)"
+     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)",
+     "floor": "1F",
+     "floor_conf": "추정 (공식 사진: 문이 앞 지면보다 높고 흰 난간벽의 경사로 또는 계단이 있음. 벽 앞 지면 Y 12.3~12.5, 1층 14.0)"
     },
     {
      "x": -33.156,
@@ -5933,6 +5948,7 @@
    "outline_axes_source": "OSM 외곽선의 긴 변",
    "outline_chord_axis_deg": 67.0,
    "blocks_note": "blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. 관측 지붕고 = 벽 윗끝 = top_y (2026-12-04 규칙). 지붕 슬래브 = top_y - parapet_m, floor_height_m = (슬래브 Y - ground_floor_y) / floors_above, 즉 top_y = ground_floor_y + floors_above x floor_height_m + parapet_m. 박공은 top_y = ridge_y, 파라펫 0. mass_status가 hold인 블록은 압출하지 않음(hold_reason 참조). 원통은 center + radius_m, footprint 생략. supported_by = 옥탑을 받치는 지상 블록의 block_id(지상 블록은 빈 문자열). 지상 블록 footprint는 옥탑 아래까지 포함하고, 이웃 지상 블록과 같은 경계를 쓴다(틈·겹침 없음). footprint_measured = 정리 전 칸 경계.",
+   "entrance_note": "공식 사진 N면에 \"창 없는 코어 아래 유리 현관, 옆에 둥근 기둥의 필로티\"가 있으나 어느 벽인지 근거가 없어 출입구를 비움. N면은 공공도로에서 보이지 않음",
    "blocks": [
     {
      "block_id": "B06_Nuri#77",
@@ -7126,21 +7142,34 @@
    "floors_above": 12,
    "floors_below": 0,
    "floors_conf": "확정 (seoil.ac.kr 층별 안내)",
-   "floor_height_m": 3.43,
+   "floor_height_m": 3.65,
    "basement_floor_height_m": 3.6,
    "parapet_m": 1.2,
    "floor_height_conf": "관측 계산 ((주 지붕고 - 파라펫 - 1층 바닥) / 지상 층수)",
-   "height_above_ground_floor_m": 42.4,
+   "height_above_ground_floor_m": 45.0,
    "height_conf": "관측 (VWorld 3D 주 지붕고 - 1층 바닥)",
    "roof_type": "flat",
    "roof_notes": "원통형 계단 타워가 지붕 위로 돌출 (공식 사진 관측)",
    "facade_notes": "흰색 타워 + 청록빛 유리 원통형 계단 타워 (공식 사진 관측)",
-   "ground_floor_elev_m": 59.0,
+   "ground_floor_elev_m": 56.4,
    "ground_floor_elev_min_m": 56.4,
    "ground_floor_elev_max_m": 60.6,
-   "ground_floor_y": 19.0,
-   "ground_floor_elev_conf": "관측 (VWorld DEM/3D, vworld_measurements.json)",
-   "entrances": [],
+   "ground_floor_y": 16.4,
+   "ground_floor_elev_conf": "추정 (원통 단 수와 공식 층수, VWorld 지형. 화면으로는 안 보임. comparison.md 27, 브레인 승인 2026-12-04)",
+   "entrances": [
+    {
+     "x": 0.24,
+     "z": -79.0,
+     "source": "공식 캠퍼스맵 사진 N면(원통 아래 유리 출입구, 원통은 띠창 11단 + 출입구층)",
+     "floor": "1F",
+     "floor_conf": "추정 (원통 출입구층 = 1층, 1층 바닥 16.4로 정함. comparison.md 27)",
+     "conf": "추정 (원통 북쪽 끝으로 놓음. ±2 m)",
+     "note": "주 출입구. 원통 계단 타워의 출입구층. 서쪽 광장(Y 19.2~19.7)은 2층(약 20.1)과 이어질 것으로 보이나 출입구 위치는 미확보",
+     "ground_elev_m": 56.4,
+     "ground_y": 16.4,
+     "ground_elev_source": "VWorld 지형 2026-12-02 (관측, vw_grid.json에서 읽음)"
+    }
+   ],
    "lowest_exposed_floor": "1F",
    "lowest_exposed_elev_m": 56.4,
    "lowest_exposed_y": 16.4,
@@ -7153,7 +7182,7 @@
    "vworld_basis": "하부 DTM 57.8-62.7, 북측 지면 56.4, 공식 마커 지면 60.3 -> 1F ≈ 59.0. (101.4-59.0-1.2)/12 = 3.4. 113.7 m = 원통을 가로지르는 폭 약 3 m의 띠 모양 구조물(정체 미확인, 2026-12-03 정정), 104.3 m = 옥탑. ※ 2026-12-03 층고 정정: 지붕고는 지붕 슬래브이므로 파라펫 1.2 m를 빼지 않음. 건물 층고 3.4 -> 3.53 m. 앞 문장의 '-1.2'가 들어간 식과 층고는 옛 계산.",
    "roof_main_elev_m": 101.4,
    "roof_top_elev_m": 113.7,
-   "height_top_above_ground_floor_m": 54.7,
+   "height_top_above_ground_floor_m": 57.3,
    "footprint_corrected": [
     {
      "x": -11.78,
@@ -7782,13 +7811,13 @@
       }
      ],
      "footprint_measured_conf": "관측 (VWorld 1.5 m 격자의 칸 경계)",
-     "ground_floor_y": 19.0,
+     "ground_floor_y": 16.4,
      "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
      "floors_above": 12,
      "floors_above_conf": "관측 계산 (높이/층고, 공식 층수로 상한)",
      "floors_below": 0,
      "floors_below_conf": "확정 (건물 지하층수, seoil.ac.kr)",
-     "floor_height_m": 3.433,
+     "floor_height_m": 3.65,
      "floor_height_conf": "관측 계산 ((관측 지붕고 - 파라펫 - 1층 바닥) / 층수)",
      "basement_floor_height_m": 3.6,
      "basement_floor_height_conf": "추정 (기본 3.6)",
@@ -7806,7 +7835,99 @@
       "x": 1.7,
       "z": -97.9
      },
-     "note": "1층 바닥부터 지붕까지 층수(관측 계산)"
+     "note": "1층 바닥부터 지붕까지 층수(관측 계산)",
+     "earth_bermed": [
+      {
+       "edge": 0,
+       "x0": -16.64,
+       "z0": -95.0,
+       "x1": -11.78,
+       "z1": -100.25,
+       "ground_above_floor_min_m": 2.8,
+       "ground_above_floor_max_m": 3.0,
+       "conf": "관측 계산 (VWorld 지형을 벽 1.5 m 바깥에서 0.75 m 간격으로 읽음, 지형 해상도 1.5 m)"
+      },
+      {
+       "edge": 1,
+       "x0": -11.78,
+       "z0": -100.25,
+       "x1": -9.6,
+       "z1": -100.25,
+       "ground_above_floor_min_m": 3.1,
+       "ground_above_floor_max_m": 3.2,
+       "conf": "관측 계산 (VWorld 지형을 벽 1.5 m 바깥에서 0.75 m 간격으로 읽음, 지형 해상도 1.5 m)"
+      },
+      {
+       "edge": 2,
+       "x0": -9.6,
+       "z0": -100.25,
+       "x1": 2.23,
+       "z1": -113.03,
+       "ground_above_floor_min_m": 3.0,
+       "ground_above_floor_max_m": 4.8,
+       "conf": "관측 계산 (VWorld 지형을 벽 1.5 m 바깥에서 0.75 m 간격으로 읽음, 지형 해상도 1.5 m)"
+      },
+      {
+       "edge": 3,
+       "x0": 2.23,
+       "z0": -113.03,
+       "x1": 7.32,
+       "z1": -107.36,
+       "ground_above_floor_min_m": 7.6,
+       "ground_above_floor_max_m": 8.4,
+       "conf": "관측 계산 (VWorld 지형을 벽 1.5 m 바깥에서 0.75 m 간격으로 읽음, 지형 해상도 1.5 m)"
+      },
+      {
+       "edge": 4,
+       "x0": 7.32,
+       "z0": -107.36,
+       "x1": 8.77,
+       "z1": -108.66,
+       "ground_above_floor_min_m": 7.1,
+       "ground_above_floor_max_m": 7.9,
+       "conf": "관측 계산 (VWorld 지형을 벽 1.5 m 바깥에서 0.75 m 간격으로 읽음, 지형 해상도 1.5 m)"
+      },
+      {
+       "edge": 5,
+       "x0": 8.77,
+       "z0": -108.66,
+       "x1": 15.25,
+       "z1": -102.64,
+       "ground_above_floor_min_m": 7.6,
+       "ground_above_floor_max_m": 8.2,
+       "conf": "관측 계산 (VWorld 지형을 벽 1.5 m 바깥에서 0.75 m 간격으로 읽음, 지형 해상도 1.5 m)"
+      },
+      {
+       "edge": 6,
+       "x0": 15.25,
+       "z0": -102.64,
+       "x1": 15.25,
+       "z1": -96.63,
+       "ground_above_floor_min_m": 6.3,
+       "ground_above_floor_max_m": 7.4,
+       "conf": "관측 계산 (VWorld 지형을 벽 1.5 m 바깥에서 0.75 m 간격으로 읽음, 지형 해상도 1.5 m)"
+      },
+      {
+       "edge": 7,
+       "x0": 15.25,
+       "z0": -96.63,
+       "x1": -1.84,
+       "z1": -81.3,
+       "ground_above_floor_min_m": 0,
+       "ground_above_floor_max_m": 6.0,
+       "conf": "관측 계산 (VWorld 지형을 벽 1.5 m 바깥에서 0.75 m 간격으로 읽음, 지형 해상도 1.5 m)"
+      },
+      {
+       "edge": 8,
+       "x0": -1.84,
+       "z0": -81.3,
+       "x1": -16.64,
+       "z1": -95.0,
+       "ground_above_floor_min_m": 0,
+       "ground_above_floor_max_m": 2.8,
+       "conf": "관측 계산 (VWorld 지형을 벽 1.5 m 바깥에서 0.75 m 간격으로 읽음, 지형 해상도 1.5 m)"
+      }
+     ]
     },
     {
      "block_id": "B07_Library#53",
@@ -8517,13 +8638,13 @@
      "footprint_measured": [],
      "footprint_measured_conf": "",
      "footprint_conf": "관측 (OSM 외곽선 곡선부 10점에 원 맞춤)",
-     "ground_floor_y": 19.0,
+     "ground_floor_y": 16.4,
      "ground_floor_y_conf": "관측 (건물 1층 바닥과 같음)",
      "floors_above": 12,
      "floors_above_conf": "관측 (공식 사진: 층마다 유리 띠, 본동과 같은 높이)",
      "floors_below": 0,
      "floors_below_conf": "확정",
-     "floor_height_m": 3.433,
+     "floor_height_m": 3.65,
      "floor_height_conf": "관측 계산 ((101.4 - 파라펫 - 1층 바닥) / 12)",
      "mass_status": "include",
      "hold_reason": "",
@@ -8735,6 +8856,18 @@
      "ground_elev_m": 50.2,
      "ground_y": 10.2,
      "ground_elev_source": "VWorld DEM 2026-12-02 (관측)"
+    },
+    {
+     "x": -42.5,
+     "z": -107.97,
+     "source": "공식 캠퍼스맵 사진 N면(2개 층 높이 열주 포르티코 안 유리문) + VWorld: 벽 앞 27.6 m 매스(#33) = 포르티코",
+     "floor": "1F",
+     "floor_conf": "추정 (문 앞 지면 Y 19.4 = 1층 19.3)",
+     "conf": "추정 (문은 파빌리온 #4 N벽 가운데로 놓음. ±2 m)",
+     "note": "주 출입구. 포르티코(#33) 밑을 지나 들어감",
+     "ground_elev_m": 59.4,
+     "ground_y": 19.4,
+     "ground_elev_source": "VWorld 지형 2026-12-02 (관측, vw_grid.json에서 읽음)"
     }
    ],
    "basement_floor_height_conf": "관측 계산 (B3 노출 50.2, 1F 59.3)",
@@ -10669,10 +10802,10 @@
     },
     {
      "block_id": "B08_Baeyang#33",
-     "kind": "wing",
+     "kind": "portico",
      "shape": "prism",
      "supported_by": "",
-     "kind_conf": "관측 (VWorld 지붕고·면적으로 분류)",
+     "kind_conf": "추정 (공식 사진의 2개 층 높이 열주 포르티코와 위치·높이가 같음)",
      "supported_by_conf": "",
      "footprint": [
       {
@@ -10811,8 +10944,8 @@
      "parapet_conf": "추정 (1.2 m 가정). 2026-12-04 규칙: VWorld 지붕고는 벽 윗끝(파라펫 윗면)이고, 지붕 슬래브 = top_y - parapet_m (로드뷰 대조, comparison.md 5-1)",
      "top_y": 27.6,
      "top_y_conf": "관측 (VWorld 블록 지붕고 중앙값 = 벽 윗끝)",
-     "mass_status": "include",
-     "hold_reason": "",
+     "mass_status": "hold",
+     "hold_reason": "열주 포르티코(공식 사진). 속이 찬 매스로 압출하면 주 출입구를 막음. 기둥 개수·간격은 미확보라 생성기의 임시 기본값으로 기둥과 지붕판을 만들 대상",
      "top_max_y": 27.9,
      "lowest_ground_y": 19.3,
      "lowest_ground_y_conf": "관측 (블록 아래 VWorld 지형 하위 10%)",
@@ -11919,10 +12052,22 @@
      "z": 21.987,
      "source": "OSM footway way/1416050578 끝점",
      "conf": "추정",
-     "note": "북측. 지면 42.2 = B2와 B1 사이 레벨(경사로)",
+     "note": "북측. 보이는 시점이 없어 문 레벨은 안 보임(comparison.md 5-3, 6)",
      "ground_elev_m": 42.2,
      "ground_y": 2.2,
-     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)"
+     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)",
+     "floor": "미확인",
+     "floor_conf": "미확인 (지면 Y 2.2는 B2 0.2와 B1 4.1 사이. 북측 벽 앞 지면이 서쪽 1.3에서 동쪽 3.2로 오르는 경사로)"
+    },
+    {
+     "x": -9.35,
+     "z": 1.83,
+     "status": "candidate",
+     "source": "대학저널 2021(2층 주 출입구, 잔디마당 연결)",
+     "floor": "2F",
+     "floor_conf": "추정 (운동장 쪽 지면 Y 12.0 = 2층 바닥 11.9)",
+     "conf": "추정 (운동장을 향한 #162 E벽에 있다는 것만 앎. 위치는 벽 가운데로 놓음)",
+     "note": "주 출입구(2층). 정확한 위치는 미확보라 후보. 지면 높이는 넣지 않음"
     }
    ],
    "basement_floor_height_conf": "관측 계산 (B2 = 도로 40.3, 1F 48.0)",

@@ -111,6 +111,17 @@ namespace MakeSchool.EditorTools.Generation
                 if (edgeSub.Count > 0) mb.SubFor = (p, q, s) => s == SubWall && EdgeOf(outline, p, q, edgeSub) is int j ? edgeSub[j] : s;
                 // 지하층 벽 중 지형보다 위로 드러난 부분은 지상 벽 재질 (변마다 바깥 0.8 m 지형의 최저값 기준)
                 if (terrain != null && !SupportCheck.IsElevated(b, k)) { mb.ExposedFrom = (p, q) => GroundAlong(terrain, p, q); mb.BuriedSub = SubBasement; mb.ExposedSub = SubWall; }
+                // 흙에 묻히는 변: 지상층 벽도 땅속 부분은 지하 재질 (지면 = 생성 지형, 없으면 데이터 값)
+                if (k.bermed.Count > 0)
+                {
+                    mb.BuriedSub = SubBasement; mb.ExposedSub = SubWall;
+                    mb.BermFrom = (p, q) =>
+                    {
+                        var be = k.bermed.FirstOrDefault(x => Mathf.Abs(Vector2.Dot((q - p).normalized, (x.b - x.a).normalized)) > 0.99f && Polygon2D.DistanceToSegment((p + q) / 2, x.a, x.b) < 1.5f);
+                        if (be == null) return float.NaN;
+                        return terrain != null ? GroundAlong(terrain, p, q) : k.groundFloorY + be.aboveFloorMax;
+                    };
+                }
                 if (!BuildBlock(mb, k, outline, baseY, groundMin, SupportCheck.IsElevated(b, k), res)) continue;
 
                 var mesh = mb.ToMesh($"{b.code}_{SafeId(k.id)}");
@@ -198,7 +209,11 @@ namespace MakeSchool.EditorTools.Generation
                 }
             }
 
-            foreach (var k in b.heldBlocks) res.notes.Add($"{k.id}: 보류(hold) → 매스 생성 안 함. {k.holdReason}");
+            foreach (var k in b.heldBlocks)
+            {
+                if (k.kind == "portico") { Portico(b, k, pivot, lod0.transform, lods, meshes, res); continue; }
+                res.notes.Add($"{k.id}: 보류(hold) → 매스 생성 안 함. {k.holdReason}");
+            }
 
             if (renderers.Count > 0)
             {
@@ -217,6 +232,45 @@ namespace MakeSchool.EditorTools.Generation
             PrefabUtility.SaveAsPrefabAsset(root, res.prefabPath);
             Object.DestroyImmediate(root);
             return res;
+        }
+
+        /// <summary>
+        /// 포르티코(hold + kind portico): 속이 찬 매스 대신 지붕판(지붕 슬래브 아래 두께 ~ top_y)과 기둥.
+        /// 기둥은 다른 블록과 맞닿지 않은 바깥 변을 따라 간격 portico_column_spacing_m으로 둔다. 간격·지름·지붕판 두께는 shape_defaults의 추정(임시).
+        /// </summary>
+        static void Portico(BuildingSpec b, BlockSpec k, Vector3 pivot, Transform lod0, List<Renderer>[] lods, List<Mesh> meshes, Result res)
+        {
+            var d = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.ShapeDefaultsJson)))["portico"];
+            float spacing = (float)d["column_spacing_m"], dia = (float)d["column_diameter_m"], slabT = (float)d["roof_slab_m"], inset = (float)d["column_inset_m"];
+            var o = Polygon2D.Clean(k.Outline());
+            float slabTop = k.TopY, slabBot = k.RoofSlabY - slabT, floor = k.groundFloorY;
+            var mb = new MeshBuilder(4) { origin = pivot };
+            mb.Walls(SubWall, o, slabBot, slabTop); mb.Cap(SubRoof, o, slabTop, up: true); mb.Cap(SubBand, o, slabBot, up: false);
+            var others = b.blocks.Where(x => !SupportCheck.IsElevated(b, x)).Select(x => Polygon2D.Clean(x.Outline())).ToList();
+            int cols = 0;
+            for (int i = 0; i < o.Count; i++)
+            {
+                Vector2 a = o[i], c = o[(i + 1) % o.Count]; float len = (c - a).magnitude;
+                if (len < 1f || others.Any(x => Polygon2D.DistanceToEdges(x, (a + c) / 2) < 0.3f)) continue; // 건물에 붙은 변
+                Vector2 dir = (c - a) / len, inN = -Polygon2D.OutwardNormal(a, c);
+                int n = Mathf.Max(2, Mathf.RoundToInt((len - 2 * inset) / spacing) + 1);
+                for (int j = 0; j < n; j++)
+                {
+                    var p = a + dir * Mathf.Lerp(inset, len - inset, (float)j / (n - 1)) + inN * inset;
+                    var ring = Polygon2D.Circle(p, dia / 2, 8);
+                    mb.Walls(SubWall, ring, floor - 0.3f, slabBot);
+                    cols++;
+                }
+            }
+            var mesh = mb.ToMesh($"{b.code}_{SafeId(k.id)}_Portico"); meshes.Add(mesh);
+            var go = new GameObject(SafeId(k.id) + "_Portico"); go.transform.SetParent(lod0, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = new[] { GreyboxMaterials.Wall, GreyboxMaterials.FloorBand, GreyboxMaterials.Roof, GreyboxMaterials.Basement };
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic | StaticEditorFlags.BatchingStatic);
+            foreach (var l in lods) l.Add(mr);
+            res.lod0 += mb.TriangleCount; res.lod1 += mb.TriangleCount; res.lod2 += mb.TriangleCount; res.triangles += mb.TriangleCount;
+            res.notes.Add($"{k.id}: 포르티코 → 지붕판 Y {slabBot:0.0}~{slabTop:0.0} + 기둥 {cols}개 (간격 {spacing} m·지름 {dia} m·지붕판 두께 {slabT} m는 추정(임시))");
         }
 
         static float levels0(BlockSpec k, float baseY) { var l = k.FloorLevels(); return k.floorsBelow == 0 ? baseY : Mathf.Min(l[0], baseY); }

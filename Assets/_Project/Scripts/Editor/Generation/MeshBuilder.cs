@@ -21,6 +21,8 @@ namespace MakeSchool.EditorTools.Generation
         /// <summary>BuriedSub(지하 재질) 벽을 변마다 이 높이에서 나눠, 위(밖에서 보이는 부분)는 ExposedSub로 칠한다. null이면 나누지 않음.</summary>
         public System.Func<Vector2, Vector2, float> ExposedFrom;
         public int BuriedSub = -1, ExposedSub = -1;
+        /// <summary>흙에 묻히는 변(earth_bermed)의 지면 높이. 그 변의 지상 벽(ExposedSub)도 이 높이 아래는 BuriedSub로 칠한다. 해당 없으면 NaN.</summary>
+        public System.Func<Vector2, Vector2, float> BermFrom;
 
         public MeshBuilder(int submeshes)
         {
@@ -70,9 +72,22 @@ namespace MakeSchool.EditorTools.Generation
                 if (Polygon2D.SignedArea(poly) < 0) on = -on;
                 if (!outward) on = -on;
                 Vector3 n = new Vector3(on.x, 0, on.y);
+                float y0w = y0;
                 float g = s == BuriedSub && ExposedFrom != null ? Mathf.Clamp(ExposedFrom(a, b), y0, y1) : y1;
-                if (g > y0 + 1e-3f) Quad(SubFor != null ? SubFor(a, b, s) : s, new Vector3(a.x, y0, a.y), new Vector3(b.x, y0, b.y), new Vector3(b.x, g, b.y), new Vector3(a.x, g, a.y), n,
-                    new Vector2(u, y0), new Vector2(u + len, y0), new Vector2(u + len, g), new Vector2(u, g));
+                if (s == ExposedSub && BermFrom != null && BuriedSub >= 0)
+                {
+                    float gb = BermFrom(a, b);
+                    if (!float.IsNaN(gb) && gb > y0 + 1e-3f)
+                    {
+                        float top = Mathf.Min(gb, y1);
+                        Quad(BuriedSub, new Vector3(a.x, y0, a.y), new Vector3(b.x, y0, b.y), new Vector3(b.x, top, b.y), new Vector3(a.x, top, a.y), n,
+                            new Vector2(u, y0), new Vector2(u + len, y0), new Vector2(u + len, top), new Vector2(u, top));
+                        if (top >= y1 - 1e-3f) { u += len; continue; }
+                        y0w = top;
+                    }
+                }
+                if (g > y0w + 1e-3f) Quad(SubFor != null ? SubFor(a, b, s) : s, new Vector3(a.x, y0w, a.y), new Vector3(b.x, y0w, b.y), new Vector3(b.x, g, b.y), new Vector3(a.x, g, a.y), n,
+                    new Vector2(u, y0w), new Vector2(u + len, y0w), new Vector2(u + len, g), new Vector2(u, g));
                 if (g < y1 - 1e-3f) Quad(SubFor != null ? SubFor(a, b, ExposedSub) : ExposedSub, new Vector3(a.x, g, a.y), new Vector3(b.x, g, b.y), new Vector3(b.x, y1, b.y), new Vector3(a.x, y1, a.y), n,
                     new Vector2(u, g), new Vector2(u + len, g), new Vector2(u + len, y1), new Vector2(u, y1));
                 u += len;
