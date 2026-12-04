@@ -27,7 +27,21 @@ namespace MakeSchool.EditorTools
                     if (go.name == n) { if (keep == null) keep = go; else Object.DestroyImmediate(go); }
                 return keep != null ? keep : new GameObject(n);
             }
-            foreach (var go in scene.GetRootGameObjects()) if (go.name == "Main Camera") Object.DestroyImmediate(go);
+            foreach (var go in scene.GetRootGameObjects()) if (go.name == "Main Camera" || go.name == "Directional Light") Object.DestroyImmediate(go);
+
+            // 조명: 태양 + Procedural Skybox + 하늘 주변광 + Neutral 톤매핑 (베이크 GI 없음)
+            var sunGo = Root("Sun");
+            var sun = Get<Light>(sunGo);
+            sun.type = LightType.Directional; sun.shadows = LightShadows.Soft; sun.color = Color.white;
+            var sc = Get<MakeSchool.Lighting.SunController>(sunGo);
+            sc.SetPreset(MakeSchool.Lighting.SunController.Preset.SpringEquinox1200);
+            RenderSettings.sun = sun;
+            RenderSettings.skybox = CampusLighting.Sky();
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
+            RenderSettings.ambientIntensity = 1f;
+            DynamicGI.UpdateEnvironment();
+            var vol = Get<UnityEngine.Rendering.Volume>(Root("Global Volume"));
+            vol.isGlobal = true; vol.sharedProfile = CampusLighting.Profile();
 
             SyncPrefabs(Root("[Environment]").transform, new List<string> { TerrainGenerator.TerrainPrefab, TerrainGenerator.SurrPrefab, PathGenerator.Prefab, OutdoorGenerator.Prefab });
             SyncPrefabs(Root("[Buildings]").transform, model.buildings.ConvertAll(b => ProjectPaths.BuildingPrefab(b.code)));
@@ -44,6 +58,7 @@ namespace MakeSchool.EditorTools
             camGo.transform.localPosition = new Vector3(0, fpc.eyeHeight, 0);
             var cam = Get<Camera>(camGo);
             cam.nearClipPlane = 0.05f; cam.farClipPlane = 1500f; cam.fieldOfView = 60f;
+            CampusLighting.EnablePost(cam);
             Get<AudioListener>(camGo);
             fpc.viewCamera = cam;
 

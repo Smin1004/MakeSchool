@@ -34,6 +34,7 @@ namespace MakeSchool.EditorTools.Validation
             files.Add(TopView(m, r, 6, "topview_campus_overlay.png", overlay: true));
             files.Add(TopView(m, r, 6, "topview_campus_plain.png", overlay: false));
 
+            CampusLighting.SetSun(MakeSchool.Lighting.SunController.Preset.SpringEquinox1200);
             var terrain = CampusMenu.LoadTerrain(m);
             Vector3 Eye(float x, float z) => new(x, terrain.SurfaceHeight(x, z) + 1.6f, z);
             files.Add(FirstPerson(Eye(1.6f, 80.5f), new Vector3(0, 180, 0), "fp_maingate_south.png"));
@@ -41,6 +42,12 @@ namespace MakeSchool.EditorTools.Validation
             files.Add(FirstPerson(Eye(0f, -20f), new Vector3(0, 20, 0), "fp_playground_north.png"));
             files.Add(FirstPerson(Eye(0f, -76f), new Vector3(-5, 180, 0), "fp_library_north.png"));
             files.Add(FirstPerson(new Vector3(-150, 90, 140), new Vector3(25, 135, 0), "aerial_northwest.png", 50));
+            // 같은 정문 남쪽 시점의 춘분 09시·16시
+            CampusLighting.SetSun(MakeSchool.Lighting.SunController.Preset.SpringEquinox0900);
+            files.Add(FirstPerson(Eye(1.6f, 80.5f), new Vector3(0, 180, 0), "fp_maingate_south_0900.png"));
+            CampusLighting.SetSun(MakeSchool.Lighting.SunController.Preset.SpringEquinox1600);
+            files.Add(FirstPerson(Eye(1.6f, 80.5f), new Vector3(0, 180, 0), "fp_maingate_south_1600.png"));
+            CampusLighting.SetSun(MakeSchool.Lighting.SunController.Preset.SpringEquinox1200);
             ShaderUtil.allowAsyncCompilation = asyncPrev;
             Debug.Log("[MakeSchool] 캡처 저장:\n" + string.Join("\n", files));
             return files;
@@ -51,6 +58,7 @@ namespace MakeSchool.EditorTools.Validation
             var go = new GameObject("__capture_cam") { hideFlags = HideFlags.HideAndDontSave };
             var c = go.AddComponent<Camera>();
             c.clearFlags = CameraClearFlags.Skybox; c.nearClipPlane = 0.05f; c.farClipPlane = 2000f;
+            CampusLighting.EnablePost(c);
             return c;
         }
 

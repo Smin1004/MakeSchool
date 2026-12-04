@@ -186,6 +186,25 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - **LOD:** 나무와 숲은 LOD0과 LOD1(단순 수관)을 두고, 모두 정적 배칭 대상이다. 옹벽·펜스·정문 섬에는 충돌체를 둔다.
 - **보행 검사:** 칸 중심뿐 아니라 칸 사이 이동도 몸높이(지면 + 0.9 m)에서 외부 환경 충돌체에 막히는지 본다. 검사를 강화한 것이다.
 
+## 조명 (P5, `SunPosition`, `SunController`, `CampusLighting`)
+
+- **태양:** 씬의 `Sun`(Directional Light)에 `SunController`가 있다. 캠퍼스 원점(37.5866911 N, 127.0976238 E)에서 한국 표준시(UTC+9) 날짜·시각의 고도와 방위를 계산해 빛을 돌린다. +Z가 북쪽이다.
+  - 공식 출처: NOAA Global Monitoring Laboratory 태양 위치 계산식, https://gml.noaa.gov/grad/solcalc/calcdetails.html. 이 식은 Meeus, *Astronomical Algorithms*(1991)에 바탕을 두며, 굴절 보정도 같은 출처의 근사식이다.
+  - 해가 지평선 아래면 빛을 끈다.
+- **프리셋:** 춘분 무렵 3월 20일 09·12·16시, 하지 무렵 6월 21일 12시, 동지 무렵 12월 21일 12시(2026년). 절기의 정확한 시각은 확인하지 않았다. 캡처는 춘분 12시가 기준이고, 정문 남쪽은 09시와 16시도 뽑는다(`fp_maingate_south_0900/1600.png`).
+- **검증(`SunPositionTests`):** timeanddate.com 서울 월별 표(2026년 3·6·12월, 2026-12-04 조회)와 비교한다. 남중 고도와 일출·일몰 방위는 1도, 시각은 2분 안에 맞아야 한다(표는 서울 기준이고, 분·정수 도 단위로 반올림돼 있다).
+- **하늘·노출:**
+  - Procedural Skybox, 하늘 기반 주변광(`DynamicGI.UpdateEnvironment`)
+  - Neutral 톤매핑만 쓴다(블룸·비네팅·모션 블러·노출 보정 없음).
+  - AO는 렌더러(`Assets/Settings/PC_Renderer`)에 원래 있는 SSAO(세기 0.4, 반경 0.3)를 그대로 쓴다. P1 소유 범위 밖이라 값은 바꾸지 않았다.
+  - 빛 세기 1.5와 흰색은 임시값이다.
+- **베이크 GI는 쓰지 않는다.** 할 경우의 용량은 아래와 같이 추정했다.
+  - 대상 면적: 지형 약 112,000 ㎡, 건물 벽 약 60,600 ㎡, 지붕 약 9,000 ㎡, 합계 약 18만 ㎡(블록 데이터로 계산)
+  - 해상도 2 texel/m: 약 73만 texel → 1024² 1장
+  - 해상도 4 texel/m: 약 290만 texel → 1024² 3장
+  - 라이트맵 1장(BC6H, 1 byte/texel)은 약 1 MB이고, 방향성 라이트맵을 쓰면 두 배다. 따라서 1~6 MB 정도로 추정한다.
+  - 굽는 시간은 재지 않았다. MX450(2 GB)에서 GPU Progressive로 2 texel/m 시험 베이크를 한 번 돌려 재는 것을 권한다.
+
 ## 재생성 결과의 안정성
 
 - 같은 입력이면 `Assets/_Project`와 `Docs/P1`의 모든 생성 파일이 바이트까지 같다(두 번 재생성해 확인). 이전에는 메시를 지우고 새로 넣어 `fileID`가 매번 무작위로 바뀌었고, 형상이 같아도 LFS에 새 파일이 쌓였다.
