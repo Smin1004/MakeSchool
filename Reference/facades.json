@@ -7,6 +7,7 @@
   "sources": {
    "photo": "학교 캠퍼스맵 공식 사진(파일명 시각은 2023-11~2024-01 업로드로 보임, 촬영일 미확인). 2026-12-03 화면 확대 관찰",
    "roadview": "카카오 로드뷰 2026-07 촬영분, 2026-12-02 화면 관찰",
+   "roadview2": "카카오 로드뷰 2026-07 촬영분, 2026-12-03 화면 관찰(촬영점과 방향을 프로젝트 좌표로 계산, comparison.md)",
    "vw3d": "VWorld 3D 측정값(vworld_measurements.json)",
    "": ""
   }
@@ -38,7 +39,7 @@
      "color_conf": "관측 (정성, 색상값 아님)",
      "entrance": "흰색 저층 매스에 틀을 두른 출입구, 그 위 데크",
      "entrance_conf": "관측",
-     "note": "개방층과 상부 박스가 W면에서 이어짐"
+     "note": "개방층과 상부 박스가 W면에서 이어짐. 로드뷰 2026-07(comparison.md): 기둥 층 / 박스 / 열린 층 / 박스"
     },
     {
      "face": "E",
@@ -110,7 +111,7 @@
      "color_conf": "관측 (정성, 색상값 아님)",
      "entrance": "맨 아래층이 유리 로비. 오른쪽에 주차장 출구(\"OUT\") 차량 개구부",
      "entrance_conf": "관측",
-     "note": "아래에서부터 유리 로비 / 세로 창 박스 / 기둥이 드러난 개방층 / 돌출 박스(상단 엠블럼 사인)"
+     "note": "아래에서부터 유리 로비 / 세로 창 박스 / 기둥이 드러난 개방층 / 돌출 박스(상단 엠블럼 사인). 로드뷰 2026-07(comparison.md): 기둥 층 / 박스 / 열린 층 / 박스. 박스 아래와 열린 층은 안으로 물려 있음. 남쪽(운동장 W쪽)으로 세로 루버 벽의 낮은 매스가 이어짐"
     }
    ],
    "note": ""
@@ -175,7 +176,7 @@
      "source_note": "학교 캠퍼스맵 공식 사진(파일명 시각은 2023-11~2024-01 업로드로 보임, 촬영일 미확인). 2026-12-03 화면 확대 관찰",
      "floors_visible": 11,
      "floors_visible_conf": "관측 (±1)",
-     "floors_note": "동쪽 끝에 외부 계단·연결 다리 구조물이 있어 언덕 쪽 데크로 이어짐. campus_local.json의 B02 #279(54.7 m)가 건물이 아니라 이 다리일 가능성이 있음(추정)",
+     "floors_note": "동쪽 끝에 외부 계단·연결 다리 구조물이 있어 언덕 쪽 데크로 이어짐. 항공사진(comparison.md): 다리는 호천관 남동쪽에서 흥학관 쪽 데크로 이어지며 B02 #279와는 다른 구조물(environment.json structure/hocheon_bridge)",
      "bays": 3,
      "bays_conf": "관측 (±1)",
      "bays_note": "왼쪽 창 구간 / 가운데 유리 구간 / 오른쪽 금속 패널 돌출부",
@@ -213,7 +214,7 @@
      "color_conf": "관측 (정성, 색상값 아님)",
      "entrance": "저층부 1층 캐노피 출입구. 로드뷰: 유리 출입구, 왼쪽에 지하주차장 램프",
      "entrance_conf": "관측",
-     "note": "저층부(약 3개 층)가 타워보다 앞으로 나와 있고 그 위로 타워가 물러남"
+     "note": "저층부(약 3개 층)가 타워보다 앞으로 나와 있고 그 위로 타워가 물러남. 로드뷰 2026-07(comparison.md): 북쪽 절반만 그렇고, 남쪽 절반은 4층 높이쯤의 검은 수평 홈 위로 타워가 앞까지 나옴. 1층 유리 출입구는 저층부 안쪽으로 들어가 있음"
     }
    ],
    "note": ""
@@ -605,27 +606,27 @@
     },
     {
      "face": "W",
-     "status": "미확보",
-     "face_conf": "",
-     "source": "",
-     "source_note": "",
+     "status": "관측",
+     "face_conf": "관측 (86길 로드뷰 E1의 촬영점과 방향으로 계산)",
+     "source": "roadview2",
+     "source_note": "카카오 로드뷰 2026-07 촬영분, 2026-12-03 화면 관찰(촬영점과 방향을 프로젝트 좌표로 계산, comparison.md)",
      "floors_visible": -1,
      "floors_visible_conf": "미확보",
-     "floors_note": "",
+     "floors_note": "유리 격자라 층을 세지 못함",
      "bays": -1,
      "bays_conf": "미확보",
      "bays_note": "",
      "window_type": "",
      "window_type_conf": "미확보",
-     "curtain_wall": "",
-     "curtain_wall_conf": "미확보",
-     "material": "",
-     "material_conf": "미확보",
-     "color_note": "",
-     "color_conf": "미확보",
+     "curtain_wall": "격자형 청록 반사 유리 커튼월",
+     "curtain_wall_conf": "관측",
+     "material": "유리",
+     "material_conf": "관측 (사진으로 본 인상, 실제 재료는 미확인)",
+     "color_note": "청록 반사 유리",
+     "color_conf": "관측 (정성, 색상값 아님)",
      "entrance": "",
      "entrance_conf": "미확보",
-     "note": ""
+     "note": "왼쪽(북쪽)의 낮은 매스(B06 #141)와 오른쪽의 높은 매스가 모두 유리 벽. 아래에 지붕 달린 자전거 보관대"
     }
    ],
    "note": ""
@@ -811,27 +812,27 @@
     },
     {
      "face": "W",
-     "status": "미확보",
-     "face_conf": "",
-     "source": "",
-     "source_note": "",
+     "status": "관측",
+     "face_conf": "관측 (86길 로드뷰 F1의 촬영점과 방향으로 계산)",
+     "source": "roadview2",
+     "source_note": "카카오 로드뷰 2026-07 촬영분, 2026-12-03 화면 관찰(촬영점과 방향을 프로젝트 좌표로 계산, comparison.md)",
      "floors_visible": -1,
      "floors_visible_conf": "미확보",
      "floors_note": "",
      "bays": -1,
      "bays_conf": "미확보",
      "bays_note": "",
-     "window_type": "",
-     "window_type_conf": "미확보",
+     "window_type": "층마다 격자 창",
+     "window_type_conf": "관측",
      "curtain_wall": "",
      "curtain_wall_conf": "미확보",
-     "material": "",
-     "material_conf": "미확보",
+     "material": "석재풍 벽",
+     "material_conf": "관측 (사진으로 본 인상, 실제 재료는 미확인)",
      "color_note": "",
      "color_conf": "미확보",
      "entrance": "",
      "entrance_conf": "미확보",
-     "note": ""
+     "note": "아래는 화단과 낮은 옹벽. 경사 도로라 높이는 비교하지 않음"
     }
    ],
    "note": ""
@@ -952,16 +953,16 @@
     {
      "face": "N",
      "status": "관측",
-     "face_conf": "추정 (정문 도로 쪽. 실제 방위는 동~북 사이일 수 있음)",
+     "face_conf": "관측 (로드뷰 A3에서 지붕선과 벽이 모델 #227의 N벽(22 m)과 같은 자리. 실제 방위는 북북동)",
      "source": "roadview",
      "source_note": "카카오 로드뷰 2026-07 촬영분, 2026-12-02 화면 관찰",
      "floors_visible": -1,
      "floors_visible_conf": "미확보",
      "floors_note": "정문 안내실로 쓰이는 것으로 보임. 별도 경비 부스는 두 자료 모두에서 보이지 않음",
-     "bays": -1,
-     "bays_conf": "미확보",
-     "bays_note": "",
-     "window_type": "석재 벽 사이 세로 창",
+     "bays": 3,
+     "bays_conf": "관측 (±1)",
+     "bays_note": "같은 모양 창 3열. 좌우 끝의 아치형 세로 창은 따로 셈",
+     "window_type": "석재 벽 사이 세로 창. 창 3단(1층 아치창, 2·3층)",
      "window_type_conf": "관측",
      "curtain_wall": "정문 쪽 곡면 모서리가 여러 층 높이 유리 커튼월",
      "curtain_wall_conf": "관측",
@@ -971,7 +972,7 @@
      "color_conf": "관측 (정성, 색상값 아님)",
      "entrance": "어린이집 출입구(녹색 사인). 곡면 모서리 1층에 \"안내\" 창구(공식 정문 사진에서도 보임)",
      "entrance_conf": "관측",
-     "note": ""
+     "note": "창 3단 위의 최상층은 안쪽으로 물러나 있음(2026-12-03 로드뷰). 물린 거리는 미확보"
     },
     {
      "face": "E",
