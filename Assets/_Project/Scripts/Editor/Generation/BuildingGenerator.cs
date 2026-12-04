@@ -109,6 +109,8 @@ namespace MakeSchool.EditorTools.Generation
                 }
                 var mb = new MeshBuilder(blockMats.Count) { origin = pivot };
                 if (edgeSub.Count > 0) mb.SubFor = (p, q, s) => s == SubWall && EdgeOf(outline, p, q, edgeSub) is int j ? edgeSub[j] : s;
+                // 지하층 벽 중 지형보다 위로 드러난 부분은 지상 벽 재질 (변마다 바깥 0.8 m 지형의 최저값 기준)
+                if (terrain != null && !SupportCheck.IsElevated(b, k)) { mb.ExposedFrom = (p, q) => GroundAlong(terrain, p, q); mb.BuriedSub = SubBasement; mb.ExposedSub = SubWall; }
                 if (!BuildBlock(mb, k, outline, baseY, groundMin, SupportCheck.IsElevated(b, k), res)) continue;
 
                 var mesh = mb.ToMesh($"{b.code}_{SafeId(k.id)}");
@@ -245,6 +247,15 @@ namespace MakeSchool.EditorTools.Generation
             return true;
         }
 
+        /// <summary>변 p→q 바깥 0.8 m를 따라 1 m 간격으로 잰 지형 표면의 최저값.</summary>
+        public static float GroundAlong(TerrainModel t, Vector2 p, Vector2 q)
+        {
+            Vector2 o = Polygon2D.OutwardNormal(p, q) * 0.8f; float g = float.MaxValue;
+            int n = Mathf.Max(1, Mathf.CeilToInt((q - p).magnitude));
+            for (int i = 0; i <= n; i++) { var s = Vector2.Lerp(p, q, (float)i / n) + o; g = Mathf.Min(g, t.SurfaceHeight(s.x, s.y)); }
+            return g;
+        }
+
         static float GroundMin(BlockSpec k, List<Vector2> outline, TerrainModel terrain)
         {
             float g = float.IsNaN(k.lowestGroundY) ? float.PositiveInfinity : k.lowestGroundY;
@@ -331,7 +342,9 @@ namespace MakeSchool.EditorTools.Generation
             if (!elevated && !float.IsInfinity(groundMin) && groundMin < bottom - 0.05f)
             {
                 float skirt = groundMin - 0.5f;
+                var exposed = mb.ExposedFrom; mb.ExposedFrom = null; // 기초 스커트는 지하 재질 그대로
                 mb.Walls(SubBasement, outline, skirt, bottom);
+                mb.ExposedFrom = exposed;
                 res.notes.Add($"{k.id}: 블록 바닥 Y {bottom:0.0}보다 지면이 {bottom - groundMin:0.0} m 낮음 → 기초 스커트");
                 bottom = skirt;
             }

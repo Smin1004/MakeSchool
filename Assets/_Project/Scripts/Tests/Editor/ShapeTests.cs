@@ -189,6 +189,28 @@ namespace MakeSchool.Tests
         }
 
         [Test]
+        public void ExposedBasementUsesWallMaterialAndBuriedPartStaysBasement()
+        {
+            // 지하 2개 층(Y -6~0), 주변 지형은 평평하게 Y -2 → -2~0은 밖에서 보이고 -6~-2는 땅속
+            string block = "{\"block_id\":\"M\",\"kind\":\"main\"," + Rect + ",\"ground_floor_y\":0,\"floors_above\":3,\"floors_below\":2,\"floor_height_m\":3,\"basement_floor_height_m\":3,\"parapet_m\":1.2,\"top_y\":10.2}";
+            var m = Load(block);
+            for (int i = 0; i < 4; i++) m.spots.Add(new SpotElevation { name = "s" + i, pos = new Vector2(i % 2 * 100 - 50, i / 2 * 100 - 50), y = -2 });
+            var t = TerrainModel.Build(m, null);
+            Assert.AreEqual(-2f, t.SurfaceHeight(10, -1), 1e-3f);
+            BuildingGenerator.Generate(m.buildings[0], t);
+            _go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(ProjectPaths.BuildingPrefab(Code)));
+            var mesh = _go.transform.Find("LOD0/M").GetComponent<MeshFilter>().sharedMesh;
+            float y0 = _go.transform.position.y;
+            var v = mesh.vertices;
+            float Max(int sub) => mesh.GetTriangles(sub).Select(i => v[i].y + y0).Max();
+            float Min(int sub) => mesh.GetTriangles(sub).Select(i => v[i].y + y0).Min();
+            // 서브메시 0 = 벽, 3 = 지하
+            Assert.AreEqual(-2f, Min(0), 1e-3f, "드러난 지하층 벽은 지상 벽 재질");
+            Assert.LessOrEqual(Max(3), -2f + 1e-3f, "지하 재질은 땅속 부분만");
+            Assert.AreEqual(-6f, Min(3), 1e-3f);
+        }
+
+        [Test]
         public void CandidateEntranceIsMarkerOnly()
         {
             string e(string status) => "{\"x\":10,\"z\":-5,\"ground_y\":7.7,\"source\":\"시험\",\"conf\":\"추정\"" + status + "}";

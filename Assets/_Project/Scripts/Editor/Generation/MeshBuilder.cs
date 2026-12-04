@@ -18,6 +18,9 @@ namespace MakeSchool.EditorTools.Generation
         public Vector3 origin; // 이 값을 빼서 로컬 좌표로 저장
         /// <summary>Walls에서 변(a, b)마다 서브메시를 바꾼다 (입면 색). null이면 그대로.</summary>
         public System.Func<Vector2, Vector2, int, int> SubFor;
+        /// <summary>BuriedSub(지하 재질) 벽을 변마다 이 높이에서 나눠, 위(밖에서 보이는 부분)는 ExposedSub로 칠한다. null이면 나누지 않음.</summary>
+        public System.Func<Vector2, Vector2, float> ExposedFrom;
+        public int BuriedSub = -1, ExposedSub = -1;
 
         public MeshBuilder(int submeshes)
         {
@@ -67,8 +70,11 @@ namespace MakeSchool.EditorTools.Generation
                 if (Polygon2D.SignedArea(poly) < 0) on = -on;
                 if (!outward) on = -on;
                 Vector3 n = new Vector3(on.x, 0, on.y);
-                Quad(SubFor != null ? SubFor(a, b, s) : s, new Vector3(a.x, y0, a.y), new Vector3(b.x, y0, b.y), new Vector3(b.x, y1, b.y), new Vector3(a.x, y1, a.y), n,
-                    new Vector2(u, y0), new Vector2(u + len, y0), new Vector2(u + len, y1), new Vector2(u, y1));
+                float g = s == BuriedSub && ExposedFrom != null ? Mathf.Clamp(ExposedFrom(a, b), y0, y1) : y1;
+                if (g > y0 + 1e-3f) Quad(SubFor != null ? SubFor(a, b, s) : s, new Vector3(a.x, y0, a.y), new Vector3(b.x, y0, b.y), new Vector3(b.x, g, b.y), new Vector3(a.x, g, a.y), n,
+                    new Vector2(u, y0), new Vector2(u + len, y0), new Vector2(u + len, g), new Vector2(u, g));
+                if (g < y1 - 1e-3f) Quad(SubFor != null ? SubFor(a, b, ExposedSub) : ExposedSub, new Vector3(a.x, g, a.y), new Vector3(b.x, g, b.y), new Vector3(b.x, y1, b.y), new Vector3(a.x, y1, a.y), n,
+                    new Vector2(u, g), new Vector2(u + len, g), new Vector2(u + len, y1), new Vector2(u, y1));
                 u += len;
             }
         }

@@ -271,15 +271,15 @@
 
 | 건물 | LOD0 삼각형 (매스 + 창) | LOD1 (매스 + 층 구분선) | LOD2 (매스만) |
 |---|---|---|---|
-| B01_Heunghak | 1100 | 164 | 12 |
-| B02_Hocheon | 1248 | 1108 | 108 |
-| B03_Sejong | 876 | 516 | 76 |
+| B01_Heunghak | 1106 | 170 | 12 |
+| B02_Hocheon | 1270 | 1130 | 108 |
+| B03_Sejong | 884 | 524 | 76 |
 | B04_Seoil | 626 | 626 | 326 |
-| B05_Jideok | 1122 | 772 | 96 |
-| B06_Nuri | 1890 | 1104 | 156 |
+| B05_Jideok | 1154 | 804 | 96 |
+| B06_Nuri | 1932 | 1146 | 156 |
 | B07_Library | 3298 | 2410 | 196 |
-| B08_Baeyang | 3134 | 2944 | 512 |
-| B09_Club | 132 | 92 | 12 |
+| B08_Baeyang | 3224 | 3034 | 520 |
+| B09_Club | 138 | 98 | 12 |
 | B10_MainGate | – | – | – |
 | B11_Kindergarten | 298 | 178 | 24 |
 
@@ -465,27 +465,27 @@ TIN 삼각형 2156개, 단 1개
 주변 블록: OSM 높이 있는 9동 생성, 높이 없는 29동은 지어내지 않고 생략
 경고: way/1416050582 띠 없음
 길: 도로 13개, 보도 21개, 계단 2곳, 삼각형 35084 (폭·단 수는 추정(임시))
-B01_Heunghak: 삼각형 LOD0 1100 / LOD1 164 / LOD2 12, 관측 입면을 적용한 벽 2개(색만 포함), 창 0개 → Assets/_Project/Buildings/B01_Heunghak/Prefabs/B01_Heunghak_Exterior.prefab
+B01_Heunghak: 삼각형 LOD0 1106 / LOD1 170 / LOD2 12, 관측 입면을 적용한 벽 2개(색만 포함), 창 0개 → Assets/_Project/Buildings/B01_Heunghak/Prefabs/B01_Heunghak_Exterior.prefab
   B01_Heunghak 경고: B01_Heunghak#214 물린 층 Y 0.0~3.7: 블록 높이에 맞춰 0.3~3.7으로 자름
   B01_Heunghak B01_Heunghak#214 물린 층 Y 0.0~3.7: 물린 깊이 미확보 → 추정(임시) 0.60 m
   B01_Heunghak B01_Heunghak#214 물린 층 Y 11.3~13.8: 물린 깊이 미확보 → 추정(임시) 0.60 m
-B02_Hocheon: 삼각형 LOD0 1248 / LOD1 1108 / LOD2 108, 관측 입면을 적용한 벽 2개(색만 포함), 창 14개 → Assets/_Project/Buildings/B02_Hocheon/Prefabs/B02_Hocheon_Exterior.prefab
+B02_Hocheon: 삼각형 LOD0 1270 / LOD1 1130 / LOD2 108, 관측 입면을 적용한 벽 2개(색만 포함), 창 14개 → Assets/_Project/Buildings/B02_Hocheon/Prefabs/B02_Hocheon_Exterior.prefab
   B02_Hocheon B02_Hocheon#279: 보류(hold) → 매스 생성 안 함. 호천관 E면 남쪽 끝의 낮은 돌출물(항공사진). 용도 미확인. 남쪽 연결 다리는 다른 구조물(environment.json)
   B02_Hocheon B02_Hocheon#284: 보류(hold) → 매스 생성 안 함. 지붕 둘레를 따라 이어진 태양광 패널 골조(항공사진). 속이 찬 매스가 아님. 만들 때는 Y 44.7의 골조로 따로 모델링할 대상
   B02_Hocheon B02_Hocheon#284b: 보류(hold) → 매스 생성 안 함. 지붕 둘레를 따라 이어진 태양광 패널 골조(항공사진). 속이 찬 매스가 아님. 만들 때는 Y 44.7의 골조로 따로 모델링할 대상
-B03_Sejong: 삼각형 LOD0 876 / LOD1 516 / LOD2 76, 관측 입면을 적용한 벽 1개(색만 포함), 창 36개 → Assets/_Project/Buildings/B03_Sejong/Prefabs/B03_Sejong_Exterior.prefab
+B03_Sejong: 삼각형 LOD0 884 / LOD1 524 / LOD2 76, 관측 입면을 적용한 벽 1개(색만 포함), 창 36개 → Assets/_Project/Buildings/B03_Sejong/Prefabs/B03_Sejong_Exterior.prefab
 B04_Seoil: 삼각형 LOD0 626 / LOD1 626 / LOD2 326, 관측 입면을 적용한 벽 1개(색만 포함), 창 0개 → Assets/_Project/Buildings/B04_Seoil/Prefabs/B04_Seoil_Exterior.prefab
   B04_Seoil B04_Seoil#79: 블록 바닥 Y 14.0보다 지면이 0.9 m 낮음 → 기초 스커트
   B04_Seoil B04_Seoil#ring: 고리 안쪽 반지름 미확보 → 추정(임시) 두께 0.50 m
   B04_Seoil B04_Seoil#porch: 보류(hold) → 매스 생성 안 함. 기둥으로 받친 열린 포치(공식 사진). 속이 찬 매스로 압출하면 현관이 막힘. 기둥과 지붕으로 따로 모델링할 대상
-B05_Jideok: 삼각형 LOD0 1122 / LOD1 772 / LOD2 96, 관측 입면을 적용한 벽 2개(색만 포함), 창 35개 → Assets/_Project/Buildings/B05_Jideok/Prefabs/B05_Jideok_Exterior.prefab
-B06_Nuri: 삼각형 LOD0 1890 / LOD1 1104 / LOD2 156, 관측 입면을 적용한 벽 2개(색만 포함), 창 0개 → Assets/_Project/Buildings/B06_Nuri/Prefabs/B06_Nuri_Exterior.prefab
+B05_Jideok: 삼각형 LOD0 1154 / LOD1 804 / LOD2 96, 관측 입면을 적용한 벽 2개(색만 포함), 창 35개 → Assets/_Project/Buildings/B05_Jideok/Prefabs/B05_Jideok_Exterior.prefab
+B06_Nuri: 삼각형 LOD0 1932 / LOD1 1146 / LOD2 156, 관측 입면을 적용한 벽 2개(색만 포함), 창 0개 → Assets/_Project/Buildings/B06_Nuri/Prefabs/B06_Nuri_Exterior.prefab
 B07_Library: 삼각형 LOD0 3298 / LOD1 2410 / LOD2 196, 관측 입면을 적용한 벽 2개(색만 포함), 창 396개 → Assets/_Project/Buildings/B07_Library/Prefabs/B07_Library_Exterior.prefab
   B07_Library B07_Library#31: 블록 바닥 Y 19.0보다 지면이 2.5 m 낮음 → 기초 스커트
   B07_Library B07_Library#cylinder: 블록 바닥 Y 19.0보다 지면이 2.6 m 낮음 → 기초 스커트
   B07_Library B07_Library#53: 보류(hold) → 매스 생성 안 함. 원통을 가로지르는 폭 약 3 m, 주 지붕보다 12.3 m 높은 띠. 공식 사진과 항공사진에 모두 보이지 않아 모형 오류일 수 있음(정체 미확인, 삭제하지 않고 보류)
-B08_Baeyang: 삼각형 LOD0 3134 / LOD1 2944 / LOD2 512, 관측 입면을 적용한 벽 2개(색만 포함), 창 19개 → Assets/_Project/Buildings/B08_Baeyang/Prefabs/B08_Baeyang_Exterior.prefab
-B09_Club: 삼각형 LOD0 132 / LOD1 92 / LOD2 12, 관측 입면을 적용한 벽 2개(색만 포함), 창 4개 → Assets/_Project/Buildings/B09_Club/Prefabs/B09_Club_Exterior.prefab
+B08_Baeyang: 삼각형 LOD0 3224 / LOD1 3034 / LOD2 520, 관측 입면을 적용한 벽 2개(색만 포함), 창 19개 → Assets/_Project/Buildings/B08_Baeyang/Prefabs/B08_Baeyang_Exterior.prefab
+B09_Club: 삼각형 LOD0 138 / LOD1 98 / LOD2 12, 관측 입면을 적용한 벽 2개(색만 포함), 창 4개 → Assets/_Project/Buildings/B09_Club/Prefabs/B09_Club_Exterior.prefab
 B10_MainGate: 삼각형 LOD0 0 / LOD1 0 / LOD2 0, 관측 입면을 적용한 벽 0개(색만 포함), 창 0개 → Assets/_Project/Buildings/B10_MainGate/Prefabs/B10_MainGate_Exterior.prefab
   B10_MainGate 매스 없음 (마커만)
 B11_Kindergarten: 삼각형 LOD0 298 / LOD1 178 / LOD2 24, 관측 입면을 적용한 벽 1개(색만 포함), 창 12개 → Assets/_Project/Buildings/B11_Kindergarten/Prefabs/B11_Kindergarten_Exterior.prefab
