@@ -13,26 +13,31 @@ using UnityEngine.TestTools;
 namespace MakeSchool.Tests
 {
     /// <summary>
-    /// 세종관 외관 출입구 밖에서 실제 CharacterController로 걸어 들어가 계단으로 맨 위층까지 오른다.
-    /// 경로는 내부 생성기가 만든 interior_route_B03_Sejong.json(계단실·복도 배치는 가정)이다.
+    /// 실내가 있는 건물마다 외관 출입구 밖에서 실제 CharacterController로 걸어 들어가 계단으로 맨 위층까지 오른다.
+    /// 경로는 내부 생성기가 만든 interior_route_<코드>.json(계단실·복도 배치는 가정)이다.
     /// </summary>
     public class InteriorWalkTests
     {
         [Serializable] class Pt { public float x, y, z; }
         [Serializable] class Route { public string code; public float top_floor_y; public List<Pt> points = new(); }
 
+        static IEnumerable<string> Codes() => System.Linq.Enumerable.Select(Directory.GetFiles("Assets/_Project/Data", "interior_route_*.json"), f => Path.GetFileNameWithoutExtension(f).Substring("interior_route_".Length));
+
         [UnityTest, Timeout(300000)]
-        public IEnumerator WalksInFromTheEntranceAndClimbsToTheTopFloor()
+        public IEnumerator WalksInFromTheEntranceAndClimbsToTheTopFloor([ValueSource(nameof(Codes))] string code)
         {
-            const string route = "Assets/_Project/Data/interior_route_B03_Sejong.json";
+            string route = $"Assets/_Project/Data/interior_route_{code}.json";
             if (!File.Exists(route)) Assert.Ignore("내부 경로 없음: 전체 재생성 먼저");
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Project/Scenes/Campus_Main.unity", new LoadSceneParameters(LoadSceneMode.Single));
-            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Project/Scenes/Interiors/Interior_B03_Sejong.unity", new LoadSceneParameters(LoadSceneMode.Additive));
-            for (int k = 0; k < 120 && UnityEngine.Object.FindFirstObjectByType<InteriorPortal>() == null; k++) yield return null;
-            Assert.IsTrue(SceneManager.GetSceneByPath("Assets/_Project/Scenes/Interiors/Interior_B03_Sejong.unity").isLoaded, "내부 씬이 로드되지 않음");
+            yield return null;
+            foreach (var st0 in UnityEngine.Object.FindObjectsByType<InteriorStreamer>(FindObjectsSortMode.None)) st0.enabled = false; // 다른 건물 실내 씬이 저절로 로드되지 않게
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode($"Assets/_Project/Scenes/Interiors/Interior_{code}.unity", new LoadSceneParameters(LoadSceneMode.Additive));
+            for (int k = 0; k < 120 && !SceneManager.GetSceneByPath($"Assets/_Project/Scenes/Interiors/Interior_{code}.unity").isLoaded; k++) yield return null;
+            yield return null;
+            Assert.IsTrue(SceneManager.GetSceneByPath($"Assets/_Project/Scenes/Interiors/Interior_{code}.unity").isLoaded, "내부 씬이 로드되지 않음");
             var r = JsonUtility.FromJson<Route>(File.ReadAllText(route));
             var fp = UnityEngine.Object.FindFirstObjectByType<FirstPersonController>(); fp.enabled = false;
-            var portal = UnityEngine.Object.FindFirstObjectByType<InteriorPortal>(); portal.enabled = false;
+            var portal = System.Linq.Enumerable.First(UnityEngine.Object.FindObjectsByType<InteriorPortal>(FindObjectsSortMode.None), x => x.exteriorName == code + "_Exterior"); portal.enabled = false;
             var streamer = UnityEngine.Object.FindFirstObjectByType<InteriorStreamer>(); if (streamer != null) streamer.enabled = false;
             var cc = fp.GetComponent<CharacterController>();
             var p0 = r.points[0];

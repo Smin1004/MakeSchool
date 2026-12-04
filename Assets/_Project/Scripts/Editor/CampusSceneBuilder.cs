@@ -84,6 +84,13 @@ namespace MakeSchool.EditorTools
             {
                 var b = model.Find(code); if (b == null) continue;
                 var pts = b.blocks.SelectMany(k => k.Outline()).ToList(); var cxz = Polygon2D.Bounds(pts).center;
+                var lay = InteriorGenerator.TryPlan(model, code);
+                if (lay != null && lay.lobbyFloor >= 0)
+                {
+                    var pv = Child(st.gameObject, $"PerfView_{code} 로비 복도");
+                    var e = lay.W(InteriorGenerator.LobbyU(lay, icfg), lay.vc);
+                    pv.transform.SetPositionAndRotation(new Vector3(e.x, lay.levels[lay.lobbyFloor] + 1.6f, e.y), Quaternion.LookRotation(new Vector3(lay.u.x, 0, lay.u.y)));
+                }
                 st.entries.Add(new MakeSchool.Interiors.InteriorStreamer.Entry { code = code, scenePath = InteriorGenerator.ScenePath(code), center = new Vector3(cxz.x, b.groundFloorY, cxz.y), loadRadius = icfg.loadRadius, unloadMargin = icfg.unloadMargin });
             }
             Root(AttachmentSync.RootName);

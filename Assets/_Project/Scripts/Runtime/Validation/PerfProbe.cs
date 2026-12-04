@@ -53,6 +53,8 @@ namespace MakeSchool.Validation
                 ("도서관 북측 → 남쪽", Eye(0f, -76f), new Vector3(-5, 180, 0)),
                 ("북서 상공 (캠퍼스 전체)", new Vector3(-150, 90, 140), new Vector3(25, 135, 0)),
             };
+            foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(t => t.name.StartsWith("PerfView_")).OrderBy(t => t.name, System.StringComparer.Ordinal))
+                views.Add((t.name.Substring("PerfView_".Length), t.position, t.eulerAngles));
             var sb = new StringBuilder("# P1 성능 기준선 (자동 생성)\n\n");
             sb.Append($"- GPU: {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), CPU: {SystemInfo.processorType}\n");
             sb.Append($"- 실제 렌더 크기: {Screen.width}×{Screen.height} (창 모드), 품질: {QualitySettings.names[QualitySettings.GetQualityLevel()]}, 개발 빌드: {Debug.isDebugBuild}, vSync 끔\n");

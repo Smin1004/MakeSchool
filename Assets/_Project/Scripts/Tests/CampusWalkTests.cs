@@ -28,6 +28,7 @@ namespace MakeSchool.Tests
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(Scene,
                 new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
             yield return null;
+            foreach (var st in Object.FindObjectsByType<MakeSchool.Interiors.InteriorStreamer>(FindObjectsSortMode.None)) st.enabled = false; // 실내 씬을 불러와 다른 테스트에 남지 않게
             string D(string f) => File.ReadAllText("Assets/_Project/Data/" + f);
             var m = CampusDataLoader.Load(D("campus_local.json"), null, null, D("environment.json"));
             var fp = Object.FindFirstObjectByType<FirstPersonController>(); fp.enabled = false;
@@ -89,6 +90,7 @@ namespace MakeSchool.Tests
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(Scene,
                 new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
             yield return null;
+            foreach (var st in Object.FindObjectsByType<MakeSchool.Interiors.InteriorStreamer>(FindObjectsSortMode.None)) st.enabled = false; // 실내 씬을 불러와 다른 테스트에 남지 않게
             var fp = Object.FindFirstObjectByType<FirstPersonController>();
             Assert.IsNotNull(fp, "씬에 Player 없음");
             fp.enabled = false;

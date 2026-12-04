@@ -25,10 +25,20 @@ namespace MakeSchool.EditorTools.Generation
         public static string Prefab(string code) => $"{ProjectPaths.Buildings}/{code}/Prefabs/{code}_Interior.prefab";
         public static string Meshes(string code) => $"{ProjectPaths.Buildings}/{code}/Models/{code}_Interior_Generated.asset";
         public static string RoutePath(string code) => $"{ProjectPaths.Data}/interior_route_{code}.json";
-        public static readonly string[] Codes = { "B03_Sejong" };
+        /// <summary>interiors.json에 층별 시설이 있고 외관 main 블록이 있는 건물.</summary>
+        public static string[] Codes
+        {
+            get
+            {
+                string p = Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.Data, "interiors.json");
+                if (!File.Exists(p)) return new string[0];
+                return JObject.Parse(File.ReadAllText(p))["buildings"].Where(b => (b["floors"] as JArray)?.Count > 0).Select(b => (string)b["code"]).ToArray();
+            }
+        }
 
         public class Cfg
         {
+            public float lightSpacing, lightRange, lightIntensity, panelEmission, windowEmission;
             public float lining, partition, corridor, roomW, doorW, doorH, entranceW, entranceH, lobbyW, lane, landing, riser, slab, coreDoorW, loadRadius, unloadMargin;
             public static Cfg Load()
             {
@@ -40,6 +50,7 @@ namespace MakeSchool.EditorTools.Generation
                     doorW = F("door_width_m"), doorH = F("door_height_m"), entranceW = F("entrance_width_m"), entranceH = F("entrance_height_m"), lobbyW = F("lobby_width_m"),
                     lane = F("stair_lane_width_m"), landing = F("stair_landing_m"), riser = F("stair_riser_max_m"), slab = F("slab_m"), coreDoorW = F("core_door_width_m"),
                     loadRadius = F("load_radius_m"), unloadMargin = F("unload_margin_m"),
+                    lightSpacing = F("light_spacing_m"), lightRange = F("light_range_m"), lightIntensity = F("light_intensity"), panelEmission = F("ceiling_panel_emission"), windowEmission = F("window_emission"),
                 };
             }
         }
@@ -54,7 +65,7 @@ namespace MakeSchool.EditorTools.Generation
             public Dictionary<int, List<float>> boundaries = new(); // side(+1/−1) → 실 경계 u
             public List<(int floor, Vector2 a, Vector2 b)> walls = new();   // 칸막이·계단실 벽 (평면 선분)
             public List<string> notes = new(), signs = new();
-            public Vector2 entrance; public float entranceGround; public int entranceSide; public int lobbyFloor = -1;
+            public int trimmed, dropped; public Vector2 entrance, entranceOut; public float entranceGround; public int entranceSide; public int lobbyFloor = -1;
             public List<(Vector2 a, Vector2 b, float s0, float s1, float y0, float y1)> windows = new();
             public Vector2 W(float uu, float vv) => u * uu + v * vv;
             public float U(Vector2 p) => Vector2.Dot(p, u);
@@ -78,43 +89,73 @@ namespace MakeSchool.EditorTools.Generation
             L.levels = lv;
             for (int i = 0; i < lv.Count - 1; i++) { int f = i - L.main.floorsBelow; L.floorNames.Add(f < 0 ? "B" + (-f) : (f + 1).ToString()); }
 
-            // 계단실 = 이 건물의 stair_core 블록 (옥탑) 아래로 이어진다고 가정
+            // 계단실 단서: interiors.json의 cores 좌표를 감싸는 블록(옥탑·계단실), 없으면 이 건물의 stair_core 블록. 아래로 이어진다는 것은 가정
             float bu0 = L.outline.Min(L.U), bu1 = L.outline.Max(L.U), mid = (bu0 + bu1) / 2;
-            foreach (var k in b.blocks.Where(k => k.kind == "stair_core"))
+            var data = interiors?["buildings"]?.FirstOrDefault(x => (string)x["code"] == code);
+            var coreBlocks = new List<BlockSpec>();
+            foreach (var cj in data?["cores"] ?? new JArray())
+            {
+                var p = new Vector2((float)cj["x"], (float)cj["z"]);
+                var k = b.blocks.Concat(b.heldBlocks).Where(x => x != L.main && x.Outline().Count >= 3 && Polygon2D.Contains(x.Outline(), p)).OrderBy(x => Polygon2D.Area(x.Outline())).FirstOrDefault();
+                if (k == null) L.notes.Add($"계단실 단서 ({p.x:0.0}, {p.y:0.0})를 감싸는 블록이 없음 → 사용 안 함");
+                else if (!coreBlocks.Contains(k)) coreBlocks.Add(k);
+            }
+            if (coreBlocks.Count == 0) coreBlocks.AddRange(b.blocks.Where(k => k.kind == "stair_core"));
+            foreach (var k in coreBlocks)
             {
                 var o = k.Outline(); float cu0 = o.Min(L.U), cu1 = o.Max(L.U), cv0 = o.Min(L.V), cv1 = o.Max(L.V);
+                var cen = Polygon2D.Centroid(o);
+                if (!Polygon2D.Contains(L.inner, cen)) { L.notes.Add($"계단실 {k.id}: 중심이 주 블록({L.main.id}) 안쪽이 아님 → 사용 안 함"); continue; }
                 var core = new Core { id = k.id };
                 bool south = (cu0 + cu1) / 2 < mid; core.near = south ? cu1 : cu0; core.dir = south ? -1 : 1;
-                // v 범위: 안쪽 외곽선 안
-                float iv0 = Span(L, core.near + core.dir * 0.3f).Item1, iv1 = Span(L, core.near + core.dir * 0.3f).Item2;
-                core.v0 = Mathf.Max(cv0, iv0 + 0.02f); core.v1 = Mathf.Min(cv1, iv1 - 0.02f);
-                // 먼 끝: 두 차선 폭이 안쪽 외곽선에 다 들어가는 데까지
-                float far = core.near, limit = core.dir > 0 ? cu1 : cu0;
-                for (float uu = core.near; core.dir * (limit - uu) > 0; uu += core.dir * 0.05f)
-                {
-                    var (a0, a1) = Span(L, uu);
-                    if (a0 > core.v0 - 0.01f || a1 < core.L0 + 2 * c.lane + 0.05f) break;
-                    far = uu;
-                }
-                core.far = far;
-                float need = 2 * c.landing + 1.5f;
-                if (Mathf.Abs(core.far - core.near) < need || core.v1 - core.v0 < 2 * c.lane + 0.1f) { L.notes.Add($"경고: 계단실 {k.id}: 폭이나 길이가 모자라 계단을 만들지 않음"); continue; }
+                if (!FitCore(L, c, core, cv0, cv1, core.dir > 0 ? cu1 : cu0)) { L.notes.Add($"경고: 계단실 {k.id}: 폭이나 길이가 모자라 계단을 만들지 않음"); continue; }
                 L.cores.Add(core);
             }
-            // 복도: 두 계단실 문 사이 장축 중앙 (가정). 계단실이 있으면 그 v 범위의 겹침 가운데
+            // 쓸 수 있는 계단실 단서가 없으면 추정 계단실: 복도 축 위, 출입구에서 가까운 자리부터 들어가는 곳 (출입구 쪽을 문으로)
+            if (L.cores.Count == 0)
+            {
+                float need = 2 * c.landing + 3.5f, half = 2 * c.lane + 0.3f;
+                var ent0 = b.entrances.FirstOrDefault(e => !e.IsCandidate);
+                float eu = ent0 != null ? L.U(ent0.pos) : mid;
+                var tries = new List<(float near, int dir)>();
+                for (float u0 = bu0 + c.lining; u0 + need <= bu1 - c.lining; u0 += 0.5f)
+                {
+                    int dir = (u0 + need / 2) >= eu ? 1 : -1;
+                    tries.Add((dir > 0 ? u0 : u0 + need, dir));
+                }
+                foreach (var (near, dir) in tries.OrderBy(x => Mathf.Abs(x.near - eu - x.dir * c.lobbyW / 2)))
+                {
+                    var (a0, a1) = Span(L, near + dir * need / 2); float vcm = (a0 + a1) / 2;
+                    var core = new Core { id = "추정 계단실", near = near, dir = dir };
+                    if (FitCore(L, c, core, vcm - half / 2 - 0.3f, vcm + half / 2 + 0.3f, near + dir * need) && Mathf.Abs(core.far - core.near) >= need - 0.3f)
+                    { L.cores.Add(core); L.notes.Add($"**쓸 수 있는 계단실 단서가 없어 계단 위치는 추정**: 출입구 가까운 복도 축 위(u {Mathf.Min(near, core.far):0.0}~{Mathf.Max(near, core.far):0.0})"); break; }
+                }
+                if (L.cores.Count == 0) L.notes.Add("경고: 추정 계단실도 들어갈 자리가 없음 → 계단 없음");
+            }
+            // 복도: 계단실 문 사이 장축 중앙 (가정). 계단실이 있으면 그 v 범위의 겹침 가운데
             if (L.cores.Count > 0) { float a = L.cores.Max(q => q.v0), z = L.cores.Min(q => q.v1); L.vc = a < z ? (a + z) / 2 : L.cores.Average(q => (q.v0 + q.v1) / 2); }
             else { var (a0, a1) = Span(L, mid); L.vc = (a0 + a1) / 2; }
             foreach (var q in L.cores) q.doorV = Mathf.Clamp(L.vc, q.v0 + c.coreDoorW / 2 + 0.1f, q.v1 - c.coreDoorW / 2 - 0.1f);
             var sCore = L.cores.Where(q => q.dir < 0).ToList(); var nCore = L.cores.Where(q => q.dir > 0).ToList();
             L.uStart = sCore.Count > 0 ? sCore.Max(q => q.near) : bu0 + c.lining; L.uEnd = nCore.Count > 0 ? nCore.Min(q => q.near) : bu1 - c.lining;
 
-            // 출입구
-            var ent = b.entrances.FirstOrDefault(e => !e.IsCandidate);
-            if (ent != null)
+            // 출입구: 후보가 아닌 것 중 지면이 어느 층 바닥과 가장 가까운 것. 그 층이 로비 층
+            var best = (d: float.MaxValue, e: (EntranceSpec)null, f: -1);
+            foreach (var e in b.entrances.Where(e => !e.IsCandidate && !float.IsNaN(e.groundY)))
             {
-                L.entrance = ent.pos; L.entranceGround = ent.groundY; L.entranceSide = L.V(ent.pos) > L.vc ? 1 : -1;
-                L.lobbyFloor = L.main.floorsBelow; // 1층 (interiors.json lobby: true)
+                if (Polygon2D.DistanceToEdges(L.outline, e.pos) > 2.5f) { L.notes.Add($"출입구 ({e.pos.x:0.0}, {e.pos.y:0.0})는 주 블록 {L.main.id}에서 2.5 m 넘게 떨어져 있어(다른 블록 쪽) 쓰지 않음"); continue; }
+                for (int f = 0; f < L.levels.Count - 1; f++)
+                    if (Mathf.Abs(e.groundY - L.levels[f]) < best.d) best = (Mathf.Abs(e.groundY - L.levels[f]), e, f);
             }
+            if (best.e != null)
+            {
+                L.entrance = best.e.pos; L.entranceGround = best.e.groundY; L.lobbyFloor = best.f;
+                int ei = Enumerable.Range(0, L.outline.Count).OrderBy(i => Polygon2D.DistanceToSegment(L.entrance, L.outline[i], L.outline[(i + 1) % L.outline.Count])).First();
+                L.entranceOut = Polygon2D.OutwardNormal(L.outline[ei], L.outline[(ei + 1) % L.outline.Count]);
+                L.entranceSide = Mathf.Abs(Vector2.Dot(L.entranceOut, L.v)) > 0.7f ? (Vector2.Dot(L.entranceOut, L.v) > 0 ? 1 : -1) : 0; // 0 = 장축 끝
+                if (best.d > 0.35f) L.notes.Add($"출입구 지면 {best.e.groundY:0.00}과 가장 가까운 층({L.floorNames[best.f]}) 바닥 {L.levels[best.f]:0.00}의 차 {best.d:0.00} m (확인 필요)");
+            }
+            else L.notes.Add("출입구 미확보 → 진입 장치·보행 테스트 없음");
 
             // 관측 입면의 창 (같은 FacadeBuilder로 계산)
             if (facades != null)
@@ -145,13 +186,31 @@ namespace MakeSchool.EditorTools.Generation
                         // 창 사이(이웃 창과의 가운데) 후보 중 가장 가까운 곳
                         var gaps = new List<float>();
                         for (int j = 0; j + 1 < spans.Count; j++) if (spans[j + 1].Item1 > spans[j].Item2) gaps.Add((spans[j].Item2 + spans[j + 1].Item1) / 2);
-                        if (gaps.Count > 0) { x = gaps.OrderBy(g => Mathf.Abs(g - orig)).First(); L.notes.Add($"{(side > 0 ? "+v" : "−v")}쪽 실 경계 u {orig:0.0} → {x:0.0} (창을 피해 옮김)"); }
+                        var g2 = gaps.Where(g => Mathf.Abs(g - orig) < c.roomW / 2).OrderBy(g => Mathf.Abs(g - orig)).ToList();
+                        if (g2.Count > 0) { x = g2[0]; L.notes.Add($"{(side > 0 ? "+v" : "−v")}쪽 실 경계 u {orig:0.0} → {x:0.0} (창을 피해 옮김)"); }
+                        else { L.notes.Add($"{(side > 0 ? "+v" : "−v")}쪽 실 경계 u {orig:0.0}: 바깥벽 창 사이에 틈이 없어 칸막이를 빼고 실을 합침"); continue; }
                     }
                     list.Add(x);
                 }
                 L.boundaries[side] = list.Distinct().OrderBy(x => x).ToList();
             }
             return L;
+        }
+
+        /// <summary>계단실 v 범위를 안쪽 외곽선에 맞추고, 두 차선이 다 들어가는 먼 끝(far)을 찾는다.</summary>
+        static bool FitCore(Layout L, Cfg c, Core core, float cv0, float cv1, float limit)
+        {
+            var (iv0, iv1) = Span(L, core.near + core.dir * 0.3f);
+            core.v0 = Mathf.Max(cv0, iv0 + 0.02f); core.v1 = Mathf.Min(cv1, iv1 - 0.02f);
+            float far = core.near;
+            for (float uu = core.near; core.dir * (limit - uu) > 0; uu += core.dir * 0.05f)
+            {
+                var (a0, a1) = Span(L, uu);
+                if (a0 > core.v0 - 0.01f || a1 < core.L0 + 2 * c.lane + 0.05f) break;
+                far = uu;
+            }
+            core.far = far;
+            return Mathf.Abs(core.far - core.near) >= 2 * c.landing + 1.5f && core.v1 - core.v0 >= 2 * c.lane + 0.1f;
         }
 
         /// <summary>u 위치에서 안쪽 외곽선이 덮는 v 범위 (가장 넓은 구간).</summary>
@@ -185,6 +244,36 @@ namespace MakeSchool.EditorTools.Generation
             return res;
         }
 
+        /// <summary>로비 중심 u: 출입구 u를 복도 구간 안으로 당긴 값.</summary>
+        public static float LobbyU(Layout L, Cfg c) => Mathf.Clamp(L.U(L.entrance), L.uStart + c.lobbyW / 2, L.uEnd - c.lobbyW / 2);
+
+        /// <summary>실내 벽 끝이 관측 입면의 창(같은 층 높이) 앞 0.6 m 안에 닿으면 그 끝을 창에서 0.65 m 떨어지게 줄인다(가정: 창 앞은 벽을 띄움).</summary>
+        static (Vector2, Vector2) Trim(Layout L, (Vector2 a, Vector2 b) s, float y0, float y1, Cfg c)
+        {
+            Vector2 a = s.a, b = s.b; float lim = c.lining + 0.65f;
+            foreach (var w in L.windows)
+            {
+                if (w.y1 <= y0 || w.y0 >= y1) continue;
+                Vector2 d = (w.b - w.a).normalized;
+                Vector2 Fix(Vector2 p, Vector2 other)
+                {
+                    float sp = Vector2.Dot(p - w.a, d), dist = Polygon2D.DistanceToSegment(p, w.a, w.b);
+                    if (dist >= lim - 0.01f || sp <= w.s0 || sp >= w.s1) return p;
+                    float dOther = Polygon2D.DistanceToSegment(other, w.a, w.b);
+                    if (dOther <= dist + 1e-3f) return p; // 벽이 창과 나란하면 줄이지 않음
+                    float t = (lim - dist) / (dOther - dist);
+                    if (t >= 1) return p;
+                    L.trimmed++;
+                    return Vector2.Lerp(p, other, t);
+                }
+                a = Fix(a, b); b = Fix(b, a);
+                // 두 끝이 모두 창 앞에 있으면(창과 거의 나란한 벽) 이 층에서는 그 벽을 만들지 않음
+                bool Near(Vector2 p) { float sp = Vector2.Dot(p - w.a, d); return Polygon2D.DistanceToSegment(p, w.a, w.b) < lim - 0.01f && sp > w.s0 && sp < w.s1; }
+                if (Near(a) || Near(b)) { L.dropped++; return (a, a); }
+            }
+            return (a, b);
+        }
+
         static bool InCore(Layout L, Core q, Vector2 p, float pad)
         {
             float uu = L.U(p), vv = L.V(p), u0 = Mathf.Min(q.near, q.far), u1 = Mathf.Max(q.near, q.far);
@@ -192,6 +281,14 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         // ---------------------------------------------------------------- 생성
+
+        /// <summary>배치만 계산한다 (씬 조립·성능 시점용). 자료가 없으면 null.</summary>
+        public static Layout TryPlan(CampusModel m, string code)
+        {
+            string ip = Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.Data, "interiors.json");
+            if (!File.Exists(ip) || m.Find(code) == null || !m.Find(code).blocks.Any(k => k.kind == "main")) return null;
+            return Plan(m, code, Cfg.Load(), JObject.Parse(File.ReadAllText(ip)), FacadePlan.Load());
+        }
 
         public static List<string> GenerateAll(CampusModel m)
         {
@@ -211,8 +308,9 @@ namespace MakeSchool.EditorTools.Generation
             var root = new GameObject(code + "_Interior");
             var meshes = new List<Mesh>();
             var mats = new[] { GreyboxMaterials.Get("InteriorWall", new Color(0.86f, 0.86f, 0.83f)), GreyboxMaterials.Get("InteriorFloor", new Color(0.56f, 0.56f, 0.53f)),
-                GreyboxMaterials.Get("Door", new Color(0.45f, 0.36f, 0.27f)), GreyboxMaterials.Stairs };
-            const int SW = 0, SF = 1, SD = 2, SS = 3;
+                GreyboxMaterials.Get("Door", new Color(0.45f, 0.36f, 0.27f)), GreyboxMaterials.Stairs,
+                Emissive("InteriorCeilingLight", new Color(1f, 0.97f, 0.9f), c.panelEmission), Emissive("InteriorWindow", new Color(0.62f, 0.74f, 0.82f), c.windowEmission) };
+            const int SW = 0, SF = 1, SD = 2, SS = 3, SP = 4, SG = 5;
             int floors = L.levels.Count - 1;
             var facil = new Dictionary<string, List<string>>();
             foreach (var f in data?["floors"] ?? new JArray()) facil[(string)f["floor"]] = f["facilities"].Select(x => (string)x["name"]).ToList();
@@ -220,7 +318,7 @@ namespace MakeSchool.EditorTools.Generation
             for (int fi = 0; fi < floors; fi++)
             {
                 float y0 = L.levels[fi], y1 = L.levels[fi + 1], top = y1; // 벽은 다음 층 바닥까지(슬래브 두께만큼 틈이 생기지 않게)
-                var mb = new MeshBuilder(4);
+                var mb = new MeshBuilder(6);
                 // 바닥 슬래브 (계단 구멍 제외, 맨 아래층은 구멍 없음) + 아래층 천장
                 var holes = fi == 0 ? new List<List<Vector2>>() : L.cores.Select(q => Rect(L, q.near + q.dir * c.landing, q.far, q.v0, q.v1)).ToList();
                 Slab(mb, SF, L.inner, holes, y0, y0 - c.slab);
@@ -248,11 +346,11 @@ namespace MakeSchool.EditorTools.Generation
                     for (int r = 0; r + 1 < bnd.Count; r++)
                     {
                         float r0 = bnd[r], r1 = bnd[r + 1];
-                        bool lobby = lobbyHere && side == L.entranceSide && r1 > L.U(L.entrance) - c.lobbyW / 2 && r0 < L.U(L.entrance) + c.lobbyW / 2;
+                        bool lobby = lobbyHere && (side == L.entranceSide || L.entranceSide == 0) && r1 > LobbyU(L, c) - c.lobbyW / 2 && r0 < LobbyU(L, c) + c.lobbyW / 2;
                         if (!lobby)
                         {
                             float dc = (r0 + r1) / 2;
-                            foreach (var (p, q) in Runs(L, L.W(r0, vw), L.W(r1, vw)))
+                            foreach (var (p, q) in Runs(L, L.W(r0, vw), L.W(r1, vw)).Select(s => Trim(L, s, y0, y1, c)).Where(s => (s.Item2 - s.Item1).magnitude > 0.05f))
                                 PartitionWithDoor(mb, SW, SD, p, q, y0, top, L.W(dc, vw), c, L, fi);
                             rooms.Add((side, r0, r1));
                             // 문 옆 표지 (시설 배정은 추정)
@@ -267,9 +365,9 @@ namespace MakeSchool.EditorTools.Generation
                         // 실 사이 칸막이 (로비 안은 없음)
                         if (r + 1 < bnd.Count - 1)
                         {
-                            bool lobbyNext = lobbyHere && side == L.entranceSide && bnd[r + 2] > L.U(L.entrance) - c.lobbyW / 2 && r1 < L.U(L.entrance) + c.lobbyW / 2;
+                            bool lobbyNext = lobbyHere && (side == L.entranceSide || L.entranceSide == 0) && bnd[r + 2] > LobbyU(L, c) - c.lobbyW / 2 && r1 < LobbyU(L, c) + c.lobbyW / 2;
                             if (lobby && lobbyNext) continue;
-                            foreach (var (p, q) in Runs(L, L.W(r1, vw), L.W(r1, vw + side * 30)))
+                            foreach (var (p, q) in Runs(L, L.W(r1, vw), L.W(r1, vw + side * 30)).Select(s => Trim(L, s, y0, y1, c)).Where(s => (s.Item2 - s.Item1).magnitude > 0.05f))
                             { Partition(mb, SW, p, q, y0, top, c); L.walls.Add((fi, p, q)); }
                         }
                     }
@@ -281,13 +379,37 @@ namespace MakeSchool.EditorTools.Generation
                     float u0 = Mathf.Min(q.near, q.far), u1 = Mathf.Max(q.near, q.far);
                     var edges = new[] { (L.W(q.near, q.v0), L.W(q.near, q.v1), true), (L.W(q.far, q.v0), L.W(q.far, q.v1), false), (L.W(u0, q.v0), L.W(u1, q.v0), false), (L.W(u0, q.v1), L.W(u1, q.v1), false) };
                     foreach (var (a, b2, door) in edges)
-                        foreach (var (p, r) in Runs(L, a, b2, avoidCores: false))
+                        foreach (var (p, r) in Runs(L, a, b2, avoidCores: false).Select(s => Trim(L, s, y0, y1, c)).Where(s => (s.Item2 - s.Item1).magnitude > 0.05f))
                         {
                             if (door) PartitionWithDoor(mb, SW, -1, p, r, y0, top, L.W(q.near, q.doorV), c, L, fi, c.coreDoorW, 2.3f);
                             else Partition(mb, SW, p, r, y0, top, c);
                             L.walls.Add((fi, p, r));
                         }
                     if (fi < floors - 1) Flights(mb, SS, L, q, y0, y1, c);
+                }
+                // 실내 쪽 창: 외관 입면의 창 위치를 바깥벽 안쪽면에 유리 면으로 (관측 면만, placeholder 면은 없음)
+                foreach (var w in L.windows)
+                {
+                    if (w.y1 <= y0 || w.y0 >= y1) continue;
+                    Vector2 d = (w.b - w.a).normalized, inN = -Polygon2D.OutwardNormal(w.a, w.b);
+                    Vector2 p0 = w.a + d * w.s0 + inN * (c.lining + 0.01f), p1 = w.a + d * w.s1 + inN * (c.lining + 0.01f);
+                    float ya = Mathf.Max(w.y0, y0), yb = Mathf.Min(w.y1, top - c.slab);
+                    if (yb > ya + 0.1f) mb.Quad(SG, V3(p0, ya), V3(p1, ya), V3(p1, yb), V3(p0, yb), new Vector3(inN.x, 0, inN.y), Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                }
+                // 복도 천장 조명: 발광판 + 저비용 점광원 (Forward+, 그림자 없음). 닫힌 실 안은 보이지 않아 넣지 않음
+                float ceil = top - c.slab - 0.02f;
+                int nl = Mathf.Max(1, Mathf.RoundToInt((L.uEnd - L.uStart) / c.lightSpacing));
+                for (int k = 0; k < nl; k++)
+                {
+                    float uu = L.uStart + (L.uEnd - L.uStart) * (k + 0.5f) / nl;
+                    var cp = L.W(uu, L.vc);
+                    if (!Polygon2D.Contains(L.inner, cp)) continue;
+                    var pr = Rect(L, uu - 0.6f, uu + 0.6f, L.vc - 0.3f, L.vc + 0.3f);
+                    mb.Quad(SP, V3(pr[0], ceil), V3(pr[1], ceil), V3(pr[2], ceil), V3(pr[3], ceil), Vector3.down, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                    var lg = new GameObject($"Light_F{L.floorNames[fi]}_{k}"); lg.transform.SetParent(root.transform, false);
+                    lg.transform.position = V3(cp, ceil - 0.3f);
+                    var li = lg.AddComponent<Light>(); li.type = LightType.Point; li.range = c.lightRange; li.intensity = c.lightIntensity; li.shadows = LightShadows.None; li.color = new Color(1f, 0.96f, 0.9f);
+                    li.lightmapBakeType = LightmapBakeType.Realtime;
                 }
                 if (mb.TriangleCount == 0) continue;
                 var mesh = mb.ToMesh($"{code}_Interior_F{L.floorNames[fi]}"); meshes.Add(mesh);
@@ -320,6 +442,15 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         public static readonly Dictionary<string, Layout> Last = new();
+
+        static Material Emissive(string name, Color col, float e)
+        {
+            var m = GreyboxMaterials.Get(name, col, 0.3f);
+            m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", col * e);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
 
         static List<Vector2> Rect(Layout L, float ua, float ub, float v0, float v1)
         {
@@ -461,14 +592,16 @@ namespace MakeSchool.EditorTools.Generation
         /// <summary>보행 테스트 경로: 출입구 밖 → 로비 → 복도 → 북쪽(없으면 첫) 계단실 → 맨 위층.</summary>
         static void WriteRoute(Layout L, Cfg c)
         {
-            if (L.entrance == default || L.cores.Count == 0) return;
+            string rp = Path.Combine(ProjectPaths.RepoRoot, RoutePath(L.code));
+            string why = L.entrance == default ? "출입구 미확보" : L.cores.Count == 0 ? "계단실 없음" : Mathf.Abs(L.entranceGround - L.levels[L.lobbyFloor]) > 0.35f ? $"출입구 지면({L.entranceGround:0.00})과 가장 가까운 층 바닥({L.levels[L.lobbyFloor]:0.00})의 차가 {Mathf.Abs(L.entranceGround - L.levels[L.lobbyFloor]):0.00} m로 한 단(0.35 m)보다 큼(데이터 확인 필요)" : null;
+            if (why != null) { if (File.Exists(rp)) { File.Delete(rp); File.Delete(rp + ".meta"); } L.notes.Add("보행 테스트 없음: " + why); return; }
             var q = L.cores.FirstOrDefault(x => x.dir > 0) ?? L.cores[0];
             var pts = new List<Vector3>(); int fi = L.lobbyFloor; float y = L.levels[fi];
-            Vector2 outN = L.v * L.entranceSide;
+            Vector2 outN = L.entranceOut;
             void P(Vector2 p, float yy) => pts.Add(new Vector3(p.x, yy, p.y));
             P(L.entrance + outN * 2f, L.entranceGround);
             P(L.entrance - outN * (c.lining + 1.5f), y);
-            P(L.W(L.U(L.entrance), L.vc), y);
+            P(L.W(Mathf.Clamp(L.U(L.entrance - outN * (c.lining + 1.5f)), L.uStart + 0.6f, L.uEnd - 0.6f), L.vc), y);
             P(L.W(q.near - q.dir * 1.0f, L.vc), y);
             P(L.W(q.near - q.dir * 1.0f, q.doorV), y);
             float nearC = q.near + q.dir * c.landing / 2, farC = q.far - q.dir * c.landing / 2, l0 = q.L0 + c.lane / 2, l1 = q.L0 + c.lane * 1.5f;
@@ -527,6 +660,8 @@ namespace MakeSchool.EditorTools.Generation
                 var bad = CheckWindows(L, c);
                 sb.AppendLine($"- 창 검사(관측 입면의 창 {L.windows.Count}개 × 층): 실내 벽에 막힌 창 **{bad.Count}개**");
                 foreach (var x in bad.Take(20)) sb.AppendLine("  - " + x);
+                if (L.dropped > 0) sb.AppendLine($"- 창과 거의 나란해 창 앞을 막는 벽 {L.dropped}곳은 만들지 않음 (가정)");
+                if (L.trimmed > 0) sb.AppendLine($"- 창 앞에서 실내 벽 끝을 띄운 곳 {L.trimmed}곳 (가정: 창이 있는 바깥벽에 칸막이가 닿지 않게 0.4 m 틈)");
                 foreach (var n in L.notes) sb.AppendLine("- " + n);
                 sb.AppendLine();
                 sb.AppendLine("| 표지 (배정은 추정) |"); sb.AppendLine("|---|");

@@ -127,9 +127,15 @@ namespace MakeSchool.EditorTools.Generation
                     }
             }
 
+            // 실내 씬이 있는 건물의 주 블록만. 맨 아래에 물린 층이 있으면 그만큼 안쪽으로 줄인다(물린 벽 밖 지면은 남김)
             foreach (var code in InteriorGenerator.Codes)
-                foreach (var k in m.Find(code)?.blocks.Where(k => !Validation.SupportCheck.IsElevated(m.Find(code), k)) ?? Enumerable.Empty<BlockSpec>())
-                    t.cuts.Add(Polygon2D.Clean(k.Outline()));
+            {
+                var k = m.Find(code)?.blocks.Where(x => x.kind == "main").OrderByDescending(x => Polygon2D.Area(x.Outline())).FirstOrDefault();
+                if (k == null) continue;
+                float inset = k.recessBands.Where(r => r.y0 <= k.BottomY + 0.5f).Select(r => r.inset > 0 ? r.inset : ShapeDefaults.RecessInset).DefaultIfEmpty(0).Max();
+                var o = Polygon2D.Clean(k.Outline());
+                t.cuts.Add(inset > 0 ? Polygon2D.Offset(o, -(inset + 0.05f)) : o);
+            }
 
             void Add(Vector2 p, float y, string src)
             {

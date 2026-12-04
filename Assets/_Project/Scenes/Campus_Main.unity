@@ -119,6 +119,37 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &10394745
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 10394746}
+  m_Layer: 0
+  m_Name: "PerfView_B08_Baeyang \uB85C\uBE44 \uBCF5\uB3C4"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &10394746
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 10394745}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.3706389, z: -0, w: 0.92877704}
+  m_LocalPosition: {x: -17.473564, y: 20.9, z: -122.67229}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 341329187}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &22325513
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -181,6 +212,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 7291162551081763470, guid: 807e64b2cb3a2ed4c93f446fba786d85, type: 3}
   m_PrefabInstance: {fileID: 22325513}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &117861142
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 117861143}
+  m_Layer: 0
+  m_Name: "PerfView_B09_Club \uB85C\uBE44 \uBCF5\uB3C4"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &117861143
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 117861142}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.2424543, z: -0, w: 0.97016287}
+  m_LocalPosition: {x: -9.316854, y: 5.7, z: 17.997547}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 341329187}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &164760711
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -534,9 +596,49 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   entries:
+  - code: B01_Heunghak
+    scenePath: Assets/_Project/Scenes/Interiors/Interior_B01_Heunghak.unity
+    center: {x: 28.480001, y: 8.5, z: 59.765}
+    loadRadius: 60
+    unloadMargin: 15
+  - code: B02_Hocheon
+    scenePath: Assets/_Project/Scenes/Interiors/Interior_B02_Hocheon.unity
+    center: {x: 38.05, y: 0, z: 107.075}
+    loadRadius: 60
+    unloadMargin: 15
   - code: B03_Sejong
     scenePath: Assets/_Project/Scenes/Interiors/Interior_B03_Sejong.unity
     center: {x: 65.244995, y: 11.5, z: 29.6}
+    loadRadius: 60
+    unloadMargin: 15
+  - code: B04_Seoil
+    scenePath: Assets/_Project/Scenes/Interiors/Interior_B04_Seoil.unity
+    center: {x: 13.624999, y: 14, z: -56.92}
+    loadRadius: 60
+    unloadMargin: 15
+  - code: B05_Jideok
+    scenePath: Assets/_Project/Scenes/Interiors/Interior_B05_Jideok.unity
+    center: {x: -27.650002, y: 14, z: -51.85}
+    loadRadius: 60
+    unloadMargin: 15
+  - code: B06_Nuri
+    scenePath: Assets/_Project/Scenes/Interiors/Interior_B06_Nuri.unity
+    center: {x: -62.56, y: 9.5, z: -49.405}
+    loadRadius: 60
+    unloadMargin: 15
+  - code: B07_Library
+    scenePath: Assets/_Project/Scenes/Interiors/Interior_B07_Library.unity
+    center: {x: -0.6949997, y: 19, z: -96.009995}
+    loadRadius: 60
+    unloadMargin: 15
+  - code: B08_Baeyang
+    scenePath: Assets/_Project/Scenes/Interiors/Interior_B08_Baeyang.unity
+    center: {x: -38.885, y: 19.3, z: -106.595}
+    loadRadius: 60
+    unloadMargin: 15
+  - code: B09_Club
+    scenePath: Assets/_Project/Scenes/Interiors/Interior_B09_Club.unity
+    center: {x: -15.45, y: 8, z: 4.2749996}
     loadRadius: 60
     unloadMargin: 15
 --- !u!4 &341329187
@@ -551,7 +653,13 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 503222654}
+  - {fileID: 1769448831}
+  - {fileID: 1570581249}
+  - {fileID: 1230907428}
+  - {fileID: 10394746}
+  - {fileID: 117861143}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &345182236
@@ -740,6 +848,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2870809117944872102, guid: 446aabc640a6bcf4fafd0b260de99992, type: 3}
   m_PrefabInstance: {fileID: 490874063}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &503222653
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 503222654}
+  m_Layer: 0
+  m_Name: "PerfView_B01_Heunghak \uB85C\uBE44 \uBCF5\uB3C4"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &503222654
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 503222653}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.73908985, z: -0, w: 0.67360693}
+  m_LocalPosition: {x: 8.951582, y: 1.9000002, z: 61.826714}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 341329187}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &535195861
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1188,6 +1327,37 @@ Transform:
   - {fileID: 1714308432}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1230907427
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1230907428}
+  m_Layer: 0
+  m_Name: "PerfView_B05_Jideok \uB85C\uBE44 \uBCF5\uB3C4"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1230907428
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1230907427}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.14803068, z: -0, w: 0.9889828}
+  m_LocalPosition: {x: -24.55944, y: 12.400001, z: -46.159065}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 341329187}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1377797934
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1367,6 +1537,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4354726428754824763, guid: 788dec79893e2c14bade03aee3765ba3, type: 3}
   m_PrefabInstance: {fileID: 1490501692}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1570581248
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1570581249}
+  m_Layer: 0
+  m_Name: "PerfView_B03_Sejong \uB85C\uBE44 \uBCF5\uB3C4"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1570581249
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1570581248}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.046239242, z: -0, w: 0.9989304}
+  m_LocalPosition: {x: 67.44827, y: 13.1, z: 30.329693}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 341329187}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1714308431
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1463,6 +1664,37 @@ Transform:
   - {fileID: 1844875035}
   - {fileID: 1949772943}
   m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1769448830
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1769448831}
+  m_Layer: 0
+  m_Name: "PerfView_B02_Hocheon \uB85C\uBE44 \uBCF5\uB3C4"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1769448831
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1769448830}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.053659216, z: -0, w: 0.99855936}
+  m_LocalPosition: {x: 41.615013, y: 1.6, z: 97.86844}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 341329187}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1844875034
 PrefabInstance:

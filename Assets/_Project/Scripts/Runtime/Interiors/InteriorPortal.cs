@@ -26,7 +26,7 @@ namespace MakeSchool.Interiors
             if (_player != null) Tick(_player.transform.position);
         }
 
-        void OnDisable() => SetExterior(true);
+        void OnDisable() { foreach (var c in _cols) if (c != null) c.enabled = true; } // 장면을 내릴 때 Find를 부르지 않음
 
         public void Tick(Vector3 p)
         {
