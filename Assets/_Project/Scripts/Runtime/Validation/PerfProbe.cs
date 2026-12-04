@@ -55,6 +55,9 @@ namespace MakeSchool.Validation
             };
             foreach (var t in FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(t => t.name.StartsWith("PerfView_")).OrderBy(t => t.name, System.StringComparer.Ordinal))
                 views.Add((t.name.Substring("PerfView_".Length), t.position, t.eulerAngles));
+            // -view <이름 일부>: 그 시점만 잰다
+            var args = System.Environment.GetCommandLineArgs(); int vi = System.Array.IndexOf(args, "-view");
+            if (vi >= 0 && vi + 1 < args.Length) views = views.Where(v => v.name.Contains(args[vi + 1])).ToList();
             var sb = new StringBuilder("# P1 성능 기준선 (자동 생성)\n\n");
             sb.Append($"- GPU: {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), CPU: {SystemInfo.processorType}\n");
             sb.Append($"- 실제 렌더 크기: {Screen.width}×{Screen.height} (창 모드), 품질: {QualitySettings.names[QualitySettings.GetQualityLevel()]}, 개발 빌드: {Debug.isDebugBuild}, vSync 끔\n");

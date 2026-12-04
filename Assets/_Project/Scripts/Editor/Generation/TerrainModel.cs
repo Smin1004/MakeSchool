@@ -138,6 +138,10 @@ namespace MakeSchool.EditorTools.Generation
                 // 다른 블록을 지나는 연결 통로(가정) 바닥 밑도 비운다
                 var L = InteriorGenerator.TryPlan(m, code);
                 if (L?.via != null) t.cuts.Add(InteriorGenerator.PassageRect(L, InteriorGenerator.Cfg.Load()));
+                // 부속 블록 실내와 원통 계단실 밑도 비운다
+                if (L != null) foreach (var A in L.annexes) t.cuts.Add(A.outline);
+                if (L != null) t.cuts.AddRange(InteriorGenerator.OpeningRects(L, InteriorGenerator.Cfg.Load()));
+                if (L?.round != null) t.cuts.Add(Polygon2D.Circle(L.round.center, L.round.R, 32));
             }
 
             void Add(Vector2 p, float y, string src)

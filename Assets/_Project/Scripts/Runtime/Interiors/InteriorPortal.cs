@@ -16,6 +16,8 @@ namespace MakeSchool.Interiors
         public List<float> levels = new();     // 층 바닥 Y (아래층부터)
         public List<string> floorNames = new(); // "B1", "1", …
         public List<Vector2> inner = new();    // 실내 벽 안쪽 외곽선 (x, z)
+        [System.Serializable] public class Ring { public List<Vector2> pts = new(); }
+        public List<Ring> extra = new();        // 부속 블록·원통 계단실 안쪽 외곽선
         public float bottomY, topY;
         public Vector3 entranceCenter, entranceSize;
         public bool inside;
@@ -34,7 +36,8 @@ namespace MakeSchool.Interiors
         public void Tick(Vector3 p)
         {
             bool inBox = new Bounds(entranceCenter, entranceSize).Contains(p);
-            bool inBuilding = p.y > bottomY - 1f && p.y < topY + 1f && Polygon2D.Contains(inner, new Vector2(p.x, p.z));
+            var q = new Vector2(p.x, p.z);
+            bool inBuilding = p.y > bottomY - 1f && p.y < topY + 1f && (Polygon2D.Contains(inner, q) || extra.Exists(r => Polygon2D.Contains(r.pts, q)));
             bool now = inBox || inBuilding;
             if (now != inside) { inside = now; SetExterior(!now); }
         }

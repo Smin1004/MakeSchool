@@ -40,6 +40,57 @@ namespace MakeSchool.Tests
             Assert.AreEqual("2", club.floorNames[club.lobbyFloor]);
         }
 
+        /// <summary>부속 블록 연결 개구부는 양쪽 층 높이가 같을 때만 둔다. 배양관은 1층 위로 층 높이가 달라 막힌 층이 있다.</summary>
+        [Test]
+        public void AnnexOpeningsOnlyAtEqualLevels()
+        {
+            var L = Plan("B08_Baeyang");
+            Assert.Greater(L.annexes.Count, 0, "배양관 부속 블록 실내");
+            int n = 0; bool shut = false;
+            foreach (var X in L.annexes.Prepend(L))
+                foreach (var g in X.openings.Where(o => o.other != null).GroupBy(o => o.other))
+                {
+                    foreach (var o in g)
+                    {
+                        Assert.AreEqual(X.levels[o.floor], o.other.levels[o.otherFloor], 0.05f, $"{X.main.id} ↔ {o.other.main.id} {X.floorNames[o.floor]}층");
+                        n++;
+                    }
+                    // 이 블록의 층 중 상대 블록에 같은 높이가 없는 층에는 개구부가 없어야 함
+                    for (int f = 0; f + 1 < X.levels.Count; f++)
+                        if (!g.Key.levels.Take(g.Key.levels.Count - 1).Any(y => Mathf.Abs(y - X.levels[f]) < 0.05f))
+                        { shut = true; Assert.IsFalse(g.Any(o => o.floor == f), $"{X.main.id} {X.floorNames[f]}층은 {g.Key.main.id}와 높이가 달라 막아야 함"); }
+                }
+            Assert.Greater(n, 0);
+            Assert.IsTrue(shut, "배양관에는 층 높이가 달라 막힌 층이 있음");
+        }
+
+        /// <summary>출입구 점이 부속 블록 외곽선 안이면 그 블록의 맞닿지 않은 바깥 벽을 문으로 보고 개구부를 따라 주 블록에 들어간다(호천관 #290, 가정).</summary>
+        [Test]
+        public void EntranceInsideAnAnnexEntersThroughThatAnnex()
+        {
+            var L = Plan("B02_Hocheon");
+            Assert.Greater(L.chain.Count, 0, "부속 블록을 거쳐 진입");
+            Assert.AreEqual("B02_Hocheon#290", L.chainStart.main.id);
+            Assert.IsFalse(Polygon2D.Contains(L.outline, L.chainEntry + L.chainEntryOut * 0.3f), "문 밖은 주 블록이 아님(맞닿은 벽이 아님)");
+            Assert.AreSame(L, L.chain[^1].other, "개구부를 따라 주 블록에 닿음");
+        }
+
+        /// <summary>도서관 원통 계단실(가정): 원통 1층이 출입구 홀이고, 참이 출입구 각도와 주 블록 쪽 문 각도를 함께 덮는다.</summary>
+        [Test]
+        public void LibraryRoundLandingCoversEntryAndDoor()
+        {
+            var L = Plan("B07_Library");
+            Assert.IsNotNull(L.round, "원통 계단실");
+            var R = L.round;
+            Assert.IsFalse(float.IsNaN(R.entryA), "원통 벽의 출입구로 진입");
+            bool In(float a) { float x = Mathf.Repeat(a - R.land0, 360f); return x <= R.land1 - R.land0 + 1e-3f; }
+            Assert.IsTrue(In(R.entryA), $"출입구 각도 {R.entryA:0} ∈ 참 {R.land0:0}~{R.land1:0}");
+            Assert.IsTrue(In(R.doorA), $"주 블록 쪽 문 각도 {R.doorA:0} ∈ 참");
+            Assert.Greater(R.Sweep, 180f, "계단은 참 밖으로 감김");
+            Assert.Greater(R.doorFloors.Count, 0);
+            CollectionAssert.Contains(R.doorFloors, R.levels.FindIndex(y => Mathf.Abs(y - L.levels[L.lobbyFloor]) < 0.05f), "1층에 주 블록 쪽 개구부");
+        }
+
         static InteriorGenerator.Layout Plan()
         {
             var m = CampusMenu.LoadModel();
