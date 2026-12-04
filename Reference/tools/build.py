@@ -158,7 +158,7 @@ NEIGHBOR_SCHOOL = {'1079180606', '1079180607', '1079180609', '1079180610', '1079
 OSM_TO_SPEC = {s['osm']: s for s in SPECS if s['osm']}
 OFFICIAL = json.load(open(markers_path, encoding='utf-8'))  # seoil.ac.kr markers + floor counts
 PARAPET = 1.2
-PARAPET_CONF = '추정 (1.2 m 가정. 근거 메모: 지붕 가장자리 셀이 지붕면보다 +1.3~2.9 m로 측정된 건물들이 있음. 호천관 둘레 골조 +4.4 m는 제외)'
+PARAPET_CONF = '추정 (1.2 m 가정). 2026-12-04 규칙: VWorld 지붕고는 벽 윗끝(파라펫 윗면)이고, 지붕 슬래브 = top_y - parapet_m (로드뷰 대조, comparison.md 5-1)'
 BASEMENT_FLOOR_HEIGHT = 3.6
 BASEMENT_H = {'B01_Heunghak': (4.1, '관측 계산 (B2 = 도로 40.3, 1F 48.5)'), 'B05_Jideok': (3.2, '관측 계산 (B1 노출 50.8, 1F 54.0)'),
               'B08_Baeyang': (3.0, '관측 계산 (B3 노출 50.2, 1F 59.3)'), 'B09_Club': (3.9, '관측 계산 (B2 = 도로 40.3, 1F 48.0)')}
@@ -185,7 +185,8 @@ def num(v):
 
 BLOCK_KINDS = ('main', 'wing', 'pavilion', 'rooftop', 'stair_core')
 
-BLOCK_NOTE = {'B06_Nuri#102': '받침 기준(95%)을 맞추려고 가장자리를 잘라냄(면적 -4.7%). 잘린 변은 측정값이 아님',
+BLOCK_NOTE = {'B01_Heunghak#214': '로드뷰 세 시점에서 지붕선이 다른 건물보다 슬래브 대비 1~2 m 낮게 읽힘(comparison.md 5-1). 값은 바꾸지 않음',
+              'B06_Nuri#102': '받침 기준(95%)을 맞추려고 가장자리를 잘라냄(면적 -4.7%). 잘린 변은 측정값이 아님',
               'B11_Kindergarten#227': '항공사진에서 ㄱ자 건물로 확인. 정문 쪽 모서리는 둥근 유리 벽이고 최상층은 안쪽으로 물러남(로드뷰). 반지름과 물린 거리는 미확보라 모델에 넣지 않음',
               'B05_Jideok#90': 'OSM 남동쪽 날개 자리는 건물이 아니라 포장 광장과 곡선 계단(항공사진)',
               'B06_Nuri#141': '로드뷰에서 실제 매스로 확인(낮은 유리 벽). 층수는 유리 격자라 미확보, 지금 값은 추정',
@@ -253,6 +254,7 @@ def gen_blocks(code, v, e):
     if not src:
         return []
     top = {b['block_id']: b['roof_elev_m'] for b in src}
+    src_by_id = {b['block_id']: b for b in src}
     out = []
     for b in src:
         kind = b['role']
@@ -264,17 +266,19 @@ def gen_blocks(code, v, e):
         gable = b.get('roof')                       # gabled block: roof_elev_m is the eave, no parapet, top_y is the ridge
         if kind in ('rooftop', 'stair_core'):
             mr = top[b['supported_by']]
-            gy, floors, fbl, parapet = round(mr - ELEV_DATUM, 1), 1, 0, 0.0
-            fh = round(roof - mr, 2)
+            sup_slab = mr - (0.0 if src_by_id[b['supported_by']].get('roof') else PARAPET)   # the supporter's measured roof is its wall top
+            gy, floors, fbl, parapet = round(sup_slab - ELEV_DATUM, 1), 1, 0, 0.0
+            fh = round(roof - sup_slab, 2)
             gy_conf = '관측 (supported_by 블록의 지붕 슬래브. top_y - parapet_m과 같음)'
-            fh_conf = '관측 계산 (블록 지붕고 - supported_by 블록 지붕고)'
+            fh_conf = '관측 계산 (옥탑 윗끝 - supported_by 블록의 지붕 슬래브)'
         else:
             gy, floors, fbl, parapet = round(g0 - ELEV_DATUM, 1), b['floors_from_1f_est'], fb, PARAPET
-            fh = round((roof - g0) / floors, 3)
+            fh = round((roof - PARAPET - g0) / floors, 3)
             gy_conf = '관측 (건물 1층 바닥과 같음)'
-            fh_conf = '관측 계산 ((블록 지붕 슬래브 - 1층 바닥) / 층수)'
+            fh_conf = '관측 계산 ((관측 지붕고 - 파라펫 - 1층 바닥) / 층수)'
             if gable:
                 parapet, fh_conf = 0.0, '관측 계산 ((처마 - 1층 바닥) / 층수)'
+                fh = round((roof - g0) / floors, 3)       # roof_elev_m of a gable is the eave: no parapet to take off
         out.append(dict(
             block_id=b['block_id'], kind=kind, shape='prism', supported_by=b['supported_by'],
             kind_conf='추정 (매스는 VWorld 관측, 이 건물 소속이라는 판단은 추정)' if b.get('added_2026_12_03') else '관측 (VWorld 지붕고·면적으로 분류)',
@@ -287,7 +291,7 @@ def gen_blocks(code, v, e):
             floor_height_m=fh, floor_height_conf=fh_conf,
             basement_floor_height_m=bfh, basement_floor_height_conf=e.get('basement_floor_height_conf', '추정 (기본 3.6)'),
             parapet_m=parapet, parapet_conf=PARAPET_CONF if parapet else '해당 없음 (박공 지붕)' if gable else '추정 (옥탑은 지붕면까지만 봄)',
-            top_y=round((gable['ridge_elev_m'] if gable else roof + parapet) - ELEV_DATUM, 1), top_y_conf='관측 (용마루, VWorld 격자)' if gable else '관측 지붕 슬래브 + 추정 파라펫' if parapet else '관측 (VWorld 3D 블록 지붕고 중앙값)',
+            top_y=round((gable['ridge_elev_m'] if gable else roof) - ELEV_DATUM, 1), top_y_conf='관측 (용마루, VWorld 격자)' if gable else '관측 (VWorld 블록 지붕고 중앙값 = 벽 윗끝)' if parapet else '관측 (VWorld 3D 블록 지붕고 중앙값)',
             mass_status=b['mass_status'], hold_reason=b['hold_reason'],
             top_max_y=round(b['roof_max_elev_m'] - ELEV_DATUM, 1),
             lowest_ground_y=round(b['base_elev_m'] - ELEV_DATUM, 1), lowest_ground_y_conf='관측 (블록 아래 VWorld 지형 하위 10%)',
@@ -306,9 +310,9 @@ def gen_blocks(code, v, e):
             footprint_conf='관측 (OSM 외곽선 곡선부 10점에 원 맞춤)',
             ground_floor_y=round(g0 - ELEV_DATUM, 1), ground_floor_y_conf='관측 (건물 1층 바닥과 같음)',
             floors_above=12, floors_above_conf='관측 (공식 사진: 층마다 유리 띠, 본동과 같은 높이)', floors_below=0, floors_below_conf='확정',
-            floor_height_m=round((101.4 - g0) / 12, 3), floor_height_conf='관측 계산 ((101.4 - 1층 바닥) / 12)', mass_status='include', hold_reason='',
+            floor_height_m=round((101.4 - PARAPET - g0) / 12, 3), floor_height_conf='관측 계산 ((101.4 - 파라펫 - 1층 바닥) / 12)', mass_status='include', hold_reason='',
             basement_floor_height_m=bfh, basement_floor_height_conf='추정', parapet_m=PARAPET, parapet_conf=PARAPET_CONF,
-            top_y=round(101.4 - ELEV_DATUM + PARAPET, 1), top_y_conf='관측 지붕 슬래브(원 내부 VWorld DSM 중앙값 101.4 m) + 추정 파라펫',
+            top_y=round(101.4 - ELEV_DATUM, 1), top_y_conf='관측 (원 내부 VWorld DSM 중앙값 101.4 m = 벽 윗끝)',
             top_max_y=round(101.4 - ELEV_DATUM, 1), lowest_ground_y=round(56.4 - ELEV_DATUM, 1), lowest_ground_y_conf='관측',
             area_m2=round(3.14159 * 5.43 ** 2, 1), center_conf='관측', radius_m_conf='관측 (OSM 원 맞춤, ±0.5 m)',
             note='지면에서 올라오는 원통. 블록 #53(113.7 m)은 원통을 가로지르는 폭 약 3 m, 길이 약 22 m의 띠 모양 구조물로, 정체는 미확인'))
@@ -527,13 +531,13 @@ for s in SPECS:
             e.update(height_above_ground_floor_m=0, height_conf='관측 (3 m 이상 구조물 없음). 작은 부스 유무는 미확인')
         if v['floor_height_m']:
             n = 6 if s['code'] == 'B08_Baeyang' else e['floors_above']  # Baeyang: main roof is the 6-storey wing
-            e.update(floor_height_m=round((v['roof_main_m'] - g0) / n, 2), floor_height_conf='관측 계산 ((주 지붕 슬래브 - 1층 바닥) / 지상 층수)')
+            e.update(floor_height_m=round((v['roof_main_m'] - PARAPET - g0) / n, 2), floor_height_conf='관측 계산 ((주 지붕고 - 파라펫 - 1층 바닥) / 지상 층수)')
         if v.get('footprint_vworld'):
             e.update(footprint_corrected=v['footprint_vworld'], footprint_corrected_area_m2=v['footprint_vworld_area_m2'],
                      footprint_corrected_basis='VWorld 3D 모형에서 DSM-DTM>=3 m인 칸을 모은 뒤 건물 주축에 맞춰 직선으로 정리 (관측 기반 정리). 원본 OSM 외곽선은 footprint에 보존',
                      footprint_corrected_measured=v['footprint_vworld_measured'], outline_axes_deg=v['outline_axes_deg'],
                      outline_axes_source=v['outline_axes_source'], outline_chord_axis_deg=v['outline_chord_axis_deg'],
-                     blocks_note='blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. 관측 지붕고 = 지붕 슬래브. floor_height_m = (슬래브 Y - ground_floor_y) / floors_above, top_y = 슬래브 Y + parapet_m = ground_floor_y + floors_above x floor_height_m + parapet_m. mass_status가 hold인 블록은 압출하지 않음(hold_reason 참조). 원통은 center + radius_m, footprint 생략. supported_by = 옥탑을 받치는 지상 블록의 block_id(지상 블록은 빈 문자열). 지상 블록 footprint는 옥탑 아래까지 포함하고, 이웃 지상 블록과 같은 경계를 쓴다(틈·겹침 없음). footprint_measured = 정리 전 칸 경계.')
+                     blocks_note='blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. 관측 지붕고 = 벽 윗끝 = top_y (2026-12-04 규칙). 지붕 슬래브 = top_y - parapet_m, floor_height_m = (슬래브 Y - ground_floor_y) / floors_above, 즉 top_y = ground_floor_y + floors_above x floor_height_m + parapet_m. 박공은 top_y = ridge_y, 파라펫 0. mass_status가 hold인 블록은 압출하지 않음(hold_reason 참조). 원통은 center + radius_m, footprint 생략. supported_by = 옥탑을 받치는 지상 블록의 block_id(지상 블록은 빈 문자열). 지상 블록 footprint는 옥탑 아래까지 포함하고, 이웃 지상 블록과 같은 경계를 쓴다(틈·겹침 없음). footprint_measured = 정리 전 칸 경계.')
     if s['code'] == 'B02_Hocheon':                  # seen on the road view; no ground height, so it must not be used as a terrain control point
         e['entrances'] = e['entrances'] + [dict(x=28.0, z=117.0, status='candidate', source='카카오 로드뷰 2026-07 (comparison.md B1)', conf='추정 (±2 m, 화면 방향과 모델 벽의 교점)',
                                                 note='W면 저층부 안쪽으로 들어간 유리 출입구. OSM 출입구 노드(24.6, 105.0)는 그대로 둠. 지면 높이 없음')]

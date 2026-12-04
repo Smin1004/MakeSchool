@@ -85,8 +85,10 @@ for l in d['lines']:
         roads.append(e)
 grand = next(p for p in paths if p['osm_id'] == 'way/1416050580')
 up = [q for q in grand['points'] if q['x'] <= 31]
+SHIFT = (13.5 - up[0]['x'], 87.0 - up[0]['z'])   # brain decision 2026-12-04 (comparison.md 5-2): bottom point moved, the rest by the same amount
+up = [dict(x=round(q['x'] + SHIFT[0], 2), y=ground(q['x'] + SHIFT[0], q['z'] + SHIFT[1]), z=round(q['z'] + SHIFT[1], 2)) for q in up]
 stairs.append(dict(id='stairs/grand', name='흥학관·호천관 사이 대계단', points=up, width_m=-1, rise_m=round(max(q['y'] for q in up) - up[0]['y'], 1), step_count=-1,
-                   xz_conf='추정 (OSM 보도 way/1416050580 앞부분을 대계단으로 판단: 로드뷰·공식 사진의 위치와 지형이 급히 오르는 구간이 겹침)', y_conf=Y_CONF,
+                   xz_conf='추정 (로드뷰 2시점 교차, ±3 m). 모양은 OSM 보도 way/1416050580 앞부분을 평행 이동', y_conf=Y_CONF,
                    rise_conf='관측 계산 (지형 양 끝 차. 계단 자체를 잰 값 아님)', width_conf='미확보', step_count_conf='미확보', note='공식 사진에서 여러 단으로 나뉜 넓은 화강석 계단과 낮은 난간벽이 보임'))
 
 # steep terrain: 8 m tiles of cells with slope >= 0.8 (about 39 degrees); drop measured across +-4.5 m along the gradient

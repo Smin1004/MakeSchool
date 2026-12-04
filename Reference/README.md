@@ -59,9 +59,9 @@ python -I -X utf8 Reference/tools/dem.py Reference/campus_local.json Reference
 | `ground_floor_y` | 블록 1층 바닥 Y. `rooftop`·`stair_core`(prism)는 `supported_by` 블록의 지붕 슬래브 Y(`top_y − parapet_m`) |
 | `floors_above`, `floors_below` | 지상/지하 층수. 옥탑은 1/0 |
 | `floor_height_m`, `basement_floor_height_m` | 층고 |
-| `parapet_m` | 파라펫. 지상 블록 1.2(**추정**), 옥탑은 0 |
+| `parapet_m` | 파라펫. 지상 블록 1.2(**추정**, 지붕 슬래브를 정할 때만 씀), 옥탑과 박공은 0 |
 | `mass_status`, `hold_reason` | `include` 또는 `hold`. **`hold` 블록은 압출하지 않음**(이유는 `hold_reason`). 보정 외곽선과 검증의 합집합에서도 빠짐 |
-| `top_y` | 블록 최상단 Y = 지붕 슬래브 Y(VWorld 지붕고 중앙값) + `parapet_m` = `ground_floor_y + floors_above × floor_height_m + parapet_m`. 슬래브 Y는 `top_y − parapet_m`이고 `floor_height_m = (슬래브 Y − ground_floor_y) / floors_above`. `top_max_y`는 측정 최고점이라 추정 파라펫이 더해진 `top_y`보다 낮을 수 있음 |
+| `top_y` | 블록 최상단 Y = VWorld 지붕고(벽 윗끝, 2026-12-04 규칙) − 40. 지붕 슬래브 = `top_y − parapet_m`, `floor_height_m = (슬래브 Y − ground_floor_y) / floors_above`, 즉 `top_y = ground_floor_y + floors_above × floor_height_m + parapet_m`. 박공은 `top_y` = `ridge_y`. `top_max_y`는 측정 최고점 |
 | `roof` | 박공 블록에만 있음: `type` "gable", `eave_y`, `ridge_y`, `ridge_from`·`ridge_to` {x,z}, `conf`. 없으면 평지붕. **박공은 `parapet_m` 0, 지붕 슬래브 = `eave_y`, `top_y` = `ridge_y`**, `floor_height_m = (eave_y − ground_floor_y) / floors_above` |
 | `outer_radius_m`, `inner_radius_m` | `shape` "ring"(고리, `rooftop`)의 반지름. `inner_radius_m` −1은 두께 **미확보** |
 | `recess_bands` | 안으로 물린 층: `y0`, `y1`, `edges`(`edge`, `x0`, `z0`, `x1`, `z1`), `inset_m`(−1은 미확보), `conf`, `source` |
