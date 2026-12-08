@@ -410,6 +410,66 @@ def apply_official(e):
             ovr_log.append(dict(item=tag, result='적용', why=f'main top_y {d:+.1f} m. 함께 옮긴 옥탑: {", ".join(moved) or "없음"}'))
 
 
+
+# ---- door on the wall for entrance points that lie off the walls (brain request 2026-12-08, comparison.md 7) ----
+# (code, entrance x, z) -> how to find the door: 'ray' = carry the last OSM line direction on to the first wall it meets,
+# 'wall' = a point at fraction t along one wall edge, 'circle' = the point lies on a cylinder block
+DOORS = {
+    ('B01_Heunghak', 44.718, 62.919): dict(how='ray', a=(45.9, 70.25), b=(45.38, 65.11), floor='1F', basis='OSM 계단 way/1416050581이 N벽을 지나는 점(OSM 출입구 노드는 보정 외곽선 안쪽)', conf='추정 (±2 m)'),
+    ('B05_Jideok', -27.027, -22.52): dict(how='wall', block='B05_Jideok#90', edge=8, t=0.64, floor='1F',
+                                         basis='항공사진(2026-12-08): N벽을 따라 약 22 m 길이의 회색 띠(난간 있는 경사로·캐노피로 보임), 공식 사진 N면: 3개 구간 폭 캐노피 아래 유리문. 문은 띠의 가운데로 놓음. 벽 앞 지면은 Y 12.3~12.5라 벽 바로 앞에서는 오르는 높이가 약 1.5~1.7 m',
+                                         conf='추정 (벽을 따라 ±4 m)'),
+    ('B07_Library', 0.24, -79.0): dict(how='circle', block='B07_Library#cylinder', floor='1F', basis='점이 원통 벽 위에 있음(공식 사진: 원통 아래 유리 출입구)', conf='추정 (±2 m)'),
+    ('B08_Baeyang', -39.542, -102.465): dict(how='ray', a=(-38.97, -101.01), b=(-39.54, -102.47), floor='1F', skip=('B08_Baeyang#33',),
+                                            basis='OSM 보도 way/1416050571 끝 방향을 이어 포르티코(#33)를 지나 파빌리온 N벽에 닿는 점', conf='추정 (±2 m)'),
+    ('B08_Baeyang', -62.533, -77.847): dict(how='none', note='차량 진입(지면 = B3 레벨). 86길 끝 방향을 이어도 어느 벽에도 닿지 않아 문 위치 근거 없음(비워 둠)'),
+}
+
+
+def floor_y(b, f):
+    main = next(k for k in b['blocks'] if k['kind'] == 'main')
+    g = main['ground_floor_y']
+    if f.startswith('B'):
+        return round(g - int(f[1:]) * b['basement_floor_height_m'], 2)
+    return round(g + (int(f[:-1]) - 1) * main['floor_height_m'], 2)
+
+
+def place_doors(e):
+    for en in e.get('entrances', []):
+        d = DOORS.get((e['code'], en['x'], en['z']))
+        if not d:
+            continue
+        if d['how'] == 'none':
+            en['door_note'] = d['note']
+            continue
+        walls = [(k['block_id'], i, p, q) for k in e['blocks'] if k['shape'] == 'prism' and not k['supported_by'] and k['block_id'] not in d.get('skip', ())
+                 and (k['mass_status'] == 'include' or k.get('kind') == 'portico') for i, (p, q) in enumerate(zip(k['footprint'], k['footprint'][1:] + k['footprint'][:1]))]
+        hit = None
+        if d['how'] == 'ray':
+            ux, uz = d['b'][0] - d['a'][0], d['b'][1] - d['a'][1]
+            for bid, i, p, q in walls:
+                ex, ez = q['x'] - p['x'], q['z'] - p['z']
+                den = ux * ez - uz * ex
+                if abs(den) < 1e-9:
+                    continue
+                t = ((p['x'] - d['a'][0]) * ez - (p['z'] - d['a'][1]) * ex) / den
+                s = ((p['x'] - d['a'][0]) * uz - (p['z'] - d['a'][1]) * ux) / den
+                if t > 0 and 0 <= s <= 1 and (hit is None or t < hit[0]):
+                    hit = (t, bid, i, d['a'][0] + ux * t, d['a'][1] + uz * t)
+        elif d['how'] == 'wall':
+            bid, i, p, q = next(w for w in walls if w[0] == d['block'] and w[1] == d['edge'])
+            hit = (0, bid, i, p['x'] + (q['x'] - p['x']) * d['t'], p['z'] + (q['z'] - p['z']) * d['t'])
+        else:
+            hit = (0, d['block'], -1, en['x'], en['z'])
+        if hit is None:
+            print('door: no wall met for', e['code'], en['x'], en['z'])
+            continue
+        _, bid, i, x, z = hit
+        fy = floor_y(e, d['floor'])
+        en.update(door_block_id=bid, door_edge=i, door_x=round(x, 2), door_z=round(z, 2), door_floor=d['floor'], door_floor_y=fy,
+                  door_rise_m=round(fy - en['ground_y'], 2) if 'ground_y' in en else -1, door_basis=d['basis'], door_conf=d['conf'])
+
+
 bl = [nodes[r] for r in ways[BOUNDARY][0]]
 BLAT = (min(q[0] for q in bl), max(q[0] for q in bl))
 BLON = (min(q[1] for q in bl), max(q[1] for q in bl))
@@ -578,6 +638,8 @@ for s in SPECS:
     g = GIS.get(s['code'])
     if g:
         e['gis_building_info'] = g
+    if e.get('blocks'):
+        place_doors(e)
     apply_official(e)
     local['buildings'].append(e)
 
