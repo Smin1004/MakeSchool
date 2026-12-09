@@ -31,7 +31,7 @@ namespace MakeSchool.Interiors
             if (_player != null) Tick(_player.transform.position);
         }
 
-        void OnDisable() { foreach (var c in _cols) if (c != null) c.enabled = true; } // 장면을 내릴 때 Find를 부르지 않음
+        void OnDisable() { foreach (var c in _cols) if (c != null) c.enabled = true; if (inside && _player != null && _player.viewCamera != null) _player.viewCamera.useOcclusionCulling = true; } // 장면을 내릴 때 Find를 부르지 않음
 
         public void Tick(Vector3 p)
         {
@@ -39,7 +39,14 @@ namespace MakeSchool.Interiors
             var q = new Vector2(p.x, p.z);
             bool inBuilding = p.y > bottomY - 1f && p.y < topY + 1f && (Polygon2D.Contains(inner, q) || extra.Exists(r => Polygon2D.Contains(r.pts, q)));
             bool now = inBox || inBuilding;
-            if (now != inside) { inside = now; SetExterior(!now); }
+            if (now != inside)
+            {
+                inside = now; SetExterior(!now);
+                // 구운 Occlusion 자료는 외관 매스(막힌 덩어리)를 가리개로 쓰므로, 그 안에 선 카메라에는 위층 바닥(천장)까지 잘못 가려진다.
+                // 실내에 있는 동안은 플레이어 카메라의 Occlusion Culling을 끈다(실내는 작아 프러스텀 컬링만으로 충분)
+                if (_player == null) _player = FindFirstObjectByType<FirstPersonController>();
+                if (_player != null && _player.viewCamera != null) _player.viewCamera.useOcclusionCulling = !now;
+            }
         }
 
         void SetExterior(bool on)
@@ -47,7 +54,8 @@ namespace MakeSchool.Interiors
             if (_cols.Count == 0)
             {
                 var ext = GameObject.Find(exteriorName);
-                if (ext != null) _cols.AddRange(ext.GetComponentsInChildren<Collider>(true));
+                // 문 앞 외부 계단(Approach_*)은 건물 밖이라 끄지 않는다. 끄면 참 위에서 떨어졌다가 상자를 벗어나 다시 켜지기를 되풀이한다
+                if (ext != null) foreach (var c in ext.GetComponentsInChildren<Collider>(true)) if (!c.name.StartsWith("Approach_")) _cols.Add(c);
             }
             foreach (var c in _cols) if (c != null) c.enabled = on;
         }

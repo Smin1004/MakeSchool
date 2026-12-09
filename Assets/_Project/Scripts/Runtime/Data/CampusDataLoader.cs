@@ -74,6 +74,11 @@ namespace MakeSchool.Data
                     pos = new Vector2(F(e, "x"), F(e, "z")),
                     groundY = Y(e, m, new[] { "ground_y", "y" }, new[] { "ground_elev_m", "elev_m" }),
                     source = S(e, "source"), conf = S(e, "conf"), note = S(e, "note"), status = S(e, "status"), floor = S(e, "floor"), floorConf = S(e, "floor_conf"),
+                    doorBlock = S(e, "door_block_id"), doorFloor = S(e, "door_floor"), doorBasis = S(e, "door_basis"), doorConf = S(e, "door_conf"), doorNote = S(e, "door_note"),
+                    doorEdge = e["door_edge"] != null ? (int)e["door_edge"] : -1,
+                    doorPos = e["door_x"] != null ? new Vector2(F(e, "door_x"), F(e, "door_z")) : default,
+                    doorFloorY = e["door_floor_y"] != null ? F(e, "door_floor_y") : float.NaN,
+                    doorRise = e["door_rise_m"] != null ? F(e, "door_rise_m") : float.NaN,
                 });
 
             // 건물 단위 기본값 (블록이 생략하면 상속)
@@ -319,6 +324,11 @@ namespace MakeSchool.Data
             foreach (JObject f in Arr(e, "fences"))
                 if ((bool?)f["located"] != false && Pts(f["outline"]).Count >= 3)
                     m.fences.Add(new FenceSpec { id = S(f, "id"), name = S(f, "name"), outline = Pts(f["outline"]), heightM = F(f, "height_m") });
+            foreach (JObject f in Arr(e, "fences"))
+                if ((bool?)f["located"] == false) m.unlocated.Add(S(f, "name", "id"));
+            foreach (JObject f in Arr(e, "street_furniture"))
+                if ((bool?)f["located"] != false && f["x"] != null) m.furniture.Add((S(f, "id"), S(f, "kind"), S(f, "name"), new Vector2(F(f, "x"), F(f, "z")), F(f, "y") + corr, S(f, "note")));
+                else m.unlocated.Add(S(f, "name", "id"));
             foreach (JObject p in Arr(e["gate"] as JObject, "part_points"))
                 if ((bool?)p["located"] != false) m.gateParts.Add(new GatePartSpec { name = S(p, "name"), pos = new Vector2(F(p, "x"), F(p, "z")) });
             foreach (JObject s in Arr(e, "structures"))

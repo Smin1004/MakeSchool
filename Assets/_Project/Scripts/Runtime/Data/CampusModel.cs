@@ -35,6 +35,8 @@ namespace MakeSchool.Data
         public List<GatePartSpec> gateParts = new();
         /// <summary>외부 환경 중 만들지 않는 것(hold, 크기 미확보 등)과 이유.</summary>
         public List<(string id, string name, string why)> skippedOutdoor = new();
+        /// <summary>위치가 관측된 길가 시설물(environment.json street_furniture: 전신주 등). 크기는 미확보.</summary>
+        public List<(string id, string kind, string name, Vector2 pos, float y, string note)> furniture = new();
         public DemGrid dem;                             // 30 m DEM (보조)
         public List<string> warnings = new();
 
@@ -151,6 +153,11 @@ namespace MakeSchool.Data
         public string floor, floorConf;
         /// <summary>후보 출입구: 마커만 만들고 지형 제어점·보행 목적지로 쓰지 않는다.</summary>
         public bool IsCandidate => status == "candidate";
+        /// <summary>벽에서 떨어진 출입구의 실제 문(P0 door_*): 문이 있는 블록, 벽 위 점, 문 층과 그 바닥 높이, 출입구 지면에서 오르는 높이. 없으면 doorBlock = null.</summary>
+        public string doorBlock, doorFloor, doorBasis, doorConf, doorNote; public int doorEdge = -1; public Vector2 doorPos; public float doorFloorY = float.NaN, doorRise = float.NaN;
+        public bool HasDoor => !string.IsNullOrEmpty(doorBlock);
+        /// <summary>문 위치: door_*가 있으면 벽 위 문 점, 없으면 출입구 점.</summary>
+        public Vector2 DoorPoint => HasDoor ? doorPos : pos;
     }
 
     [Serializable]

@@ -185,57 +185,59 @@ namespace MakeSchool.EditorTools.Generation
             var cands = new List<(EntranceSpec e, int f, float d, float g, Vector2 door, BlockSpec via, List<Opening> chain, Layout start, bool round)>();
             foreach (var e in b.entrances.Where(e => !e.IsCandidate || FloorIndex(L, e.floor) >= 0))
             {
-                Vector2 door = e.pos; BlockSpec via = null; List<Opening> chain = null; Layout start = null; bool viaRound = false;
-                if (Polygon2D.DistanceToEdges(L.outline, e.pos) > 2.5f && L.round != null && Mathf.Abs((e.pos - L.round.center).magnitude - L.round.R) <= 2.5f)
+                // door_*(P0)가 있으면 벽 위 문 점·문 층·문 바닥 높이를 쓴다(문 앞 외부 계단(추정)으로 지면에서 올라옴)
+                var ep = e.DoorPoint; string efl = e.HasDoor && !string.IsNullOrEmpty(e.doorFloor) ? e.doorFloor : e.floor; float eg = e.HasDoor && !float.IsNaN(e.doorFloorY) ? e.doorFloorY : e.groundY;
+                Vector2 door = ep; BlockSpec via = null; List<Opening> chain = null; Layout start = null; bool viaRound = false;
+                if (Polygon2D.DistanceToEdges(L.outline, ep) > 2.5f && L.round != null && Mathf.Abs((ep - L.round.center).magnitude - L.round.R) <= 2.5f)
                 {
                     // 원통 계단실 벽의 출입구 → 원통 1층 홀
-                    viaRound = true; door = L.round.center + (e.pos - L.round.center).normalized * L.round.R;
+                    viaRound = true; door = L.round.center + (ep - L.round.center).normalized * L.round.R;
                 }
-                else if ((Polygon2D.DistanceToEdges(L.outline, e.pos) > 2.5f || L.annexes.Any(A => Polygon2D.Contains(A.outline, e.pos))) && L.annexes.Any(A => Polygon2D.DistanceToEdges(A.outline, e.pos) <= 2.5f))
+                else if ((Polygon2D.DistanceToEdges(L.outline, ep) > 2.5f || L.annexes.Any(A => Polygon2D.Contains(A.outline, ep))) && L.annexes.Any(A => Polygon2D.DistanceToEdges(A.outline, ep) <= 2.5f))
                 {
                     // 부속 블록 벽의 출입구 → 같은 높이의 개구부를 따라 주 블록까지.
                     // 출입구 점이 부속 블록 외곽선 안에 있으면 주 블록 벽이 가까워도 그 부속 블록 벽의 문으로 본다(가정)
-                    var A = L.annexes.Where(x => Polygon2D.DistanceToEdges(x.outline, e.pos) <= 2.5f).OrderBy(x => !Polygon2D.Contains(x.outline, e.pos)).ThenBy(x => Polygon2D.DistanceToEdges(x.outline, e.pos)).First();
-                    int fa = FloorIndex(A, e.floor);
-                    if (fa < 0 && !float.IsNaN(e.groundY)) fa = Enumerable.Range(0, A.levels.Count - 1).OrderBy(i => Mathf.Abs(e.groundY - A.levels[i])).First();
+                    var A = L.annexes.Where(x => Polygon2D.DistanceToEdges(x.outline, ep) <= 2.5f).OrderBy(x => !Polygon2D.Contains(x.outline, ep)).ThenBy(x => Polygon2D.DistanceToEdges(x.outline, ep)).First();
+                    int fa = FloorIndex(A, efl);
+                    if (fa < 0 && !float.IsNaN(eg)) fa = Enumerable.Range(0, A.levels.Count - 1).OrderBy(i => Mathf.Abs(eg - A.levels[i])).First();
                     if (fa < 0) continue;
                     chain = Route(L, A, fa);
-                    if (chain == null) { L.notes.Add($"출입구 ({e.pos.x:0.0}, {e.pos.y:0.0})는 부속 블록 {A.main.id}의 {A.floorNames[fa]}층으로 들어가나, 같은 높이({A.levels[fa]:0.00})의 개구부로 주 블록까지 이어지지 않아 쓰지 않음"); continue; }
+                    if (chain == null) { L.notes.Add($"출입구 ({ep.x:0.0}, {ep.y:0.0})는 부속 블록 {A.main.id}의 {A.floorNames[fa]}층으로 들어가나, 같은 높이({A.levels[fa]:0.00})의 개구부로 주 블록까지 이어지지 않아 쓰지 않음"); continue; }
                     start = A; door = chain[^1].c;
                     int fm = L.levels.FindIndex(y => Mathf.Abs(y - A.levels[fa]) < 0.05f);
-                    float g0 = float.IsNaN(e.groundY) ? A.levels[fa] : e.groundY;
+                    float g0 = float.IsNaN(eg) ? A.levels[fa] : eg;
                     cands.Add((e, fm, Mathf.Abs(g0 - L.levels[fm]), g0, door, null, chain, A, false));
                     continue;
                 }
-                else if (Polygon2D.DistanceToEdges(L.outline, e.pos) > 2.5f)
+                else if (Polygon2D.DistanceToEdges(L.outline, ep) > 2.5f)
                 {
-                    door = ClosestOnEdges(L.outline, e.pos, c.entranceW / 2 + c.lining + 0.3f); // 모서리에서 문 폭만큼 떨어지게
+                    door = ClosestOnEdges(L.outline, ep, c.entranceW / 2 + c.lining + 0.3f); // 모서리에서 문 폭만큼 떨어지게
                     via = b.blocks.Where(k => k != L.main && k.floorsAbove > 0 && Mathf.Abs(k.groundFloorY - L.main.groundFloorY) < 0.35f && k.Outline().Count >= 3)
-                        .Where(k => { var ko = Polygon2D.Clean(k.Outline()); return (Polygon2D.Contains(ko, e.pos) || Polygon2D.DistanceToEdges(ko, e.pos) < 1f)
-                            && Enumerable.Range(1, 19).Select(i => Vector2.Lerp(e.pos, door, i / 20f)).All(s => Polygon2D.Contains(ko, s) || Polygon2D.DistanceToEdges(ko, s) < 0.3f || Polygon2D.Contains(L.outline, s) || Polygon2D.DistanceToEdges(L.outline, s) < 0.3f); })
-                        .OrderBy(k => Polygon2D.DistanceToEdges(k.Outline(), e.pos)).FirstOrDefault();
+                        .Where(k => { var ko = Polygon2D.Clean(k.Outline()); return (Polygon2D.Contains(ko, ep) || Polygon2D.DistanceToEdges(ko, ep) < 1f)
+                            && Enumerable.Range(1, 19).Select(i => Vector2.Lerp(ep, door, i / 20f)).All(s => Polygon2D.Contains(ko, s) || Polygon2D.DistanceToEdges(ko, s) < 0.3f || Polygon2D.Contains(L.outline, s) || Polygon2D.DistanceToEdges(L.outline, s) < 0.3f); })
+                        .OrderBy(k => Polygon2D.DistanceToEdges(k.Outline(), ep)).FirstOrDefault();
                     if (via == null)
                     {
-                        var crossed = Enumerable.Range(0, 21).Select(i => Vector2.Lerp(e.pos, door, i / 20f))
+                        var crossed = Enumerable.Range(0, 21).Select(i => Vector2.Lerp(ep, door, i / 20f))
                             .SelectMany(s => b.blocks.Concat(b.heldBlocks).Where(k => k != L.main && k.Outline().Count >= 3 && Polygon2D.Contains(k.Outline(), s)).Select(k => k.id + (k.massStatus == "hold" ? $"({k.kind}, 보류)" : $"({k.kind})")))
                             .Distinct().ToList();
-                        L.notes.Add($"출입구 ({e.pos.x:0.0}, {e.pos.y:0.0})는 주 블록 {L.main.id}에서 {Polygon2D.DistanceToEdges(L.outline, e.pos):0.0} m 떨어져 있고, 주 블록까지 곧은 길이 한 블록 안으로 이어지지 않아 쓰지 않음"
+                        L.notes.Add($"출입구 ({ep.x:0.0}, {ep.y:0.0})는 주 블록 {L.main.id}에서 {Polygon2D.DistanceToEdges(L.outline, ep):0.0} m 떨어져 있고, 주 블록까지 곧은 길이 한 블록 안으로 이어지지 않아 쓰지 않음"
                             + (crossed.Count > 0 ? $" (지나는 블록: {string.Join(" → ", crossed)})" : " (블록 밖을 지남)")
-                            + $". 실내가 있는 블록 벽까지 가장 가까운 거리 {L.annexes.Select(x => Polygon2D.DistanceToEdges(x.outline, e.pos)).Append(Polygon2D.DistanceToEdges(L.outline, e.pos)).Min():0.0} m로 2.5 m 넘음 → 문 위치 미확보");
+                            + $". 실내가 있는 블록 벽까지 가장 가까운 거리 {L.annexes.Select(x => Polygon2D.DistanceToEdges(x.outline, ep)).Append(Polygon2D.DistanceToEdges(L.outline, ep)).Min():0.0} m로 2.5 m 넘음 → 문 위치 미확보");
                         continue;
                     }
                 }
-                int f = FloorIndex(L, e.floor);
+                int f = FloorIndex(L, efl);
                 if (f < 0)
                 {
-                    if (float.IsNaN(e.groundY)) continue;
-                    f = Enumerable.Range(0, L.levels.Count - 1).OrderBy(i => Mathf.Abs(e.groundY - L.levels[i])).First();
+                    if (float.IsNaN(eg)) continue;
+                    f = Enumerable.Range(0, L.levels.Count - 1).OrderBy(i => Mathf.Abs(eg - L.levels[i])).First();
                 }
-                float g = float.IsNaN(e.groundY) ? L.levels[f] : e.groundY;
+                float g = float.IsNaN(eg) ? L.levels[f] : eg;
                 if (viaRound)
                 {
-                    int fr = FloorIndex(L, e.floor);
-                    if (fr < 0) fr = Enumerable.Range(0, L.levels.Count - 1).OrderBy(i => Mathf.Abs(e.groundY - L.levels[i])).First();
+                    int fr = FloorIndex(L, efl);
+                    if (fr < 0) fr = Enumerable.Range(0, L.levels.Count - 1).OrderBy(i => Mathf.Abs(eg - L.levels[i])).First();
                     f = fr;
                 }
                 cands.Add((e, f, Mathf.Abs(g - L.levels[f]), g, door, via, null, null, viaRound));
@@ -246,31 +248,31 @@ namespace MakeSchool.EditorTools.Generation
                 L.entrance = best.door; L.entranceGround = best.g; L.lobbyFloor = best.f;
                 if (best.chain != null)
                 {
-                    L.outer = best.e.pos; L.chain = best.chain; L.chainStart = best.start;
+                    L.outer = best.e.DoorPoint; L.chain = best.chain; L.chainStart = best.start;
                     var A = best.start; int fa = A.levels.FindIndex(y => Mathf.Abs(y - L.levels[best.f]) < 0.05f);
                     // 문은 다른 실내 블록과 맞닿지 않은 바깥 벽에만 (맞닿은 벽 너머는 실내)
                     var blocks = L.annexes.Where(x => x != A).Select(x => x.outline).Append(L.outline).ToList();
                     var free = Enumerable.Range(0, A.outline.Count).Where(i => { Vector2 a = A.outline[i], b2 = A.outline[(i + 1) % A.outline.Count]; var m = (a + b2) / 2 + Polygon2D.OutwardNormal(a, b2) * 0.3f; return !blocks.Any(o => Polygon2D.Contains(o, m)); }).ToList();
                     if (free.Count == 0) free = Enumerable.Range(0, A.outline.Count).ToList();
-                    int ai = free.OrderBy(i => DistOnEdge(A.outline[i], A.outline[(i + 1) % A.outline.Count], best.e.pos, c.entranceW / 2 + c.lining + 0.3f)).First();
-                    L.chainEntry = ClosestOnEdges(new List<Vector2> { A.outline[ai], A.outline[(ai + 1) % A.outline.Count] }, best.e.pos, c.entranceW / 2 + c.lining + 0.3f, open: true);
+                    int ai = free.OrderBy(i => DistOnEdge(A.outline[i], A.outline[(i + 1) % A.outline.Count], best.e.DoorPoint, c.entranceW / 2 + c.lining + 0.3f)).First();
+                    L.chainEntry = ClosestOnEdges(new List<Vector2> { A.outline[ai], A.outline[(ai + 1) % A.outline.Count] }, best.e.DoorPoint, c.entranceW / 2 + c.lining + 0.3f, open: true);
                     L.chainEntryOut = Polygon2D.OutwardNormal(A.outline[ai], A.outline[(ai + 1) % A.outline.Count]);
-                    if (Polygon2D.Contains(A.outline, best.e.pos)) L.notes.Add($"출입구 점 ({best.e.pos.x:0.0}, {best.e.pos.y:0.0})이 부속 블록 {A.main.id} 외곽선 안에 있음 → 그 블록의 맞닿지 않은 바깥 벽 가장 가까운 곳 ({L.chainEntry.x:0.0}, {L.chainEntry.y:0.0})을 문으로 봄(가정)");
+                    if (Polygon2D.Contains(A.outline, best.e.DoorPoint)) L.notes.Add($"출입구 점 ({best.e.DoorPoint.x:0.0}, {best.e.DoorPoint.y:0.0})이 부속 블록 {A.main.id} 외곽선 안에 있음 → 그 블록의 맞닿지 않은 바깥 벽 가장 가까운 곳 ({L.chainEntry.x:0.0}, {L.chainEntry.y:0.0})을 문으로 봄(가정)");
                     A.openings.Add(new Opening { floor = fa, c = L.chainEntry, n = L.chainEntryOut, w = c.entranceW, h = c.entranceH, to = "출입구" });
                     // 지나는 부속 블록의 그 층은 홀(가정)
                     A.hallFloors.Add(fa); foreach (var o in best.chain) if (o.other != L) o.other.hallFloors.Add(o.otherFloor);
-                    L.notes.Add($"**부속 블록을 거쳐 진입(가정)**: 출입구 ({best.e.pos.x:0.0}, {best.e.pos.y:0.0}) → {A.main.id} " + string.Join(" ", best.chain.Select(o => $"→ {o.other.main.id}")) + $" ({L.floorNames[best.f]}층 높이 {L.levels[best.f]:0.00}, 지나는 부속 블록의 이 층은 홀)");
+                    L.notes.Add($"**부속 블록을 거쳐 진입(가정)**: 출입구 ({best.e.DoorPoint.x:0.0}, {best.e.DoorPoint.y:0.0}) → {A.main.id} " + string.Join(" ", best.chain.Select(o => $"→ {o.other.main.id}")) + $" ({L.floorNames[best.f]}층 높이 {L.levels[best.f]:0.00}, 지나는 부속 블록의 이 층은 홀)");
                 }
                 if (best.round)
                 {
-                    L.outer = best.e.pos; L.round.entryA = Mathf.Atan2(best.e.pos.y - L.round.center.y, best.e.pos.x - L.round.center.x) * Mathf.Rad2Deg;
-                    L.notes.Add($"**원통 계단실 진입(가정)**: 출입구 ({best.e.pos.x:0.0}, {best.e.pos.y:0.0})는 {L.round.id} 벽 → 원통 1층을 출입구 홀로 봄");
+                    L.outer = best.e.DoorPoint; L.round.entryA = Mathf.Atan2(best.e.DoorPoint.y - L.round.center.y, best.e.DoorPoint.x - L.round.center.x) * Mathf.Rad2Deg;
+                    L.notes.Add($"**원통 계단실 진입(가정)**: 출입구 ({best.e.DoorPoint.x:0.0}, {best.e.DoorPoint.y:0.0})는 {L.round.id} 벽 → 원통 1층을 출입구 홀로 봄");
                 }
-                if (best.via != null) { L.outer = best.e.pos; L.via = best.via.id; L.notes.Add($"**연결 통로(가정)**: 출입구 ({best.e.pos.x:0.0}, {best.e.pos.y:0.0})는 {best.via.id}({best.via.kind}) 벽에 있음 → 주 블록 벽 ({best.door.x:0.0}, {best.door.y:0.0})까지 {(best.door - best.e.pos).magnitude:0.0} m 통로(폭 {c.corridor} m)를 {L.floorNames[best.f]}층 바닥 높이로 둠"); }
+                if (best.via != null) { L.outer = best.e.DoorPoint; L.via = best.via.id; L.notes.Add($"**연결 통로(가정)**: 출입구 ({best.e.DoorPoint.x:0.0}, {best.e.DoorPoint.y:0.0})는 {best.via.id}({best.via.kind}) 벽에 있음 → 주 블록 벽 ({best.door.x:0.0}, {best.door.y:0.0})까지 {(best.door - best.e.DoorPoint).magnitude:0.0} m 통로(폭 {c.corridor} m)를 {L.floorNames[best.f]}층 바닥 높이로 둠"); }
                 int ei = Enumerable.Range(0, L.outline.Count).OrderBy(i => Polygon2D.DistanceToSegment(L.entrance, L.outline[i], L.outline[(i + 1) % L.outline.Count])).First();
-                L.entranceOut = best.round ? (best.e.pos - L.round.center).normalized : Polygon2D.OutwardNormal(L.outline[ei], L.outline[(ei + 1) % L.outline.Count]);
+                L.entranceOut = best.round ? (best.e.DoorPoint - L.round.center).normalized : Polygon2D.OutwardNormal(L.outline[ei], L.outline[(ei + 1) % L.outline.Count]);
                 L.entranceSide = Mathf.Abs(Vector2.Dot(L.entranceOut, L.v)) > 0.7f ? (Vector2.Dot(L.entranceOut, L.v) > 0 ? 1 : -1) : 0; // 0 = 장축 끝
-                L.notes.Add($"출입구 ({best.e.pos.x:0.0}, {best.e.pos.y:0.0}) → {L.floorNames[best.f]}층" + (FloorIndex(L, best.e.floor) >= 0 ? $" (데이터의 문 층 {best.e.floor}, {best.e.floorConf})" : " (지면과 가장 가까운 층)") + (best.e.IsCandidate ? " — **후보(candidate) 출입구**" : "") + (float.IsNaN(best.e.groundY) ? " — 지면값 없음" : ""));
+                L.notes.Add($"출입구 ({best.e.DoorPoint.x:0.0}, {best.e.DoorPoint.y:0.0}) → {L.floorNames[best.f]}층" + (FloorIndex(L, best.e.floor) >= 0 ? $" (데이터의 문 층 {best.e.floor}, {best.e.floorConf})" : " (지면과 가장 가까운 층)") + (best.e.IsCandidate ? " — **후보(candidate) 출입구**" : "") + (float.IsNaN(best.e.groundY) ? " — 지면값 없음" : "") + (best.e.HasDoor ? $" — **문 위치는 door_***: 출입구 점 ({best.e.pos.x:0.0}, {best.e.pos.y:0.0})에서 벽 위 문 ({best.e.doorPos.x:0.0}, {best.e.doorPos.y:0.0}) {best.e.doorFloor} Y {best.e.doorFloorY:0.00} ({best.e.doorConf})" : ""));
                 if (best.d > 0.35f) L.notes.Add($"출입구 지면 {best.g:0.00}과 그 층({L.floorNames[best.f]}) 바닥 {L.levels[best.f]:0.00}의 차 {best.d:0.00} m (확인 필요)");
             }
             else L.notes.Add("출입구 미확보 → 진입 장치·보행 테스트 없음");
@@ -608,6 +610,7 @@ namespace MakeSchool.EditorTools.Generation
             string ip = Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.Data, "interiors.json");
             if (!File.Exists(ip)) return log;
             var interiors = JObject.Parse(File.ReadAllText(ip)); var facades = FacadePlan.Load(); var c = Cfg.Load();
+            _approach = EntranceApproach.LoadSaved();
             foreach (var code in Codes) log.AddRange(Generate(m, code, c, interiors, facades));
             return log;
         }
@@ -769,9 +772,19 @@ namespace MakeSchool.EditorTools.Generation
                 {
                     if (w.y1 <= y0 || w.y0 >= y1) continue;
                     Vector2 d = (w.b - w.a).normalized, inN = -Polygon2D.OutwardNormal(w.a, w.b);
-                    Vector2 p0 = w.a + d * w.s0 + inN * (c.lining + 0.01f), p1 = w.a + d * w.s1 + inN * (c.lining + 0.01f);
                     float ya = Mathf.Max(w.y0, y0), yb = Mathf.Min(w.y1, top - c.slab);
-                    if (yb > ya + 0.1f) mb.Quad(SG, V3(p0, ya), V3(p1, ya), V3(p1, yb), V3(p0, yb), new Vector3(inN.x, 0, inN.y), Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                    // 출입구·연결 개구부 자리의 유리는 개구부 높이까지 뺀다(문 점 door_*가 관측 창 위에 놓일 수 있음)
+                    var cutsW = gapsAt.Where(g => Polygon2D.DistanceToSegment(g.p, w.a, w.b) < g.tol).Select(g => { float gs = Vector2.Dot(g.p - w.a, d); return (a: gs - g.w / 2, b: gs + g.w / 2, top: y0 + g.h); })
+                        .Where(g => g.b > w.s0 && g.a < w.s1).OrderBy(g => g.a).ToList();
+                    void Glass(float s0, float s1, float y_0, float y_1)
+                    {
+                        if (s1 - s0 < 0.05f || y_1 <= y_0 + 0.1f) return;
+                        Vector2 q0 = w.a + d * s0 + inN * (c.lining + 0.01f), q1 = w.a + d * s1 + inN * (c.lining + 0.01f);
+                        mb.Quad(SG, V3(q0, y_0), V3(q1, y_0), V3(q1, y_1), V3(q0, y_1), new Vector3(inN.x, 0, inN.y), Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                    }
+                    float cur = w.s0;
+                    foreach (var g in cutsW) { Glass(cur, Mathf.Max(cur, g.a), ya, yb); Glass(Mathf.Max(cur, g.a), Mathf.Min(w.s1, g.b), Mathf.Max(ya, g.top), yb); cur = Mathf.Max(cur, Mathf.Min(w.s1, g.b)); }
+                    Glass(cur, w.s1, ya, yb);
                 }
                 // 복도 천장 조명: 발광판 + 저비용 점광원 (Forward+, 그림자 없음). 닫힌 실 안은 보이지 않아 넣지 않음
                 float ceil = top - c.slab - 0.02f;
@@ -1085,7 +1098,10 @@ namespace MakeSchool.EditorTools.Generation
                 if (blocked != null) why = $"연결 통로가 닿는 주 블록 벽 안쪽이 계단실({blocked.id}) 자리라 계단실 벽이 문 앞을 막음 — 출입구가 계단실로 바로 들어가는 구조로 보이나, 계단실 안 어느 층계참으로 들어가는지 정할 자료 없음";
             }
             if (why != null) { if (File.Exists(rp)) { File.Delete(rp); File.Delete(rp + ".meta"); } L.notes.Add("보행 테스트 없음: " + why); return; }
-            var q = L.cores.FirstOrDefault(x => x.dir > 0) ?? L.cores[0];
+            // 오를 계단실: 문 앞(문에서 1 m)이 다른 계단실 안이 아닌 것 (맞붙은 계단실은 문이 옆 계단실로 막힐 수 있음)
+            bool Open(Core x) { var f = L.W(x.near - x.dir * 1.0f, x.doorV); return !L.cores.Any(o => o != x && Polygon2D.Contains(Rect(L, Mathf.Min(o.near, o.far), Mathf.Max(o.near, o.far), o.v0, o.v1), f)); }
+            foreach (var x in L.cores.Where(x => !Open(x))) L.notes.Add($"경고: 계단실 {x.id}의 문 앞이 다른 계단실 안 → 이 계단실로는 들어갈 수 없음(보행 경로는 다른 계단실)");
+            var q = L.cores.Where(Open).OrderBy(x => x.dir > 0 ? 0 : 1).FirstOrDefault() ?? L.cores.FirstOrDefault(x => x.dir > 0) ?? L.cores[0];
             var pts = new List<Vector3>(); int fi = L.lobbyFloor; float y = L.levels[fi];
             Vector2 outN = L.entranceOut;
             void P(Vector2 p, float yy) => pts.Add(new Vector3(p.x, yy, p.y));
@@ -1109,12 +1125,18 @@ namespace MakeSchool.EditorTools.Generation
                 foreach (var s in seq) P(s.p, y);
             }
             else if (L.via != null) { P(L.outer + (L.outer - L.entrance).normalized * 2f, L.entranceGround); P(L.entrance, y); }
+            else if (_approach.TryGetValue(L.code, out var ap) && (ap.door - L.entrance).magnitude < 1f)
+            {
+                // 문 앞 외부 계단(추정): 계단 아래 지면 → 계단 → 문 앞 참
+                P(ap.start, ap.startY); if ((ap.start - ap.foot).magnitude > 1.6f) P(ap.foot + ap.dir * 0.5f, ap.footY); P(ap.door + ap.n * (ap.landing * 0.5f), ap.doorY);
+                L.notes.Add($"보행 경로: ({ap.start.x:0.0}, {ap.start.y:0.0}) Y {ap.startY:0.00}에서 문 앞 외부 계단(추정) 아래 ({ap.foot.x:0.0}, {ap.foot.y:0.0}) Y {ap.footY:0.00}로, {ap.steps}단을 올라 문으로");
+            }
             else P(L.entrance + outN * 2f, L.entranceGround);
             // 로비 층: 출입구 안 → 복도 축 → 계단실 문 앞. 곧은 길이 벽·계단실·닫힌 문에 걸리면 그 뒤는 격자 길찾기로 돌아간다
             var lobby = new List<Vector2> { L.entrance - outN * (c.lining + 1.5f), L.W(Mathf.Clamp(L.U(L.entrance - outN * (c.lining + 1.5f)), L.uStart + 0.6f, L.uEnd - 0.6f), L.vc),
                 L.W(q.near - q.dir * 1.0f, L.vc), L.W(q.near - q.dir * 1.0f, q.doorV) };
             var walk = LobbyPath(L, c, fi, lobby);
-            if (walk == null) { if (File.Exists(rp)) { File.Delete(rp); File.Delete(rp + ".meta"); } L.notes.Add("보행 테스트 없음: 로비 층에서 출입구 안쪽부터 계단실 문 앞까지 벽을 피해 가는 길을 찾지 못함"); return; }
+            if (walk == null) { if (File.Exists(rp)) { File.Delete(rp); File.Delete(rp + ".meta"); } L.notes.Add("보행 테스트 없음: 로비 층에서 출입구 안쪽부터 계단실 문 앞까지 벽을 피해 가는 길을 찾지 못함 — " + _lobbyFail + $" (곧은 길 점: {string.Join(" → ", lobby.Select(p => $"({p.x:0.0}, {p.y:0.0})"))})"); return; }
             if (walk.Count != lobby.Count || walk.Where((p, i) => p != lobby[i]).Any()) L.notes.Add($"보행 경로: 로비 층의 곧은 길이 벽·계단실에 걸려 {walk.Count}개 점으로 돌아감(격자 길찾기)");
             foreach (var p in walk) P(p, y);
             float nearC = q.near + q.dir * c.landing / 2, farC = q.far - q.dir * c.landing / 2, l0 = q.L0 + c.lane / 2, l1 = q.L0 + c.lane * 1.5f;
@@ -1131,8 +1153,11 @@ namespace MakeSchool.EditorTools.Generation
 
         /// <summary>원통 계단실 경로: 출입구 밖 → 1층 홀(참) → 디딤판 가운데를 따라 감겨 올라 맨 위층 참.</summary>
         /// <summary>로비 층 안에서 pts를 차례로 잇는 걸을 수 있는 길. 곧은 구간이 막히면 그 점부터 마지막 점까지 0.2 m 격자 최단 길(8방향)로 바꾸고 보이는 점끼리 줄인다.</summary>
+        static string _lobbyFail;
+        static Dictionary<string, EntranceApproach.Plan> _approach = new();
         static List<Vector2> LobbyPath(Layout L, Cfg c, int fi, List<Vector2> pts)
         {
+            _lobbyFail = null;
             var shrink = Polygon2D.Offset(L.inner, -0.3f);
             var segs = L.walls.Where(w => w.floor == fi).Select(w => (w.a, w.b)).Concat(L.doors.Where(d => d.floor == fi).Select(d => (d.a, d.b))).ToList();
             var cores = L.cores.Select(q => Rect(L, q.near, q.far, q.v0, q.v1)).ToList();
@@ -1153,7 +1178,7 @@ namespace MakeSchool.EditorTools.Generation
             var free = new sbyte[nx * nz]; bool F(int i) { if (free[i] == 0) free[i] = (sbyte)(Free(C(i), 0.05f) ? 1 : -1); return free[i] > 0; }
             int Near(Vector2 p) { int best = -1; float bd = 1e9f; int cx = Mathf.RoundToInt((p.x - bb.xMin) / h), cz = Mathf.RoundToInt((p.y - bb.yMin) / h);
                 for (int dz = -4; dz <= 4; dz++) for (int dx = -4; dx <= 4; dx++) { int x = cx + dx, z = cz + dz; if (x < 0 || z < 0 || x >= nx || z >= nz) continue; int i = z * nx + x; float d = (C(i) - p).sqrMagnitude; if (d < bd && F(i) && Line(p, C(i))) { bd = d; best = i; } } return best; }
-            int si = Near(s0), gi = Near(g); if (si < 0 || gi < 0) return null;
+            int si = Near(s0), gi = Near(g); if (si < 0 || gi < 0) { _lobbyFail = (si < 0 ? $"곧은 길이 막힌 점 ({s0.x:0.0}, {s0.y:0.0}) 주변에 빈 칸 없음" : $"계단실 문 앞 ({g.x:0.0}, {g.y:0.0}) 주변에 빈 칸 없음"); return null; }
             var dist = new float[nx * nz]; var prev = new int[nx * nz]; for (int i = 0; i < dist.Length; i++) { dist[i] = float.MaxValue; prev[i] = -1; }
             var open = new SortedSet<(float, int)>(); dist[si] = 0; open.Add((0, si));
             while (open.Count > 0)
@@ -1168,7 +1193,7 @@ namespace MakeSchool.EditorTools.Generation
                     if (dist[j] < float.MaxValue) open.Remove((dist[j], j)); dist[j] = nd; prev[j] = i; open.Add((nd, j));
                 }
             }
-            if (prev[gi] < 0 && gi != si) return null;
+            if (prev[gi] < 0 && gi != si) { _lobbyFail = $"({s0.x:0.0}, {s0.y:0.0})에서 계단실 문 앞 ({g.x:0.0}, {g.y:0.0})까지 벽·닫힌 문에 막혀 이어지지 않음"; return null; }
             var cells = new List<Vector2>(); for (int i = gi; i >= 0; i = prev[i]) cells.Insert(0, C(i));
             cells.Add(g);
             // 보이는 점끼리 줄이기
@@ -1238,8 +1263,9 @@ namespace MakeSchool.EditorTools.Generation
         {
             var shrink = Polygon2D.Offset(L.inner, -0.5f);
             var cores = L.cores.Select(q => Rect(L, Mathf.Min(q.near, q.far) - 0.6f, Mathf.Max(q.near, q.far) + 0.6f, q.v0 - 0.6f, q.v1 + 0.6f)).ToList();
-            bool Free(Vector2 p) => Polygon2D.Contains(shrink, p) && !cores.Any(r => Polygon2D.Contains(r, p)) && (L.round == null || (p - L.round.center).magnitude > L.round.R + 0.6f);
-            float u0 = L.U(L.entrance);
+            bool Free(Vector2 p) => Polygon2D.Contains(shrink, p) && !cores.Any(r => Polygon2D.Contains(r, p)) && (L.round == null || (p - L.round.center).magnitude > L.round.R + 0.6f)
+                && !L.walls.Any(w => w.floor == L.lobbyFloor && Polygon2D.DistanceToSegment(p, w.a, w.b) < 0.6f);
+            float u0 = L.uEnd - L.uStart > 1.2f ? Mathf.Clamp(L.U(L.entrance), L.uStart + 0.6f, L.uEnd - 0.6f) : L.U(L.entrance); // 복도 범위 안에서 시작(출입구가 복도 끝 밖 로비에 있을 수 있음)
             for (int i = 0; i < 400; i++)
                 foreach (int sg in new[] { 1, -1 })
                 {
@@ -1262,6 +1288,7 @@ namespace MakeSchool.EditorTools.Generation
                 {
                     var q = p + L.u * sg * (d + 0.25f);
                     if (!Polygon2D.Contains(shrink, q) || cores.Any(r => Polygon2D.Contains(r, q)) || (L.round != null && (q - L.round.center).magnitude < L.round.R)) break;
+                    if (L.walls.Any(w => w.floor == L.lobbyFloor && Polygon2D.DistanceToSegment(q, w.a, w.b) < 0.3f)) break; // 그 층 칸막이·로비 벽
                     d += 0.25f;
                 }
                 return d;

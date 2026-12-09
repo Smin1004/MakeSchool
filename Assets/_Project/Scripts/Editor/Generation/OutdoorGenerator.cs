@@ -28,6 +28,7 @@ namespace MakeSchool.EditorTools.Generation
             public float heightPerCrownEvergreen, heightPerCrownOther, trunkHeightRatio, trunkRadiusRatio;
             public float forestSpacing, forestJitter, forestCrownMin, forestCrownMax;
             public float wallThickness, wallProbe, wallPathClear, fenceHeight, fencePostSpacing, islandDiameter, islandHeight;
+            public float lightSpacing, lightMinPath, lightOffset, lightHeight, lightPoleD, lightHead, poleHeight, poleD;
             public float[] lod;
             public static Config Load()
             {
@@ -41,12 +42,14 @@ namespace MakeSchool.EditorTools.Generation
                     wallThickness = F("wall_thickness_m"), wallProbe = F("wall_probe_m"), wallPathClear = F("wall_path_clearance_m"),
                     fenceHeight = F("fence_height_m"), fencePostSpacing = F("fence_post_spacing_m"),
                     islandDiameter = F("gate_island_diameter_m"), islandHeight = F("gate_island_height_m"),
+                    lightSpacing = F("street_light_spacing_m"), lightMinPath = F("street_light_min_path_len_m"), lightOffset = F("street_light_offset_m"), lightHeight = F("street_light_height_m"),
+                    lightPoleD = F("street_light_pole_d_m"), lightHead = F("street_light_head_m"), poleHeight = F("utility_pole_height_m"), poleD = F("utility_pole_d_m"),
                     lod = o["lod_screen_heights"].Select(x => (float)x).ToArray(),
                 };
             }
         }
 
-        public class Report { public List<string> rows = new(); public int forestTrees; public float treeYDiffMax; }
+        public class Report { public List<string> rows = new(); public int forestTrees, lights; public float treeYDiffMax; }
         public static Report Last;
 
         public static List<string> Generate(CampusModel m, TerrainModel t)
@@ -134,6 +137,35 @@ namespace MakeSchool.EditorTools.Generation
                 rep.rows.Add($"| {f.id} | 펜스 | 외곽선 (데이터) | 높이 {F(h)} m {(f.heightM > 0 ? "(데이터)" : "**추정(임시)**")}, 기둥 간격 {F(c.fencePostSpacing)} m **추정(임시)** | {f.name} |");
             }
 
+            // ---------------------------------------------------------------- 길가 시설물 (위치 관측, 크기 추정)
+            foreach (var f in m.furniture.Where(f => f.kind == "utility_pole"))
+            {
+                var mb = new MeshBuilder(1); float g = t.SurfaceHeight(f.pos.x, f.pos.y);
+                Pole(mb, f.pos, g - 0.3f, g + c.poleHeight, c.poleD / 2, 8);
+                Put(f.id.Replace('/', '_'), root.transform, mb.ToMesh(""), new[] { GreyboxMaterials.Get("UtilityPole", new Color(0.62f, 0.61f, 0.58f)) }, null, collider: true);
+                rep.rows.Add($"| {f.id} | 전신주 | 위치 (데이터, ±2 m) | 높이 {F(c.poleHeight)} m, 지름 {c.poleD.ToString("0.00", CultureInfo.InvariantCulture)} m **추정(임시)** (크기 미확보), 변압기는 만들지 않음 | {f.name} |");
+            }
+            foreach (var f in m.furniture.Where(f => f.kind != "utility_pole")) rep.rows.Add($"| {f.id} | 만들지 않음 | – | 종류 {f.kind}: 모양 규칙 없음 | {f.name} |");
+
+            // ---------------------------------------------------------------- 가로등 (위치 추정: 캠퍼스 안 가로등은 미확보)
+            var lights = StreetLightPoints(m, t, c, blocks);
+            if (lights.Count > 0)
+            {
+                var mb = new MeshBuilder(1);
+                foreach (var (p, side) in lights)
+                {
+                    float g = t.SurfaceHeight(p.x, p.y);
+                    Pole(mb, p, g - 0.2f, g + c.lightHeight, c.lightPoleD / 2, 6);
+                    // 등: 기둥 위에서 길 쪽으로 내민 상자
+                    Vector2 hc = p - side * (c.lightHead * 0.5f); float hh = c.lightHead * 0.3f, hw = c.lightHead * 0.5f;
+                    var ring = new List<Vector2> { hc + new Vector2(-hw, -hw), hc + new Vector2(hw, -hw), hc + new Vector2(hw, hw), hc + new Vector2(-hw, hw) };
+                    mb.Walls(0, ring, g + c.lightHeight - hh, g + c.lightHeight); mb.Cap(0, ring, g + c.lightHeight, up: true); mb.Cap(0, ring, g + c.lightHeight - hh, up: false);
+                }
+                Put("StreetLights", root.transform, mb.ToMesh(""), new[] { GreyboxMaterials.Get("StreetLight", new Color(0.33f, 0.34f, 0.36f), 0.3f) }, null);
+            }
+            rep.lights = lights.Count;
+            rep.rows.Add($"| street_lights | 가로등 {lights.Count}개 | **위치 추정**: 캠퍼스 안 가로등은 OSM·항공사진에 없어 미확보. 주 보행로(campus 구역 OSM footway 중 {F(c.lightMinPath)} m 이상)를 따라 한쪽에 {F(c.lightSpacing)} m 간격 | 높이 {F(c.lightHeight)} m, 기둥 지름 {c.lightPoleD.ToString("0.00", CultureInfo.InvariantCulture)} m, 등 {F(c.lightHead)} m **추정(임시)**. 불빛(광원)은 없음, 충돌체 없음 | 벤치·표지판은 근거가 없어 넣지 않음 |");
+
             // ---------------------------------------------------------------- 정문 섬
             foreach (var p in m.gateParts)
             {
@@ -153,11 +185,46 @@ namespace MakeSchool.EditorTools.Generation
             AssetDatabase.SaveAssets();
             PrefabUtility.SaveAsPrefabAsset(root, Prefab);
             Object.DestroyImmediate(root);
-            log.Add($"외부 환경: 나무 {m.trees.Count}그루, 숲 {m.forests.Count}곳(임의 배치 {rep.forestTrees}그루), 옹벽·단차 {m.retainingWalls.Count}개 중 {wallsMade}개, 펜스 {m.fences.Count}개, 정문 섬 {m.gateParts.Count}개");
+            log.Add($"외부 환경: 나무 {m.trees.Count}그루, 숲 {m.forests.Count}곳(임의 배치 {rep.forestTrees}그루), 옹벽·단차 {m.retainingWalls.Count}개 중 {wallsMade}개, 펜스 {m.fences.Count}개, 정문 섬 {m.gateParts.Count}개, 전신주 {m.furniture.Count(f => f.kind == "utility_pole")}개, 가로등 {rep.lights}개(위치 추정)");
             return log;
         }
 
         static string F(float v) => v.ToString("0.0", CultureInfo.InvariantCulture);
+
+        static void Pole(MeshBuilder mb, Vector2 at, float y0, float y1, float r, int seg)
+        {
+            var ring = Polygon2D.Circle(at, r, seg);
+            mb.Walls(0, ring, y0, y1); mb.Cap(0, ring, y1, up: true);
+        }
+
+        /// <summary>가로등 자리(위치 추정): campus 구역 OSM footway 중 길이가 기준 이상인 길을 따라 왼쪽 가장자리 바깥에 간격마다.
+        /// 건물 블록 안·1 m 안, 다른 길·도로 띠 위, 이미 놓은 등과 간격의 0.6배 안이면 건너뛴다. side = 길 바깥 방향(등은 반대쪽, 길 쪽으로 내민다).</summary>
+        public static List<(Vector2 p, Vector2 side)> StreetLightPoints(CampusModel m, TerrainModel t, Config c, List<List<Vector2>> blocks)
+        {
+            var res = new List<(Vector2, Vector2)>();
+            var all = m.paths.Where(l => l.group != "stairs").ToList();
+            float Len(PathSpec l) => Enumerable.Range(0, l.points.Count - 1).Sum(i => (l.P(i + 1) - l.P(i)).magnitude);
+            foreach (var l in all.Where(l => l.group == "paths" && l.kind == "footway" && l.zone == "campus" && Len(l) >= c.lightMinPath).OrderBy(l => l.id, System.StringComparer.Ordinal))
+            {
+                float w = t.paths.Width(l), next = c.lightSpacing / 2, acc = 0;
+                for (int i = 0; i + 1 < l.points.Count; i++)
+                {
+                    Vector2 a = l.P(i), b = l.P(i + 1); float len = (b - a).magnitude; if (len < 1e-3f) continue;
+                    Vector2 d = (b - a) / len, side = new Vector2(-d.y, d.x);
+                    while (next <= acc + len)
+                    {
+                        var p = a + d * (next - acc) + side * (w / 2 + c.lightOffset);
+                        next += c.lightSpacing;
+                        if (blocks.Any(o => Polygon2D.Contains(o, p) || Polygon2D.DistanceToEdges(o, p) < 1f)) continue;
+                        if (all.Any(o => Enumerable.Range(0, o.points.Count - 1).Any(j => Polygon2D.DistanceToSegment(p, o.P(j), o.P(j + 1)) < t.paths.Width(o) / 2 + 0.3f))) continue;
+                        if (res.Any(q => (q.Item1 - p).magnitude < c.lightSpacing * 0.6f)) continue;
+                        res.Add((p, side));
+                    }
+                    acc += len;
+                }
+            }
+            return res;
+        }
 
         // ---------------------------------------------------------------- 나무 메시
 

@@ -45,21 +45,28 @@ namespace MakeSchool.Tests
             cc.enabled = false; fp.transform.position = hit.point + Vector3.up * 0.05f; cc.enabled = true;
             Physics.SyncTransforms();
             portal.Tick(fp.transform.position);
+            bool checkedInside = false;
             for (int i = 1; i < r.points.Count; i++)
             {
                 var w = r.points[i]; float t = 0;
+                // 걷는 속도로 그 구간 길이를 가는 시간에 여유를 둔 제한(긴 곧은 복도도 있음, 흥학관 1층 33.7 m)
+                float limit = Mathf.Max(20f, 10f + 1.5f * new Vector2(w.x - fp.transform.position.x, w.z - fp.transform.position.z).magnitude);
                 while (new Vector2(w.x - fp.transform.position.x, w.z - fp.transform.position.z).magnitude > 0.15f)
                 {
                     var d = new Vector3(w.x - fp.transform.position.x, 0, w.z - fp.transform.position.z);
                     fp.transform.rotation = Quaternion.LookRotation(d);
                     fp.Step(new Vector2(0, 1), false, false, 1f / 60f); t += 1f / 60f;
                     portal.Tick(fp.transform.position);
-                    Assert.Less(t, 20f, $"{i}번째 지점 ({w.x:0.0}, {w.y:0.0}, {w.z:0.0})에서 막힘: {fp.transform.position}");
+                    Assert.Less(t, limit, $"{i}번째 지점 ({w.x:0.0}, {w.y:0.0}, {w.z:0.0})에서 막힘: {fp.transform.position}");
                 }
                 Assert.AreEqual(w.y, fp.transform.position.y, 0.35f, $"{i}번째 지점 높이");
-                if (i == 1) Assert.IsTrue(portal.inside, "출입구를 지나면 실내로 판정");
+                // 출입구를 지나 건물 외곽선 안에 처음 들어선 지점(문 앞 외부 계단이 있으면 그 계단·참 뒤)
+                var q = new Vector2(w.x, w.z);
+                if (!checkedInside && (MakeSchool.Geo.Polygon2D.Contains(portal.inner, q) || portal.extra.Exists(ring => MakeSchool.Geo.Polygon2D.Contains(ring.pts, q))))
+                { Assert.IsTrue(portal.inside, $"출입구를 지나면 실내로 판정 ({i}번째 지점)"); Assert.IsFalse(fp.viewCamera.useOcclusionCulling, "실내에서는 카메라 Occlusion Culling 끔(외관 매스 안이라 천장이 가려짐)"); checkedInside = true; }
                 if (i % 8 == 0) yield return null;
             }
+            Assert.IsTrue(checkedInside, "경로가 건물 외곽선 안으로 들어가지 않음");
             Assert.AreEqual(r.top_floor_y, fp.transform.position.y, 0.3f, "맨 위층 바닥");
         }
     }

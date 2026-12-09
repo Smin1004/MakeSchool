@@ -64,13 +64,13 @@ namespace MakeSchool.EditorTools.Validation
                 var (e, dirU) = MakeSchool.EditorTools.Generation.InteriorGenerator.CorridorView(L); // 계단실·원통 밖, 복도가 더 길게 트인 쪽을 봄
                 var core = L.cores.Find(q => q.dir > 0) ?? (L.cores.Count > 0 ? L.cores[0] : null);
                 DynamicGI.UpdateEnvironment();
-                for (int w = 0; w < 2; w++) FirstPerson(new Vector3(e.x, y, e.y), Quaternion.LookRotation(new Vector3(dirU.x, 0, dirU.y)).eulerAngles, "__warmup.png", 70); // 씬을 막 연 뒤 첫 렌더는 결과가 달라질 수 있어 예열
+                for (int w = 0; w < 2; w++) FirstPerson(new Vector3(e.x, y, e.y), Quaternion.LookRotation(new Vector3(dirU.x, 0, dirU.y)).eulerAngles, "__warmup.png", 70, occlusion: false); // 씬을 막 연 뒤 첫 렌더는 결과가 달라질 수 있어 예열
                 File.Delete(Path.Combine(OutDir, "__warmup.png"));
-                FirstPerson(new Vector3(e.x, y, e.y), Quaternion.LookRotation(new Vector3(dirU.x, 0, dirU.y)).eulerAngles, $"interior_{kv.Key}_1f_corridor.png", 70);
+                FirstPerson(new Vector3(e.x, y, e.y), Quaternion.LookRotation(new Vector3(dirU.x, 0, dirU.y)).eulerAngles, $"interior_{kv.Key}_1f_corridor.png", 70, occlusion: false);
                 if (core != null)
                 {
                     Vector2 p = L.W(core.near - core.dir * 2.5f, core.doorV);
-                    FirstPerson(new Vector3(p.x, y, p.y), Quaternion.LookRotation(new Vector3(L.u.x, 0, L.u.y) * core.dir).eulerAngles, $"interior_{kv.Key}_1f_stair.png", 70);
+                    FirstPerson(new Vector3(p.x, y, p.y), Quaternion.LookRotation(new Vector3(L.u.x, 0, L.u.y) * core.dir).eulerAngles, $"interior_{kv.Key}_1f_stair.png", 70, occlusion: false);
                 }
                 UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
             }
@@ -137,11 +137,12 @@ namespace MakeSchool.EditorTools.Validation
             finally { Object.DestroyImmediate(c.gameObject); }
         }
 
-        public static string FirstPerson(Vector3 pos, Vector3 euler, string file, float fov = 60f, int w = 1920, int h = 1080)
+        public static string FirstPerson(Vector3 pos, Vector3 euler, string file, float fov = 60f, int w = 1920, int h = 1080, bool occlusion = true)
         {
             var c = TempCamera();
             try
             {
+                c.useOcclusionCulling = occlusion; // 실내 캡처는 실행 중 실내처럼 끔(InteriorPortal)
                 c.fieldOfView = fov; c.transform.position = pos; c.transform.rotation = Quaternion.Euler(euler);
                 c.aspect = (float)w / h;
                 var tex = Render(c, w, h);

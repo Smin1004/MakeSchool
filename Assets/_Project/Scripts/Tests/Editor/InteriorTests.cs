@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using MakeSchool.Data;
 using MakeSchool.EditorTools;
 using MakeSchool.EditorTools.Generation;
 using MakeSchool.Geo;
@@ -89,6 +90,21 @@ namespace MakeSchool.Tests
             Assert.Greater(R.Sweep, 180f, "계단은 참 밖으로 감김");
             Assert.Greater(R.doorFloors.Count, 0);
             CollectionAssert.Contains(R.doorFloors, R.levels.FindIndex(y => Mathf.Abs(y - L.levels[L.lobbyFloor]) < 0.05f), "1층에 주 블록 쪽 개구부");
+        }
+
+        /// <summary>지덕관: door_*(N벽 1층 문)로 들어가는 보행 경로가 출입구 점 지면에서 시작해 문 층 바닥으로 올라간다.</summary>
+        [Test]
+        public void JideokRouteStartsAtTheEntranceAndClimbsToTheNorthDoor()
+        {
+            string rp = "Assets/_Project/Data/interior_route_B05_Jideok.json";
+            Assert.IsTrue(File.Exists(rp), "지덕관 보행 경로 없음(전체 재생성 필요)");
+            var b = CampusDataLoader.Load(File.ReadAllText("Assets/_Project/Data/campus_local.json")).Find("B05_Jideok");
+            var e = b.entrances.First(x => x.HasDoor);
+            var pts = JObject.Parse(File.ReadAllText(rp))["points"].Select(t => new Vector3((float)t["x"], (float)t["y"], (float)t["z"])).ToList();
+            Assert.AreEqual(e.pos.x, pts[0].x, 0.05f); Assert.AreEqual(e.pos.y, pts[0].z, 0.05f);
+            Assert.AreEqual(e.groundY, pts[0].y, 0.3f, "시작 = 출입구 지면");
+            var atDoor = pts.First(p => Mathf.Abs(p.y - e.doorFloorY) < 0.01f);
+            Assert.Less(new Vector2(atDoor.x - e.doorPos.x, atDoor.z - e.doorPos.y).magnitude, 1.5f, "문 층 바닥에 처음 닿는 곳 = 벽 위 문 앞");
         }
 
         /// <summary>창 깊이: 외관 모듈 창의 유리와 실내 쪽 유리가 같은 자리에 있고, 두 면 사이가 벽 두께(안쪽 마감 + 유리 띄움)와 맞는다.</summary>

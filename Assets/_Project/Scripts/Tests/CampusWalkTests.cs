@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using MakeSchool.Data;
 using MakeSchool.Player;
@@ -70,6 +71,10 @@ namespace MakeSchool.Tests
                     }
                     Vector2 t = Vector2.Lerp(a, b, u);
                     float want = Mathf.Lerp(pts[i].y, pts[i + 1].y, u), time = 0;
+                    // 계단 끝이 벽 위 문(door_*) 앞이면 문 앞 외부 계단(추정)이 OSM 계단을 덮어 문 층 바닥까지 오른다.
+                    // 데이터의 계단 양 끝 y는 지형에서 읽은 값(rise_conf: 계단 자체를 잰 값 아님)이라 문 층 바닥과 다를 수 있음
+                    var door = m.buildings.SelectMany(x => x.entrances).FirstOrDefault(e => e.HasDoor && !float.IsNaN(e.doorFloorY) && (e.doorPos - t).magnitude < 2f);
+                    if (door != null && u < 1f) want = door.doorFloorY;
                     while (new Vector2(t.x - fp.transform.position.x, t.y - fp.transform.position.z).magnitude > 0.15f && time < 30f)
                     {
                         var v = new Vector3(t.x - fp.transform.position.x, 0, t.y - fp.transform.position.z);

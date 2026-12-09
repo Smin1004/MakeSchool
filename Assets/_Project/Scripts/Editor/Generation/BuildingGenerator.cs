@@ -227,7 +227,7 @@ namespace MakeSchool.EditorTools.Generation
                 });
             }
 
-            Doors(b, pivot, lod0.transform, lods, wallMats, bWalls, res);
+            Doors(b, pivot, lod0.transform, lods, wallMats, bWalls, res, terrain, meshes);
 
             // 출입구 마커 (관측 위치·지면 레벨)
             if (b.entrances.Count > 0)
@@ -354,7 +354,7 @@ namespace MakeSchool.EditorTools.Generation
         /// 캐노피: 출입구 메모에 "캐노피"가 있거나, 그 벽 구역 문장에 "캐노피 출입구"가 있고 다른 문을 가리키는 말(왼쪽·오른쪽·옆)이 없을 때만.
         /// 문 폭·높이는 interior_defaults의 출입구 값(실내 개구부와 같음), 캐노피 치수는 facade_defaults(추정(임시)).
         /// </summary>
-        static void Doors(BuildingSpec b, Vector3 pivot, Transform lod0, List<Renderer>[] lods, Dictionary<(string, int), (Material frame, Material glass)> wallMats, List<FacadePlan.Wall> bWalls, Result res)
+        static void Doors(BuildingSpec b, Vector3 pivot, Transform lod0, List<Renderer>[] lods, Dictionary<(string, int), (Material frame, Material glass)> wallMats, List<FacadePlan.Wall> bWalls, Result res, TerrainModel terrain, List<Mesh> meshes)
         {
             var ic = InteriorGenerator.Cfg.Load(); var d = FacadeModules.D;
             Transform parent = null; int idx = 0;
@@ -362,47 +362,64 @@ namespace MakeSchool.EditorTools.Generation
             {
                 var e = b.entrances[i];
                 if (e.IsCandidate) continue;
-                var near = b.blocks.Where(k => !SupportCheck.IsElevated(b, k) && k.Outline().Count >= 3)
-                    .Select(k => (k, o: Polygon2D.Clean(k.Outline()))).Select(x => (x.k, x.o, dist: Polygon2D.DistanceToEdges(x.o, e.pos))).OrderBy(x => x.dist).FirstOrDefault();
-                string tag = $"출입구 {i} ({e.pos.x:0.0}, {e.pos.y:0.0})";
+                // door_*(P0)가 있으면 그 블록 벽 위 문 점을 쓴다. 없으면 출입구 점에서 2.5 m 안의 가장 가까운 블록 벽
+                var ep = e.DoorPoint;
+                var near = b.blocks.Where(k => !SupportCheck.IsElevated(b, k) && k.Outline().Count >= 3 && (!e.HasDoor || k.id == e.doorBlock))
+                    .Select(k => (k, o: Polygon2D.Clean(k.Outline()))).Select(x => (x.k, x.o, dist: Polygon2D.DistanceToEdges(x.o, ep))).OrderBy(x => x.dist).FirstOrDefault();
+                string tag = $"출입구 {i} ({e.pos.x:0.0}, {e.pos.y:0.0})" + (e.HasDoor ? $" 문 점 ({ep.x:0.0}, {ep.y:0.0}, door_*)" : "");
                 if (near.k == null || near.dist > 2.5f) { res.notes.Add($"문: {tag}는 블록 벽에서 {(near.k == null ? float.NaN : near.dist):0.0} m → 문 위치 미확보, 문 없음"); continue; }
                 var (k, o, _) = near;
                 // 다른 블록과 맞닿은 변(바깥 0.3 m가 다른 블록 안)에는 문을 두지 않는다 (실내 진입 규칙과 같음)
                 var others = b.blocks.Where(x => x != k && !SupportCheck.IsElevated(b, x) && x.Outline().Count >= 3).Select(x => x.Outline()).ToList();
                 var free = Enumerable.Range(0, o.Count).Where(j => { Vector2 p0 = o[j], p1 = o[(j + 1) % o.Count]; var mid = (p0 + p1) / 2 + Polygon2D.OutwardNormal(p0, p1) * 0.3f; return !others.Any(x => Polygon2D.Contains(x, mid)); }).ToList();
                 if (free.Count == 0) { res.notes.Add($"문: {tag} {k.id}: 다른 블록과 맞닿지 않은 벽이 없음 → 문 없음"); continue; }
-                int ei = free.OrderBy(j => Polygon2D.DistanceToSegment(e.pos, o[j], o[(j + 1) % o.Count])).First();
+                int ei = free.OrderBy(j => Polygon2D.DistanceToSegment(ep, o[j], o[(j + 1) % o.Count])).First();
                 Vector2 a = o[ei], bb = o[(ei + 1) % o.Count]; float len = (bb - a).magnitude;
                 int edgeKey = k.shape == "cylinder" ? -2 : ei;
                 if (k.shape == "cylinder")
                 {
                     // 원통: 출입구 쪽 접선 위에 문을 둔다 (중심 = 외곽선 중심, 반지름 = 꼭짓점까지 평균)
                     var cc = Polygon2D.Centroid(o); float rr = o.Average(q => (q - cc).magnitude);
-                    var rd = (e.pos - cc).normalized; var tg = new Vector2(-rd.y, rd.x); var on = cc + rd * rr; float hw = ic.entranceW / 2 + d.frame + 0.1f;
+                    var rd = (ep - cc).normalized; var tg = new Vector2(-rd.y, rd.x); var on = cc + rd * rr; float hw = ic.entranceW / 2 + d.frame + 0.1f;
                     if (Vector2.Dot(Polygon2D.OutwardNormal(on - tg, on + tg), rd) > 0) { a = on - tg * hw; bb = on + tg * hw; } else { a = on + tg * hw; bb = on - tg * hw; }
                     len = 2 * hw;
                 }
-                var zone = bWalls.FirstOrDefault(w => w.blockId == k.id && FacadePlan.Resolve(w, k, o, out _) == edgeKey && !string.IsNullOrEmpty(w.entrance));
-                string text = (e.note ?? "") + " / " + (zone?.entrance ?? "");
-                bool glass = text.Contains("유리"), steel = text.Contains("철문");
-                if (!glass && !steel) { res.notes.Add($"문: {tag} {k.id} 변 {ei}: 문 종류 자료 없음(메모·구역 문장에 유리/철문 없음) → 문 없음"); continue; }
                 // 문 바닥 = 데이터의 문 층, 없으면 지면과 한 단(0.35 m) 안의 층
                 var lv = k.FloorLevels(); int li = -1;
-                if (!string.IsNullOrEmpty(e.floor)) li = Enumerable.Range(0, lv.Count).Where(j => { string n = FloorName(k, j); return (n.StartsWith("B") ? n : n + "F") == e.floor; }).DefaultIfEmpty(-1).First();
-                if (li < 0 && !float.IsNaN(e.groundY)) { int j = Enumerable.Range(0, lv.Count).OrderBy(x => Mathf.Abs(lv[x] - e.groundY)).First(); if (Mathf.Abs(lv[j] - e.groundY) <= 0.35f) li = j; }
+                string efloor = e.HasDoor && !string.IsNullOrEmpty(e.doorFloor) ? e.doorFloor : e.floor; float eg = e.HasDoor && !float.IsNaN(e.doorFloorY) ? e.doorFloorY : e.groundY;
+                if (!string.IsNullOrEmpty(efloor)) li = Enumerable.Range(0, lv.Count).Where(j => { string n = FloorName(k, j); return (n.StartsWith("B") ? n : n + "F") == efloor; }).DefaultIfEmpty(-1).First();
+                if (li < 0 && !float.IsNaN(eg)) { int j = Enumerable.Range(0, lv.Count).OrderBy(x => Mathf.Abs(lv[x] - eg)).First(); if (Mathf.Abs(lv[j] - eg) <= 0.35f) li = j; }
                 if (li < 0) { res.notes.Add($"문: {tag} {k.id}: 문 층 미확보(지면과 한 단 안의 층 없음) → 문 없음"); continue; }
                 float w = ic.entranceW, h = ic.entranceH;
                 if (len < w + 2 * d.frame + 0.1f) { res.notes.Add($"문: {tag} {k.id} 변 {ei} 길이 {len:0.0} m가 문 폭보다 짧음 → 문 없음"); continue; }
-                float sc = Mathf.Clamp(Vector2.Dot(e.pos - a, (bb - a) / len), w / 2 + d.frame, len - w / 2 - d.frame);
+                float sc = Mathf.Clamp(Vector2.Dot(ep - a, (bb - a) / len), w / 2 + d.frame, len - w / 2 - d.frame);
+                // 문 앞 외부 계단(추정): door_*가 있고 문 바닥이 문 앞 지면보다 한 단 넘게 높을 때 (문 종류 자료와 무관)
+                if (e.HasDoor)
+                {
+                    Vector2 dc = a + (bb - a) / len * sc, on = Polygon2D.OutwardNormal(a, bb);
+                    if (k.shape == "cylinder") on = (dc - Polygon2D.Centroid(o)).normalized;
+                    var ap = EntranceApproach.Make(b, i, dc, on, lv[li], terrain, w + 2 * FacadeConfig.D("approach_side_m"), o);
+                    if (ap != null)
+                    {
+                        if (parent == null) { parent = new GameObject("Doors").transform; parent.SetParent(lod0, false); }
+                        EntranceApproach.Place(ap, parent, pivot, meshes, i); EntranceApproach.Last[b.code] = ap;
+                        lods[0].AddRange(parent.Find($"Approach_{i}").GetComponentsInChildren<Renderer>());
+                        res.notes.Add($"{tag}: {ap.note}");
+                    }
+                }
+                var zone = bWalls.FirstOrDefault(w => w.blockId == k.id && FacadePlan.Resolve(w, k, o, out _) == edgeKey && !string.IsNullOrEmpty(w.entrance));
+                string text = (e.note ?? "") + " " + (e.doorBasis ?? "") + " / " + (zone?.entrance ?? "");
+                bool glass = text.Contains("유리"), steel = text.Contains("철문");
+                if (!glass && !steel) { res.notes.Add($"문: {tag} {k.id} 변 {ei}: 문 종류 자료 없음(메모·구역 문장에 유리/철문 없음) → 문 없음"); continue; }
                 (Material frame, Material glass) mats = wallMats.TryGetValue((k.id, edgeKey), out var wm) ? wm : (GreyboxMaterials.Get("Fa_" + ColorUtility.ToHtmlStringRGB(FacadeConfig.DefaultFrame), FacadeConfig.DefaultFrame, 0.2f), GreyboxMaterials.Get("Fa_" + ColorUtility.ToHtmlStringRGB(FacadeConfig.DefaultGlass) + "_glass", FacadeConfig.DefaultGlass, FacadeConfig.D("glass_smoothness")));
                 if (parent == null) { parent = new GameObject("Doors").transform; parent.SetParent(lod0, false); }
-                string fl = FloorName(k, li), why = $"{tag}: \"{(glass ? "유리" : "철문")}\" ({(text.IndexOf(glass ? "유리" : "철문") < (e.note ?? "").Length ? "출입구 메모" : $"관측 구역 {zone.face}/{zone.zone} 문장")})";
+                string fl = FloorName(k, li), why = $"{tag}: \"{(glass ? "유리" : "철문")}\" ({(text.IndexOf(glass ? "유리" : "철문") < (e.note ?? "").Length ? "출입구 메모" : text.IndexOf(glass ? "유리" : "철문") < (e.note ?? "").Length + 1 + (e.doorBasis ?? "").Length ? "문 위치 근거(door_basis)" : $"관측 구역 {zone.face}/{zone.zone} 문장")})";
                 var dm = FacadeModules.Door(w, h, glass);
                 var go = FacadeModules.PlaceOnWall(parent, pivot, dm, new[] { mats.frame, mats.glass }, a, bb, sc - w / 2, sc + w / 2, lv[li], 0,
                     new MakeSchool.Buildings.FacadeModule { kind = glass ? "door_glass" : "door_steel", blockId = k.id, floor = fl, edge = edgeKey, s = sc - w / 2, width = w, height = h, basis = why + ", 폭·높이는 실내 출입구 값(추정(임시))" }, $"Door_{i}_{idx++}");
                 lods[0].Add(go.GetComponent<MeshRenderer>()); res.doors++; res.lod0 += dm.triangles.Length / 3;
                 res.notes.Add($"문: {tag} → {k.id} 변 {ei} {fl}층 {(glass ? "유리문" : "철문")} — {why}");
-                bool canopy = (e.note ?? "").Contains("캐노피") || zone != null && zone.entrance.Contains("캐노피 출입구") && !new[] { "왼쪽", "오른쪽", "옆" }.Any(zone.entrance.Contains);
+                bool canopy = (e.note ?? "").Contains("캐노피") || (e.doorBasis ?? "").Contains("캐노피") || zone != null && zone.entrance.Contains("캐노피 출입구") && !new[] { "왼쪽", "오른쪽", "옆" }.Any(zone.entrance.Contains);
                 if (!canopy) continue;
                 float cw = w + 2 * d.frame + 2 * d.canopySide;
                 var cm = FacadeModules.Canopy(cw, d.canopyDepth, d.canopyThick);

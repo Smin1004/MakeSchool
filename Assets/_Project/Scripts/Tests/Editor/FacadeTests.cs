@@ -178,6 +178,40 @@ namespace MakeSchool.Tests
                 Assert.AreEqual(m.floor == "2" ? 2f : 0f, m.transform.position.z, 0.01f, $"{m.floor}층 창 모듈은 그 층 벽면에");
         }
 
+        /// <summary>door_*: 벽에서 떨어진 출입구는 데이터의 문 점에 문을 두고, 문 바닥이 지면보다 한 단 넘게 높으면 문 앞 외부 계단(추정)과 1 m 넘으면 양옆 난간.</summary>
+        [Test]
+        public void DoorFieldsPutTheDoorOnTheWallWithApproachStairs()
+        {
+            string e = "{\"x\":10,\"z\":-8,\"ground_y\":-1.5,\"note\":\"유리 출입구\",\"door_block_id\":\"M\",\"door_edge\":0,\"door_x\":12,\"door_z\":0,\"door_floor\":\"1F\",\"door_floor_y\":0,\"door_rise_m\":1.5,\"door_basis\":\"시험\"}";
+            EntranceApproach.Last.Clear();
+            Make(Plan(Zone("main", -1, "", "")), Main, e);
+            var door = Modules().Single(m => m.kind == "door_glass");
+            var mid = door.transform.TransformPoint(Shared(door).bounds.center);
+            Assert.AreEqual(12f, mid.x, 0.01f, "문 = 데이터의 문 점(출입구 점 x 10이 아님)");
+            var ap = EntranceApproach.Last[Code];
+            Assert.AreEqual(9, ap.steps, "1.5 m / 최대 단 0.17 m");
+            Assert.AreEqual(-1.5f, ap.footY, 1e-3f, "지형이 없으면 출입구 지면");
+            var go = _prefab.transform.Find("LOD0/Doors/Approach_0");
+            Assert.IsNotNull(go.GetComponent<MeshCollider>());
+            Assert.AreEqual(0f, go.GetComponent<MeshFilter>().sharedMesh.bounds.max.y + _prefab.transform.position.y, 0.01f, "참 윗면 = 문 바닥");
+            Assert.AreEqual(2, go.GetComponentsInChildren<MakeSchool.Buildings.FacadeModule>().Count(m => m.kind == "railing"), "1 m 넘으면 양옆 난간");
+        }
+
+        /// <summary>출입구 점이 벽 법선에서 30° 넘게 옆이면 계단은 참에서 꺾어 벽을 따라 그쪽으로 내려간다(참 깊이 = 계단 폭, 계단은 벽에 붙음).</summary>
+        [Test]
+        public void ApproachStairsTurnAlongTheWallWhenTheEntranceIsToTheSide()
+        {
+            string e = "{\"x\":4,\"z\":-6,\"ground_y\":-1.5,\"note\":\"유리 출입구\",\"door_block_id\":\"M\",\"door_edge\":0,\"door_x\":12,\"door_z\":0,\"door_floor\":\"1F\",\"door_floor_y\":0,\"door_rise_m\":1.5,\"door_basis\":\"시험\"}";
+            EntranceApproach.Last.Clear();
+            Make(Plan(Zone("main", -1, "", "")), Main, e);
+            var ap = EntranceApproach.Last[Code];
+            Assert.AreEqual(0f, Vector2.Dot(ap.dir, ap.n), 1e-3f, "벽을 따라");
+            Assert.Less(ap.dir.x, 0f, "출입구 점(x 4) 쪽");
+            Assert.AreEqual(ap.width, ap.landing, 1e-3f, "참 깊이 = 계단 폭");
+            Assert.AreEqual(ap.width / 2, Vector2.Dot(ap.foot - ap.door, ap.n), 1e-3f, "계단 가운데 줄은 벽에서 폭/2(벽에 붙음)");
+            Assert.AreEqual(9, ap.steps);
+        }
+
         /// <summary>문·캐노피는 데이터 문장에 있을 때만: "유리" → 유리문, "캐노피" → 문 위 캐노피. 종류가 없으면 문 없음.</summary>
         [Test]
         public void DoorsAndCanopiesOnlyFromTheData()
