@@ -197,6 +197,25 @@ namespace MakeSchool.Tests
             Assert.AreEqual(2, go.GetComponentsInChildren<MakeSchool.Buildings.FacadeModule>().Count(m => m.kind == "railing"), "1 m 넘으면 양옆 난간");
         }
 
+        /// <summary>패턴 vertical_staggered(호천관 N면 관측 "세로로 긴 좁은 창이 층마다 엇갈려 배치"): 좁고 긴 창, 층마다 피치/2 엇갈림. 띠창으로 바꾸지 않는다.</summary>
+        [Test]
+        public void VerticalStaggeredWindowsShiftHalfAPitchEveryOtherFloor()
+        {
+            const string text = "세로로 긴 좁은 창이 층마다 엇갈려 배치";
+            Assert.AreEqual(FacadePlan.Kind.Staggered, FacadePlan.Classify(text, "", -1, out string why));
+            StringAssert.Contains("패턴은 관측", why);
+            Make(Plan(Zone("main", -1, text, "")));
+            float pitch = FacadeConfig.D("staggered_pitch_m"), w = FacadeConfig.D("staggered_window_w_m");
+            float[] S(string fl) => Modules().Where(m => m.kind == "window" && m.floor == fl).Select(m => m.s).OrderBy(x => x).ToArray();
+            var f1 = S("1"); var f2 = S("2"); var f3 = S("3");
+            Assert.Greater(f1.Length, 1);
+            Assert.AreEqual(f1.Length, f2.Length);
+            Assert.AreEqual(pitch / 2, f2[0] - f1[0], 0.01f, "2층은 반 칸 엇갈림");
+            Assert.AreEqual(f1[0], f3[0], 0.01f, "3층은 1층과 같은 자리");
+            Assert.AreEqual(pitch, f1[1] - f1[0], 0.01f);
+            Assert.IsTrue(Modules().Where(m => m.kind == "window").All(m => Mathf.Abs(m.width - w) < 0.01f && m.height > m.width * 2), "세로로 긴 좁은 창");
+        }
+
         /// <summary>출입구 점이 벽 법선에서 30° 넘게 옆이면 계단은 참에서 꺾어 벽을 따라 그쪽으로 내려간다(참 깊이 = 계단 폭, 계단은 벽에 붙음).</summary>
         [Test]
         public void ApproachStairsTurnAlongTheWallWhenTheEntranceIsToTheSide()

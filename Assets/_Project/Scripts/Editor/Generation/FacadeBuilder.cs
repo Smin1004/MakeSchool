@@ -20,7 +20,7 @@ namespace MakeSchool.EditorTools.Generation
         /// <summary>공용 모듈 배치(LOD0): 창·커튼월 한 개씩. inset = 물린 층에서 벽이 들어간 거리, glass = 벽면에서 유리까지(모듈 유리 면).</summary>
         public class Placement { public FacadePlan.Kind kind; public Vector2 a, b; public float s0, s1, y0, y1, inset; public int cols, floor; public bool curve; }
         public readonly List<Placement> modules = new();
-        readonly float liteMax;
+        readonly float liteMax, stW, stH, stPitch;
 
         public FacadeBuilder(MeshBuilder mb, int glassSub, int frameSub)
         {
@@ -29,6 +29,7 @@ namespace MakeSchool.EditorTools.Generation
             float F(string k) => (float)d[k];
             sill = F("sill_m"); head = F("head_gap_m"); margin = F("edge_margin_m"); pier = F("pier_m"); minW = F("min_window_m");
             liteMax = F("window_lite_max_m");
+            stW = F("staggered_window_w_m"); stH = F("staggered_window_h_m"); stPitch = F("staggered_pitch_m");
             off = F("glass_offset_m"); frame = F("frame_m"); mSpace = F("mullion_spacing_m"); mWidth = F("mullion_width_m"); mDepth = F("mullion_depth_m");
         }
 
@@ -62,6 +63,22 @@ namespace MakeSchool.EditorTools.Generation
                     Box(P(0, y0), P(len, y0), y0, y0 + mWidth, n, dir);
                     continue;
                 }
+                if (kind == FacadePlan.Kind.Staggered)
+                {
+                    // 세로로 긴 좁은 창, 층마다 반 칸(피치/2) 엇갈림. 개수는 bays(있으면) 아니면 벽에 피치로 들어가는 만큼. 치수는 추정(임시)
+                    float fh = y1 - y0, h = Mathf.Min(stH, fh - 0.6f); if (h < 0.5f) continue;
+                    float sy0 = y0 + (fh - h) * 0.5f, sm = segmentOfCurve ? 0 : Mathf.Min(margin, len * 0.25f), su = len - 2 * sm;
+                    int sn = bays > 0 ? bays : Mathf.FloorToInt((su - stW - stPitch * 0.5f) / stPitch) + 1;
+                    float sp = bays > 0 ? (su - stW) / Mathf.Max(0.5f, bays - 0.5f) : stPitch;
+                    if (sn < 1 || sp < stW + 0.1f || su < stW + sp * 0.5f)
+                    {
+                        if (f == 1) notes.Add($"{w.building}/{w.face}/{w.zone} {k.id}: 벽 길이 {len:0.0} m에 엇갈린 세로창이 들어가지 않아 창 없음");
+                        continue;
+                    }
+                    float st0 = sm + (su - ((sn - 1) * sp + sp * 0.5f + stW)) * 0.5f + (f % 2 == 0 ? sp * 0.5f : 0);
+                    for (int c = 0; c < sn; c++) Window(st0 + c * sp, st0 + c * sp + stW, sy0, sy0 + h);
+                    continue;
+                }
                 float wy0 = y0 + sill, wy1 = y1 - head;
                 if (wy1 - wy0 < 0.3f) continue;
                 float m = segmentOfCurve ? 0 : Mathf.Min(margin, len * 0.25f), usable = len - 2 * m;
@@ -73,20 +90,22 @@ namespace MakeSchool.EditorTools.Generation
                     cnt = 1; ww = usable;
                 }
                 if (ww < minW) continue;
-                for (int c = 0; c < cnt; c++)
+                for (int c = 0; c < cnt; c++) Window(m + c * (ww + pier), m + c * (ww + pier) + ww, wy0, wy1);
+
+                void Window(float s0, float s1, float q0, float q1)
                 {
-                    float s0 = m + c * (ww + pier), s1 = s0 + ww;
-                    Quad(_glass, P(s0, wy0), P(s1, wy0), P(s1, wy1), P(s0, wy1), N3);
-                    spans.Add((a, b, s0, s1, wy0, wy1));
-                    modules.Add(new Placement { kind = kind, a = a, b = b, s0 = s0, s1 = s1, y0 = wy0, y1 = wy1, inset = inset((y0 + y1) * 0.5f), cols = segmentOfCurve ? 1 : Mathf.Max(1, Mathf.CeilToInt(ww / liteMax - 1e-3f)), floor = f, curve = segmentOfCurve });
+                    float qw = s1 - s0;
+                    Quad(_glass, P(s0, q0), P(s1, q0), P(s1, q1), P(s0, q1), N3);
+                    spans.Add((a, b, s0, s1, q0, q1));
+                    modules.Add(new Placement { kind = kind, a = a, b = b, s0 = s0, s1 = s1, y0 = q0, y1 = q1, inset = inset((y0 + y1) * 0.5f), cols = segmentOfCurve ? 1 : Mathf.Max(1, Mathf.CeilToInt(qw / liteMax - 1e-3f)), floor = f, curve = segmentOfCurve });
                     windows++;
-                    if (segmentOfCurve) continue;
+                    if (segmentOfCurve) return;
                     // 테두리 (유리보다 조금 앞)
                     float e = 0.005f;
-                    Quad(_frame, P(s0 - frame, wy0 - frame, e), P(s1 + frame, wy0 - frame, e), P(s1 + frame, wy0, e), P(s0 - frame, wy0, e), N3);
-                    Quad(_frame, P(s0 - frame, wy1, e), P(s1 + frame, wy1, e), P(s1 + frame, wy1 + frame, e), P(s0 - frame, wy1 + frame, e), N3);
-                    Quad(_frame, P(s0 - frame, wy0, e), P(s0, wy0, e), P(s0, wy1, e), P(s0 - frame, wy1, e), N3);
-                    Quad(_frame, P(s1, wy0, e), P(s1 + frame, wy0, e), P(s1 + frame, wy1, e), P(s1, wy1, e), N3);
+                    Quad(_frame, P(s0 - frame, q0 - frame, e), P(s1 + frame, q0 - frame, e), P(s1 + frame, q0, e), P(s0 - frame, q0, e), N3);
+                    Quad(_frame, P(s0 - frame, q1, e), P(s1 + frame, q1, e), P(s1 + frame, q1 + frame, e), P(s0 - frame, q1 + frame, e), N3);
+                    Quad(_frame, P(s0 - frame, q0, e), P(s0, q0, e), P(s0, q1, e), P(s0 - frame, q1, e), N3);
+                    Quad(_frame, P(s1, q0, e), P(s1 + frame, q0, e), P(s1 + frame, q1, e), P(s1, q1, e), N3);
                 }
             }
         }
