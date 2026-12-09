@@ -666,6 +666,11 @@ namespace MakeSchool.EditorTools.Generation
             WriteRoute(L, c);
             Last[code] = L;
             log.Add($"내부 {code}: {floors}개 층, 계단실 {L.cores.Count}개{(L.round != null ? " + 원통 1개" : "")}, 부속 블록 {L.annexes.Count}개(막힌 창 {L.annexes.Sum(A => CheckWindows(A, c).Count)}개), 표지 {L.signs.Count}개, 막힌 창 {CheckWindows(L, c).Count}개");
+            {
+                var fp = FacadePlan.Load(); int ne = 0, nok = 0, nb = 0;
+                foreach (var X in L.annexes.Prepend(L)) { var r = CheckWindowDepth(X, c, fp); ne += r.ext; nok += r.ok; nb += r.bad.Count; }
+                if (ne > 0) log.Add($"  내부 {code} 창 깊이 검사: 외관 모듈 창 {ne}개, 실내 유리 면과 맞음 {nok}개, 어긋남 {nb}개");
+            }
             foreach (var A in L.annexes) foreach (var n in A.notes) log.Add($"  내부 {code} [{A.main.id}] {n}");
             foreach (var n in L.notes) log.Add($"  내부 {code} {n}");
             return log;
@@ -1199,6 +1204,71 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         /// <summary>관측 입면의 창 앞에 실내 벽이 닿는지: 창 구간 안에서 바깥벽에 0.6 m 이내로 다가온 실내 벽(칸막이·계단실 벽) 끝.</summary>
+        /// <summary>
+        /// 창 깊이 검사: 외관 모듈 창(유리 = 벽면 + glass_offset − 물린 거리)과 실내 쪽 창 유리(벽면 안쪽 마감 + 0.01 m)가
+        /// 같은 변·같은 자리(변 위 거리·높이 ±0.02 m)에 있고, 두 유리 면 사이가 벽 두께(안쪽 마감 + glass_offset + 0.01) ± 0.05 m인지 본다.
+        /// 원통 곡면 조각은 실내 창을 만들지 않으므로 뺀다. 결과: (외관 창 수, 맞는 수, 어긋난 목록)
+        /// </summary>
+        public static (int ext, int ok, List<string> bad) CheckWindowDepth(Layout L, Cfg c, FacadePlan plan)
+        {
+            var bad = new List<string>(); int n = 0, ok = 0;
+            float off = FacadeConfig.D("glass_offset_m"), expect = c.lining + off + 0.01f;
+            var berm = L.main.bermed;
+            foreach (var p in BuildingGenerator.ExteriorModules(L.main, plan).Where(p => !p.curve))
+            {
+                Vector2 ea = p.a, eb = p.b;
+                var be = berm.FirstOrDefault(x => Mathf.Abs(Vector2.Dot((eb - ea).normalized, (x.b - x.a).normalized)) > 0.99f && Polygon2D.DistanceToSegment((ea + eb) / 2, x.a, x.b) < 1.5f);
+                if (be != null && p.y1 <= L.main.groundFloorY + be.aboveFloorMax + 0.01f) continue; // 흙에 묻힌 창 (실내 창 없음)
+                n++;
+                var m = L.windows.FirstOrDefault(w => (w.a - p.a).sqrMagnitude < 1e-4f && (w.b - p.b).sqrMagnitude < 1e-4f && Mathf.Abs(w.s0 - p.s0) < 0.02f && Mathf.Abs(w.s1 - p.s1) < 0.02f && Mathf.Abs(w.y1 - p.y1) < 0.02f && w.y0 >= p.y0 - 0.02f);
+                string at = $"{L.main.id} ({(p.a + p.b).x / 2:0.0}, {(p.a + p.b).y / 2:0.0}) {p.floor}층 s {p.s0:0.00}~{p.s1:0.00}";
+                if (m == default) { bad.Add($"{at}: 실내 쪽 유리 없음"); continue; }
+                float sep = off - p.inset + c.lining + 0.01f;
+                if (Mathf.Abs(sep - expect) > 0.05f) { bad.Add($"{at}: 두 유리 면 사이 {sep:0.00} m (벽 두께 {expect:0.00} m와 다름, 물린 층 {p.inset:0.00} m){(sep <= 0 ? " — 실내 유리가 바깥 유리보다 밖" : "")}"); continue; }
+                ok++;
+            }
+            return (n, ok, bad);
+        }
+
+        /// <summary>
+        /// 1층 복도 캡처 위치: 출입구의 장축 위치에서 복도 축(vc) 위 점. 그 점이 계단실(0.6 m 여유)·원통 안이거나 안쪽 외곽선 0.5 m 안쪽이 아니면,
+        /// 복도 축을 따라 0.25 m씩 양쪽으로 옮겨 가장 가까운 빈 곳을 쓴다.
+        /// </summary>
+        public static Vector2 CorridorViewPoint(Layout L)
+        {
+            var shrink = Polygon2D.Offset(L.inner, -0.5f);
+            var cores = L.cores.Select(q => Rect(L, Mathf.Min(q.near, q.far) - 0.6f, Mathf.Max(q.near, q.far) + 0.6f, q.v0 - 0.6f, q.v1 + 0.6f)).ToList();
+            bool Free(Vector2 p) => Polygon2D.Contains(shrink, p) && !cores.Any(r => Polygon2D.Contains(r, p)) && (L.round == null || (p - L.round.center).magnitude > L.round.R + 0.6f);
+            float u0 = L.U(L.entrance);
+            for (int i = 0; i < 400; i++)
+                foreach (int sg in new[] { 1, -1 })
+                {
+                    var p = L.W(u0 + sg * i * 0.25f, L.vc);
+                    if (Free(p)) return p;
+                }
+            return L.W(u0, L.vc);
+        }
+
+        /// <summary>복도 캡처 시점: CorridorViewPoint에서 복도 축(±u) 중 막히지 않고 더 길게 트인 쪽을 본다(계단실 문을 정면으로 보지 않게).</summary>
+        public static (Vector2 p, Vector2 dir) CorridorView(Layout L)
+        {
+            var p = CorridorViewPoint(L);
+            var shrink = Polygon2D.Offset(L.inner, -0.5f);
+            var cores = L.cores.Select(q => Rect(L, Mathf.Min(q.near, q.far), Mathf.Max(q.near, q.far), q.v0, q.v1)).ToList();
+            float Run(int sg)
+            {
+                float d = 0;
+                while (d < 200f)
+                {
+                    var q = p + L.u * sg * (d + 0.25f);
+                    if (!Polygon2D.Contains(shrink, q) || cores.Any(r => Polygon2D.Contains(r, q)) || (L.round != null && (q - L.round.center).magnitude < L.round.R)) break;
+                    d += 0.25f;
+                }
+                return d;
+            }
+            return (p, Run(1) >= Run(-1) ? L.u : -L.u);
+        }
+
         public static List<string> CheckWindows(Layout L, Cfg c)
         {
             var res = new List<string>();
@@ -1242,6 +1312,14 @@ namespace MakeSchool.EditorTools.Generation
                 var bad = CheckWindows(L, c);
                 sb.AppendLine($"- 창 검사(관측 입면의 창 {L.windows.Count}개 × 층): 실내 벽에 막힌 창 **{bad.Count}개**");
                 foreach (var x in bad.Take(20)) sb.AppendLine("  - " + x);
+                var fp = FacadePlan.Load();
+                foreach (var X in L.annexes.Prepend(L))
+                {
+                    var (ne, nok, dbad) = CheckWindowDepth(X, c, fp);
+                    if (ne == 0) continue;
+                    sb.AppendLine($"- 창 깊이 검사({X.main.id}): 외관 모듈 창 {ne}개 중 실내 유리 면과 맞는 창 {nok}개, 어긋난 창 **{dbad.Count}개** (벽 두께 = 안쪽 마감 {c.lining} m + 유리 띄움 {FacadeConfig.D("glass_offset_m")} m + 0.01 m)");
+                    foreach (var x in dbad.Take(10)) sb.AppendLine("  - " + x);
+                }
                 if (L.bermedWindows > 0) sb.AppendLine($"- 흙에 묻히는 변(earth_bermed)의 창 {L.bermedWindows}개는 묻힌 높이(1층 바닥 + 데이터의 최대 지형 높이)까지 창 검사에서 제외");
                 if (L.dropped > 0) sb.AppendLine($"- 창과 거의 나란해 창 앞을 막는 벽 {L.dropped}곳은 만들지 않음 (가정)");
                 if (L.trimmed > 0) sb.AppendLine($"- 창 앞에서 실내 벽 끝을 띄운 곳 {L.trimmed}곳 (가정: 창이 있는 바깥벽에 칸막이가 닿지 않게 0.4 m 틈)");

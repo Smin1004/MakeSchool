@@ -25,7 +25,7 @@ namespace MakeSchool.EditorTools.Generation
 
         public class Wall
         {
-            public string building, face, zone, blockId, colorKey, why;
+            public string building, face, zone, blockId, colorKey, why, entrance;
             public Vector2 a, b; public bool cylinder;
             public Kind kind; public int bays;
             public List<FloorRule> bands = new();
@@ -117,7 +117,7 @@ namespace MakeSchool.EditorTools.Generation
                             {
                                 building = code, face = face, zone = zid, blockId = S(e, "block_id"), cylinder = I(e, "edge") < 0,
                                 a = new Vector2(e["x0"].Value<float>(), e["z0"].Value<float>()), b = new Vector2(e["x1"].Value<float>(), e["z1"].Value<float>()),
-                                kind = kind, bays = bays, bands = bandRules, colorKey = $"{code}/{face}/{zid}", why = full,
+                                kind = kind, bays = bays, bands = bandRules, colorKey = $"{code}/{face}/{zid}", why = full, entrance = S(z, "entrance"),
                             };
                             plan.walls.Add(w);
                             plan.rows.Add(new Row { building = code, face = face, zone = zid, edge = en, result = full, wall = w });

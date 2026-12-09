@@ -17,6 +17,10 @@ namespace MakeSchool.EditorTools.Generation
         public int windows;
         /// <summary>만든 창·커튼월 판 (변 a→b, 변 위 s0~s1, 높이 y0~y1). 실내 벽 검사에 쓴다.</summary>
         public readonly List<(Vector2 a, Vector2 b, float s0, float s1, float y0, float y1)> spans = new();
+        /// <summary>공용 모듈 배치(LOD0): 창·커튼월 한 개씩. inset = 물린 층에서 벽이 들어간 거리, glass = 벽면에서 유리까지(모듈 유리 면).</summary>
+        public class Placement { public FacadePlan.Kind kind; public Vector2 a, b; public float s0, s1, y0, y1, inset; public int cols, floor; public bool curve; }
+        public readonly List<Placement> modules = new();
+        readonly float liteMax;
 
         public FacadeBuilder(MeshBuilder mb, int glassSub, int frameSub)
         {
@@ -24,6 +28,7 @@ namespace MakeSchool.EditorTools.Generation
             var d = FacadeConfig.Defaults;
             float F(string k) => (float)d[k];
             sill = F("sill_m"); head = F("head_gap_m"); margin = F("edge_margin_m"); pier = F("pier_m"); minW = F("min_window_m");
+            liteMax = F("window_lite_max_m");
             off = F("glass_offset_m"); frame = F("frame_m"); mSpace = F("mullion_spacing_m"); mWidth = F("mullion_width_m"); mDepth = F("mullion_depth_m");
         }
 
@@ -46,6 +51,7 @@ namespace MakeSchool.EditorTools.Generation
                 {
                     Quad(_glass, P(0, y0), P(len, y0), P(len, y1), P(0, y1), N3);
                     spans.Add((a, b, 0, len, y0, y1));
+                    modules.Add(new Placement { kind = kind, a = a, b = b, s0 = 0, s1 = len, y0 = y0, y1 = y1, inset = inset((y0 + y1) * 0.5f), cols = Mathf.Max(1, Mathf.RoundToInt(len / mSpace)), floor = f, curve = segmentOfCurve });
                     if (segmentOfCurve) { Box(P(0, y0), P(len, y0), y0, y0 + mWidth, n, dir); continue; }
                     int cols = Mathf.Max(1, Mathf.RoundToInt(len / mSpace));
                     for (int c = 0; c <= cols; c++)
@@ -72,6 +78,7 @@ namespace MakeSchool.EditorTools.Generation
                     float s0 = m + c * (ww + pier), s1 = s0 + ww;
                     Quad(_glass, P(s0, wy0), P(s1, wy0), P(s1, wy1), P(s0, wy1), N3);
                     spans.Add((a, b, s0, s1, wy0, wy1));
+                    modules.Add(new Placement { kind = kind, a = a, b = b, s0 = s0, s1 = s1, y0 = wy0, y1 = wy1, inset = inset((y0 + y1) * 0.5f), cols = segmentOfCurve ? 1 : Mathf.Max(1, Mathf.CeilToInt(ww / liteMax - 1e-3f)), floor = f, curve = segmentOfCurve });
                     windows++;
                     if (segmentOfCurve) continue;
                     // 테두리 (유리보다 조금 앞)

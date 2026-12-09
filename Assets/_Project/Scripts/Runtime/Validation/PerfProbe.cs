@@ -88,6 +88,11 @@ namespace MakeSchool.Validation
                 string C(int i) => counts[i] > 0 ? (sums[i] / counts[i]).ToString("0", ci) : "측정 못 함";
                 sb.Append($"| {v.name} | {(1000f / avg).ToString("0", ci)} | {(1000f / low).ToString("0", ci)} | {avg.ToString("0.00", ci)} | {C(0)} | {C(1)} | {C(2)} | {C(3)} |\n");
             }
+            // VRAM 가늠: 로드된 텍스처 메모리(릴리스 빌드에서도 잼). 그래픽 드라이버 할당량은 개발 빌드에서만 값이 나옴
+            var ci2 = CultureInfo.InvariantCulture;
+            long drv = UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver();
+            sb.Append($"\n- 텍스처 메모리(Texture.currentTextureMemory): {(Texture.currentTextureMemory / 1048576.0).ToString("0.0", ci2)} MB, 텍스처 수 {Resources.FindObjectsOfTypeAll<Texture2D>().Length}");
+            sb.Append($", 그래픽 드라이버 할당: {(drv > 0 ? (drv / 1048576.0).ToString("0.0", ci2) + " MB" : "릴리스 빌드라 못 잼")}, GPU 전용 메모리(SystemInfo): {SystemInfo.graphicsMemorySize} MB\n");
             File.WriteAllText(_out, sb.ToString(), new UTF8Encoding(false));
             Application.Quit(0);
         }

@@ -36,6 +36,7 @@ namespace MakeSchool.EditorTools
             var model = LoadModel();
             var terrain = LoadTerrain(model);
             var log = new List<string>();
+            FacadeModules.Begin();
             log.AddRange(model.warnings.ConvertAll(w => "데이터: " + w));
             log.AddRange(TerrainGenerator.GenerateTerrain(model, terrain));
             log.AddRange(TerrainGenerator.GenerateSurroundings(model, terrain));
@@ -46,6 +47,7 @@ namespace MakeSchool.EditorTools
                 log.Add($"{r.code}: 삼각형 LOD0 {r.lod0} / LOD1 {r.lod1} / LOD2 {r.lod2}, 관측 입면을 적용한 벽 {r.facadeWalls}개(색만 포함), 창 {r.windows}개 → {r.prefabPath}");
                 foreach (var n in r.notes) log.Add($"  {r.code} {n}");
             }
+            log.Add(FacadeModules.End());
             foreach (var e in SupportCheck.Run(model)) if (!e.Ok) { log.Add("경고 " + e); Debug.LogWarning("[MakeSchool] " + e); }
             log.AddRange(CampusSceneBuilder.Build(model, terrain));
             log.AddRange(InteriorGenerator.GenerateAll(model));

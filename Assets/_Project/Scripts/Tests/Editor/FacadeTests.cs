@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace MakeSchool.Tests
 {
-    /// <summary>입면 v2: facade_rules 해석, 창·커튼월 메시, LOD. 시험용 건물 T96_Test와 시험용 규칙만 쓴다.</summary>
+    /// <summary>입면 v2: facade_rules 해석, 창·커튼월 메시(LOD1 평면 입면), 공용 모듈(LOD0), 문·캐노피. 시험용 건물 T96_Test와 시험용 규칙만 쓴다.</summary>
     public class FacadeTests
     {
         const string Code = "T96_Test", Dir = ProjectPaths.Buildings + "/" + Code;
@@ -24,19 +24,22 @@ namespace MakeSchool.Tests
             "{\"label\":\"띠\",\"floor_from\":" + from + ",\"floor_to\":" + to + ",\"window_type\":\"" + window + "\",\"curtain_wall\":\"" + curtain + "\"}";
         static FacadePlan Plan(params string[] zones) => FacadePlan.Parse("{\"meta\":{\"version\":\"시험\"},\"buildings\":[{\"code\":\"" + Code
             + "\",\"faces\":[{\"face\":\"S\",\"status\":\"observed\",\"zones\":[" + string.Join(",", zones) + "]},{\"face\":\"N\",\"status\":\"placeholder\",\"zones\":[]}]}]}");
-        static BuildingSpec Load(string blocks = Main) => CampusDataLoader.Load("{\"meta\":{\"elevation_datum_m\":40.0},\"buildings\":[{\"code\":\"" + Code + "\",\"ground_floor_y\":0,\"blocks\":[" + blocks + "]}]}").buildings[0];
+        static BuildingSpec Load(string blocks = Main, string entrances = "") => CampusDataLoader.Load("{\"meta\":{\"elevation_datum_m\":40.0},\"buildings\":[{\"code\":\"" + Code + "\",\"ground_floor_y\":0,\"blocks\":[" + blocks + "],\"entrances\":[" + entrances + "]}]}").buildings[0];
 
         BuildingGenerator.Result _res; GameObject _prefab;
 
         [SetUp] public void SetUp() => EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        [TearDown] public void TearDown() => AssetDatabase.DeleteAsset(Dir);
+        [TearDown] public void TearDown() { AssetDatabase.DeleteAsset(Dir); FacadeModules.DiscardScratch(); }
 
-        Mesh Make(FacadePlan plan, string blocks = Main)
+        /// <summary>생성하고 LOD1의 평면 입면 메시를 돌려준다(없으면 null).</summary>
+        Mesh Make(FacadePlan plan, string blocks = Main, string entrances = "")
         {
-            _res = BuildingGenerator.Generate(Load(blocks), null, plan);
+            _res = BuildingGenerator.Generate(Load(blocks, entrances), null, plan);
             _prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ProjectPaths.BuildingPrefab(Code));
-            return _prefab.transform.Find("LOD0/M_Facade")?.GetComponent<MeshFilter>().sharedMesh;
+            return _prefab.transform.Find("LOD1/M_Facade")?.GetComponent<MeshFilter>().sharedMesh;
         }
+
+        MakeSchool.Buildings.FacadeModule[] Modules() => _prefab.GetComponentsInChildren<MakeSchool.Buildings.FacadeModule>(true);
 
         [Test]
         public void ClassifyReadsOnlyWhatIsWritten()
@@ -116,19 +119,70 @@ namespace MakeSchool.Tests
         }
 
         [Test]
-        public void LodsAreMassWithWindowsThenMassWithBandsThenMassOnly()
+        public void LodsAreModulesThenFlatFacadeThenMassOnly()
         {
             Make(Plan(Zone("main", 3, "격자 창", "")));
             var lods = _prefab.GetComponent<LODGroup>().GetLODs();
             Assert.AreEqual(3, lods.Length);
-            Assert.IsTrue(lods[0].renderers.Any(r => r.name == "M_Facade"));
-            Assert.IsFalse(lods[1].renderers.Any(r => r.name == "M_Facade"));
+            Assert.AreEqual(9, lods[0].renderers.Count(r => r.GetComponent<MakeSchool.Buildings.FacadeModule>() != null), "LOD0 = 매스 + 창 모듈 9개");
+            Assert.IsFalse(lods[0].renderers.Any(r => r.name == "M_Facade"));
+            Assert.IsTrue(lods[1].renderers.Any(r => r.name == "M_Facade"), "LOD1 = 매스 + 평면 입면");
+            Assert.IsFalse(lods[1].renderers.Any(r => r.GetComponent<MakeSchool.Buildings.FacadeModule>() != null));
             var l2 = lods[2].renderers.Single();
             Assert.AreEqual("LOD2", l2.transform.parent.name);
-            Assert.IsNull(l2.GetComponent<Collider>()); Assert.IsNull(_prefab.transform.Find("LOD0/M_Facade").GetComponent<Collider>());
+            Assert.IsNull(l2.GetComponent<Collider>()); Assert.IsNull(_prefab.transform.Find("LOD1/M_Facade").GetComponent<Collider>());
             int T(Renderer r) => r.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3;
-            Assert.Less(T(l2), T(lods[1].renderers.Single()));
+            Assert.Less(T(l2), T(lods[1].renderers.Single(r => r.name == "M")));
             Assert.AreEqual(10.2f, l2.GetComponent<MeshFilter>().sharedMesh.bounds.max.y + _prefab.transform.position.y, 0.01f, "LOD2 최고 = top_y");
+        }
+
+        /// <summary>창 모듈: 같은 크기는 Shared/Facade의 메시 하나를 같이 쓰고, 앵커(블록·층·변)가 있고, 유리 면은 평면 입면과 같은 자리, 테두리는 벽에서 frame_depth_m 돌출.</summary>
+        [Test]
+        public void WindowModulesShareMeshesAndSitOnTheirAnchors()
+        {
+            Make(Plan(Zone("main", 3, "격자 창", "")));
+            var ms = Modules();
+            Assert.AreEqual(9, ms.Length);
+            Assert.AreEqual(1, ms.Select(m => m.GetComponent<MeshFilter>().sharedMesh).Distinct().Count(), "같은 크기 창은 공용 메시 하나");
+            Assert.AreEqual(FacadeModules.BundlePath, AssetDatabase.GetAssetPath(ms[0].GetComponent<MeshFilter>().sharedMesh));
+            CollectionAssert.AreEquivalent(new[] { "1", "2", "3" }, ms.Select(m => m.floor).Distinct());
+            Assert.IsTrue(ms.All(m => m.blockId == "M" && m.edge == 0 && m.kind == "window"));
+            Assert.IsTrue(ms.All(m => m.GetComponent<Collider>() == null));
+            Assert.IsTrue(ms.All(m => GameObjectUtility.GetStaticEditorFlags(m.gameObject).HasFlag(StaticEditorFlags.BatchingStatic)), "정적 배칭");
+            // 남쪽 벽(z = 0, 바깥 = −z): 유리 z = −glass_offset, 테두리 앞면 z = −frame_depth
+            float off = FacadeConfig.D("glass_offset_m"), fd = FacadeConfig.D("frame_depth_m");
+            foreach (var m in ms)
+            {
+                var mesh = m.GetComponent<MeshFilter>().sharedMesh; var tr = m.transform;
+                var zs = mesh.vertices.Select(v => tr.TransformPoint(v).z).ToList();
+                Assert.AreEqual(-fd, zs.Min(), 0.01f); Assert.AreEqual(0f, zs.Max(), 0.01f);
+                Assert.IsTrue(zs.Any(z => Mathf.Abs(z + off) < 0.01f), "유리 면");
+            }
+        }
+
+        [Test]
+        public void ModulesFollowARecessedWall()
+        {
+            string recessed = Main.Substring(0, Main.Length - 1) + ",\"recess_bands\":[{\"y0\":3,\"y1\":6,\"edges\":[{\"edge\":\"S\",\"x0\":0,\"z0\":0,\"x1\":20,\"z1\":0}],\"inset_m\":2}]}";
+            Make(Plan(Zone("main", 1, "창", "")), recessed);
+            foreach (var m in Modules())
+                Assert.AreEqual(m.floor == "2" ? 2f : 0f, m.transform.position.z, 0.01f, $"{m.floor}층 창 모듈은 그 층 벽면에");
+        }
+
+        /// <summary>문·캐노피는 데이터 문장에 있을 때만: "유리" → 유리문, "캐노피" → 문 위 캐노피. 종류가 없으면 문 없음.</summary>
+        [Test]
+        public void DoorsAndCanopiesOnlyFromTheData()
+        {
+            string e1 = "{\"x\":5,\"z\":-0.5,\"ground_y\":0,\"note\":\"유리 출입구 + 캐노피\"}", e2 = "{\"x\":15,\"z\":-0.5,\"ground_y\":0,\"note\":\"출입구\"}";
+            Make(Plan(Zone("main", -1, "", "")), Main, e1 + "," + e2);
+            var ms = Modules();
+            var door = ms.Single(m => m.kind.StartsWith("door"));
+            Assert.AreEqual("door_glass", door.kind); Assert.AreEqual("1", door.floor);
+            var c = door.GetComponent<MeshFilter>().sharedMesh.bounds; var mid = door.transform.TransformPoint(c.center);
+            Assert.AreEqual(5f, mid.x, 0.01f, "출입구 위치에 문 가운데"); Assert.AreEqual(0f, door.transform.position.y, 0.01f, "문 바닥 = 1층 바닥");
+            var canopy = ms.Single(m => m.kind == "canopy");
+            Assert.Greater(canopy.transform.position.y, door.height, "캐노피는 문 위");
+            Assert.IsTrue(_res.notes.Any(n => n.Contains("(15.0, -0.5)") && n.Contains("문 종류 자료 없음")));
         }
 
         [Test]

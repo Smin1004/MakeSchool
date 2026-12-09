@@ -61,6 +61,32 @@ namespace MakeSchool.EditorTools.Generation
                 string n = "Stairs_" + g.Key.Replace('/', '_');
                 Place(n, mb.ToMesh(n), GreyboxMaterials.Stairs, true);
             }
+            // 계단 난간(공용 모듈, 가정): 전체 높이차가 1 m 넘는 계단만 양옆에. 건물 계단 기준(높이 1 m 넘는 계단은 양옆 난간)을 옥외 계단에도 적용한 가정
+            var dm = FacadeModules.D; var railMat = GreyboxMaterials.Get("Railing", FacadeConfig.DefaultFrame, 0.3f);
+            Transform rails = null; int railCount = 0, railStairs = 0;
+            foreach (var g in t.stairs.GroupBy(s => s.id))
+            {
+                float rise = g.Max(s => Mathf.Max(s.ya, s.yb)) - g.Min(s => Mathf.Min(s.ya, s.yb));
+                if (rise <= 1f) continue;
+                railStairs++; int si = 0;
+                foreach (var s in g)
+                {
+                    foreach (float e in new[] { 1f, -1f })
+                    {
+                        float k = Mathf.Max(0, 1 - dm.railInset / Mathf.Max(s.half, 1e-3f)) * e;
+                        Vector2 p0 = s.a + s.na * k, p1 = s.b + s.nb * k;
+                        float len = (p1 - p0).magnitude; if (len < 0.3f) continue;
+                        var dir3 = new Vector3(p1.x - p0.x, 0, p1.y - p0.y).normalized;
+                        if (rails == null) { rails = new GameObject("Railings").transform; rails.SetParent(root.transform, false); }
+                        FacadeModules.Place(rails, new Vector3(p0.x, s.ya, p0.y), Quaternion.LookRotation(Vector3.Cross(dir3, Vector3.up), Vector3.up), FacadeModules.Railing(len, s.yb - s.ya), new[] { railMat },
+                            new MakeSchool.Buildings.FacadeModule { kind = "railing", blockId = "", floor = "", edge = -1, s = 0, width = len, height = dm.railH, basis = $"계단 {s.id}: 전체 높이차 {rise:0.0} m > 1 m → 양옆 난간(가정). 치수 추정(임시)" },
+                            $"Railing_{g.Key.Replace('/', '_')}_{si}_{(e > 0 ? "L" : "R")}");
+                        railCount++;
+                    }
+                    si++;
+                }
+            }
+            log.Add($"계단 난간(가정): 높이차 1 m 넘는 계단 {railStairs}곳, 난간 {railCount}개 (공용 모듈, 치수 추정(임시))");
 
             BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
             AssetDatabase.SaveAssets();

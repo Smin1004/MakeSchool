@@ -91,6 +91,24 @@ namespace MakeSchool.Tests
             CollectionAssert.Contains(R.doorFloors, R.levels.FindIndex(y => Mathf.Abs(y - L.levels[L.lobbyFloor]) < 0.05f), "1층에 주 블록 쪽 개구부");
         }
 
+        /// <summary>창 깊이: 외관 모듈 창의 유리와 실내 쪽 유리가 같은 자리에 있고, 두 면 사이가 벽 두께(안쪽 마감 + 유리 띄움)와 맞는다.</summary>
+        [Test]
+        public void ExteriorWindowModulesMatchTheInteriorGlass()
+        {
+            var c = InteriorGenerator.Cfg.Load(); var fp = FacadePlan.Load(); int total = 0;
+            foreach (var code in InteriorGenerator.Codes)
+            {
+                var L = Plan(code);
+                foreach (var X in L.annexes.Prepend(L))
+                {
+                    var (n, ok, bad) = InteriorGenerator.CheckWindowDepth(X, c, fp);
+                    total += n;
+                    CollectionAssert.IsEmpty(bad, $"{X.main.id}: 외관 창 {n}개 중 맞음 {ok}개");
+                }
+            }
+            Assert.Greater(total, 100, "관측 면의 창이 검사됨");
+        }
+
         static InteriorGenerator.Layout Plan()
         {
             var m = CampusMenu.LoadModel();
