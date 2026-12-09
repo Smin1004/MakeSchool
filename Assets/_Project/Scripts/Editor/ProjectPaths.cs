@@ -48,7 +48,8 @@ namespace MakeSchool.EditorTools
     /// <summary>그레이박스 재질 (URP Lit). 실제 색은 P3에서 정한다. 여기서는 구분용 중성 회색 계열만.</summary>
     public static class GreyboxMaterials
     {
-        public static Material Get(string name, Color color, float smoothness = 0.1f)
+        /// <summary>kind: 표면 텍스처 종류(SurfaceTextures). null이면 texture_defaults.json의 greybox 표를 보고, 거기도 없으면 단색.</summary>
+        public static Material Get(string name, Color color, float smoothness = 0.1f, string kind = null)
         {
             ProjectPaths.EnsureFolder(ProjectPaths.Greybox);
             string path = $"{ProjectPaths.Greybox}/Greybox_{name}.mat";
@@ -63,6 +64,7 @@ namespace MakeSchool.EditorTools
             mat.color = color;
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
             mat.enableInstancing = true;
+            Generation.SurfaceTextures.Apply(mat, kind ?? Generation.SurfaceTextures.ForGreybox(name), color);
             EditorUtility.SetDirty(mat);
             return mat;
         }

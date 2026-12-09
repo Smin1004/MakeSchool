@@ -250,9 +250,11 @@ namespace MakeSchool.EditorTools.Generation
                     maxH = Mathf.Max(maxH, Mathf.Max(tp - lp, tq - lq) - 0.5f);
                     Vector3 V(Vector2 x, float y) => new(x.x, y, x.y);
                     Vector3 N3 = new(n.x, 0, n.y);
-                    mb.Quad(0, V(p + h, lp), V(q + h, lq), V(q + h, tq), V(p + h, tp), N3, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
-                    mb.Quad(0, V(p - h, lp), V(q - h, lq), V(q - h, tq), V(p - h, tp), -N3, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
-                    mb.Quad(0, V(p + h, tp), V(q + h, tq), V(q - h, tq), V(p - h, tp), Vector3.up, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                    // UV = 미터 (벽 길이 방향 거리, 높이)
+                    float sa = len * s / segs, sb = len * (s + 1) / segs;
+                    mb.Quad(0, V(p + h, lp), V(q + h, lq), V(q + h, tq), V(p + h, tp), N3, new Vector2(sa, lp), new Vector2(sb, lq), new Vector2(sb, tq), new Vector2(sa, tp));
+                    mb.Quad(0, V(p - h, lp), V(q - h, lq), V(q - h, tq), V(p - h, tp), -N3, new Vector2(-sa, lp), new Vector2(-sb, lq), new Vector2(-sb, tq), new Vector2(-sa, tp));
+                    mb.Quad(0, V(p + h, tp), V(q + h, tq), V(q - h, tq), V(p - h, tp), Vector3.up, new Vector2(sa, 0), new Vector2(sb, 0), new Vector2(sb, c.wallThickness), new Vector2(sa, c.wallThickness));
                     made++;
                 }
             }

@@ -103,9 +103,11 @@ namespace MakeSchool.EditorTools.Generation
                 {
                     var c = FacadeConfig.Pick(kv.Value.colorKey, "wall");
                     if (c == null) continue;
-                    string mn = "Fa_" + ColorUtility.ToHtmlStringRGB(c.Value);
+                    // 구역 material 글에 재질 키워드(석재·노출콘크리트)가 있으면 그 표면 텍스처를 팔레트 색으로 틴트해 붙인다
+                    string tk = SurfaceTextures.ForFacade(kv.Value.material);
+                    string mn = "Fa_" + ColorUtility.ToHtmlStringRGB(c.Value) + (tk != null ? "_" + tk : "");
                     int si = blockMats.FindIndex(x => x.name == "Greybox_" + mn);
-                    if (si < 0) { blockMats.Add(GreyboxMaterials.Get(mn, c.Value)); si = blockMats.Count - 1; }
+                    if (si < 0) { blockMats.Add(GreyboxMaterials.Get(mn, c.Value, 0.1f, tk)); si = blockMats.Count - 1; }
                     edgeSub[kv.Key] = si;
                 }
                 var mb = new MeshBuilder(blockMats.Count) { origin = pivot };
@@ -164,7 +166,6 @@ namespace MakeSchool.EditorTools.Generation
                                 kind = p.kind == FacadePlan.Kind.Curtain ? "curtain" : "window", blockId = k.id, floor = fl, edge = edgeKey, s = p.s0, width = w0, height = h0,
                                 basis = $"관측 면 {w.building}/{w.face}/{w.zone}: {w.why}",
                             }, $"{(p.kind == FacadePlan.Kind.Curtain ? "Curtain" : "Window")}_F{fl}_{idx++}");
-                            var r = go.GetComponent<MeshRenderer>(); lods[0].Add(r);
                             int t = mesh.triangles.Length / 3; res.lod0 += t; res.triangles += t; res.modules++;
                         }
                     }
@@ -181,6 +182,12 @@ namespace MakeSchool.EditorTools.Generation
                         }
                         res.windows += fb.windows;
                         Modules(fb, kv.Key, kv.Value);
+                    }
+                    // 블록의 모듈 인스턴스를 재질별로 합친 메시 하나로 그린다(정적 배칭만으로는 인스턴스마다 draw call이 남음)
+                    if (modParent != null)
+                    {
+                        var mmr = FacadeModules.Merge(modParent, $"{b.code}_{SafeId(k.id)}_Modules");
+                        meshes.Add(mmr.GetComponent<MeshFilter>().sharedMesh); lods[0].Add(mmr);
                     }
                     foreach (var kv in found) wallMats[(k.id, kv.Key)] = (fMats[subs[kv.Key].f], fMats[subs[kv.Key].g]);
                     // LOD1: 기존 평면 입면 (유리판 + 얇은 테두리)

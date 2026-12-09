@@ -113,7 +113,7 @@ namespace MakeSchool.EditorTools.Generation
                     int i = iz * nx + ix;
                     v[i] = new Vector3(ix * Cell, H(ix, iz), iz * Cell);
                     n[i] = new Vector3(H(ix - 1, iz) - H(ix + 1, iz), 2 * Cell, H(ix, iz - 1) - H(ix, iz + 1)).normalized;
-                    uv[i] = new Vector2((cx + ix * Cell) * 0.1f, (cz + iz * Cell) * 0.1f);
+                    uv[i] = new Vector2(cx + ix * Cell, cz + iz * Cell); // UV = 월드 미터 (표면 텍스처 타일링 기준)
                 }
             var tri = new List<int>((nx - 1) * (nz - 1) * 6);
             var vl = new List<Vector3>(v); var nl = new List<Vector3>(n); var ul = new List<Vector2>(uv);
@@ -135,7 +135,7 @@ namespace MakeSchool.EditorTools.Generation
                     {
                         float wb = Polygon2D.Cross(s - A, C - A) / det, wc = Polygon2D.Cross(B - A, s - A) / det, wa = 1 - wb - wc;
                         vl.Add(new Vector3(s.x - cx, wa * v[a].y + wb * v[b].y + wc * v[c].y, s.y - cz));
-                        nl.Add((wa * n[a] + wb * n[b] + wc * n[c]).normalized); ul.Add(new Vector2(s.x * 0.1f, s.y * 0.1f));
+                        nl.Add((wa * n[a] + wb * n[b] + wc * n[c]).normalized); ul.Add(new Vector2(s.x, s.y));
                     }
                     for (int j = 1; j + 1 < p.Count; j++)
                     {

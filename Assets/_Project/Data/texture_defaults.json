@@ -1,0 +1,25 @@
+{
+  "status": "추정(임시)",
+  "note": "CC0 표면 텍스처(ambientCG, 출처·라이선스는 Shared/Textures/LICENSES.md)를 붙일 재질. 색은 텍스처 원색을 쓰지 않는다: 받은 색 이미지에서 밝기만 남긴 무채색 이미지(<id>_1K_Luminance.png, 생성기가 만듦)를 쓰고, 그 선형 평균에 채널별 배율을 곱해 평균이 지정 색(입면은 material_palette.json, 바닥은 그레이박스 대표색)과 같아지게 틴트한다. size_m(텍스처 한 장이 덮는 크기)은 사진에서 잰 값이 아닌 추정(임시). 데이터에 재질이 없는 면(입면 재질 글이 비었거나 금속 패널·도장·미확인, 지붕, 실내)은 단색 그대로 둔다.",
+  "kinds": {
+    "asphalt":  { "asset": "Asphalt031",      "size_m": 2.0, "normal_strength": 0.6 },
+    "paving":   { "asset": "PavingStones152", "size_m": 2.0, "normal_strength": 0.8 },
+    "grass":    { "asset": "Grass004",        "size_m": 2.0, "normal_strength": 0.6 },
+    "soil":     { "asset": "Ground037",       "size_m": 6.0, "normal_strength": 0.6 },
+    "concrete": { "asset": "Concrete034",     "size_m": 3.0, "normal_strength": 0.5 },
+    "stone":    { "asset": "Tiles143",        "size_m": 2.4, "normal_strength": 0.6 }
+  },
+  "greybox": {
+    "Road": "asphalt",
+    "Footway": "paving",
+    "Pitch": "grass",
+    "Ground": "soil",
+    "RetainingWall": "concrete"
+  },
+  "greybox_note": "Road·Footway = OSM 도로·보도(재질 태그 없음, 아스팔트·보도블록은 가정). Pitch = 대운동장, environment.json pitch.surface '잔디'(관측). Ground = 지형(피복 미확보, 흙·풀 섞인 땅으로 가정). RetainingWall = 옹벽(environment.json walls 중 1곳 '콘크리트', 나머지는 가정).",
+  "facade_keywords": [
+    { "contains": "석재", "kind": "stone" },
+    { "contains": "노출콘크리트", "kind": "concrete" }
+  ],
+  "facade_note": "facade_rules.json 구역의 material 글에 키워드가 있을 때만 그 구역 벽(매스)에 붙인다. 먼저 맞는 키워드를 쓴다. '노출콘크리트 또는 시멘트 패널(미확인)'도 콘크리트로 본다."
+}

@@ -31,6 +31,8 @@ namespace MakeSchool.Tests
         [SetUp] public void SetUp() => EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         [TearDown] public void TearDown() { AssetDatabase.DeleteAsset(Dir); FacadeModules.DiscardScratch(); }
 
+        static Mesh Shared(MakeSchool.Buildings.FacadeModule m) => AssetDatabase.LoadAllAssetsAtPath(FacadeModules.BundlePath).OfType<Mesh>().FirstOrDefault(x => x.name == m.module);
+
         /// <summary>생성하고 LOD1의 평면 입면 메시를 돌려준다(없으면 null).</summary>
         Mesh Make(FacadePlan plan, string blocks = Main, string entrances = "")
         {
@@ -124,10 +126,11 @@ namespace MakeSchool.Tests
             Make(Plan(Zone("main", 3, "격자 창", "")));
             var lods = _prefab.GetComponent<LODGroup>().GetLODs();
             Assert.AreEqual(3, lods.Length);
-            Assert.AreEqual(9, lods[0].renderers.Count(r => r.GetComponent<MakeSchool.Buildings.FacadeModule>() != null), "LOD0 = 매스 + 창 모듈 9개");
+            var mod = lods[0].renderers.Single(r => r.name == "M_Modules");
+            Assert.AreEqual(9, mod.GetComponentsInChildren<MakeSchool.Buildings.FacadeModule>().Length, "LOD0 = 매스 + 창 모듈 9개(합친 메시 하나)");
             Assert.IsFalse(lods[0].renderers.Any(r => r.name == "M_Facade"));
             Assert.IsTrue(lods[1].renderers.Any(r => r.name == "M_Facade"), "LOD1 = 매스 + 평면 입면");
-            Assert.IsFalse(lods[1].renderers.Any(r => r.GetComponent<MakeSchool.Buildings.FacadeModule>() != null));
+            Assert.IsFalse(lods[1].renderers.Any(r => r.name == "M_Modules"));
             var l2 = lods[2].renderers.Single();
             Assert.AreEqual("LOD2", l2.transform.parent.name);
             Assert.IsNull(l2.GetComponent<Collider>()); Assert.IsNull(_prefab.transform.Find("LOD1/M_Facade").GetComponent<Collider>());
@@ -143,17 +146,23 @@ namespace MakeSchool.Tests
             Make(Plan(Zone("main", 3, "격자 창", "")));
             var ms = Modules();
             Assert.AreEqual(9, ms.Length);
-            Assert.AreEqual(1, ms.Select(m => m.GetComponent<MeshFilter>().sharedMesh).Distinct().Count(), "같은 크기 창은 공용 메시 하나");
-            Assert.AreEqual(FacadeModules.BundlePath, AssetDatabase.GetAssetPath(ms[0].GetComponent<MeshFilter>().sharedMesh));
+            Assert.AreEqual(1, ms.Select(m => m.module).Distinct().Count(), "같은 크기 창은 공용 메시 하나");
+            Assert.IsNotNull(Shared(ms[0]), "공용 메시는 공용 묶음에");
+            // 그리기는 블록마다 합친 메시 하나(재질별 하위 메시): 인스턴스에는 렌더러가 없음
+            var merged = _prefab.transform.Find("LOD0/M_Modules");
+            Assert.IsNotNull(merged.GetComponent<MeshRenderer>());
+            Assert.AreEqual(merged.GetComponent<MeshRenderer>().sharedMaterials.Length, merged.GetComponent<MeshFilter>().sharedMesh.subMeshCount);
+            Assert.AreEqual(9 * Shared(ms[0]).triangles.Length, merged.GetComponent<MeshFilter>().sharedMesh.triangles.Length, "합친 메시 = 인스턴스 9개");
+            Assert.IsTrue(ms.All(m => m.GetComponent<MeshRenderer>() == null));
             CollectionAssert.AreEquivalent(new[] { "1", "2", "3" }, ms.Select(m => m.floor).Distinct());
             Assert.IsTrue(ms.All(m => m.blockId == "M" && m.edge == 0 && m.kind == "window"));
             Assert.IsTrue(ms.All(m => m.GetComponent<Collider>() == null));
-            Assert.IsTrue(ms.All(m => GameObjectUtility.GetStaticEditorFlags(m.gameObject).HasFlag(StaticEditorFlags.BatchingStatic)), "정적 배칭");
+            Assert.IsTrue(GameObjectUtility.GetStaticEditorFlags(merged.gameObject).HasFlag(StaticEditorFlags.BatchingStatic), "정적 배칭");
             // 남쪽 벽(z = 0, 바깥 = −z): 유리 z = −glass_offset, 테두리 앞면 z = −frame_depth
             float off = FacadeConfig.D("glass_offset_m"), fd = FacadeConfig.D("frame_depth_m");
             foreach (var m in ms)
             {
-                var mesh = m.GetComponent<MeshFilter>().sharedMesh; var tr = m.transform;
+                var mesh = Shared(m); var tr = m.transform;
                 var zs = mesh.vertices.Select(v => tr.TransformPoint(v).z).ToList();
                 Assert.AreEqual(-fd, zs.Min(), 0.01f); Assert.AreEqual(0f, zs.Max(), 0.01f);
                 Assert.IsTrue(zs.Any(z => Mathf.Abs(z + off) < 0.01f), "유리 면");
@@ -178,7 +187,7 @@ namespace MakeSchool.Tests
             var ms = Modules();
             var door = ms.Single(m => m.kind.StartsWith("door"));
             Assert.AreEqual("door_glass", door.kind); Assert.AreEqual("1", door.floor);
-            var c = door.GetComponent<MeshFilter>().sharedMesh.bounds; var mid = door.transform.TransformPoint(c.center);
+            var c = (door.GetComponent<MeshFilter>()?.sharedMesh ?? Shared(door)).bounds; var mid = door.transform.TransformPoint(c.center);
             Assert.AreEqual(5f, mid.x, 0.01f, "출입구 위치에 문 가운데"); Assert.AreEqual(0f, door.transform.position.y, 0.01f, "문 바닥 = 1층 바닥");
             var canopy = ms.Single(m => m.kind == "canopy");
             Assert.Greater(canopy.transform.position.y, door.height, "캐노피는 문 위");

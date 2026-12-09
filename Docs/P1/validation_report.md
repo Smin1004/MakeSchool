@@ -1017,7 +1017,7 @@ B10_MainGate: 삼각형 LOD0 0 / LOD1 0 / LOD2 0, 관측 입면을 적용한 벽
   B10_MainGate 매스 없음 (마커만)
 B11_Kindergarten: 삼각형 LOD0 1162 / LOD1 298 / LOD2 24, 관측 입면을 적용한 벽 1개(색만 포함), 창 12개 → Assets/_Project/Buildings/B11_Kindergarten/Prefabs/B11_Kindergarten_Exterior.prefab
   B11_Kindergarten B11_Kindergarten#227: 블록 바닥 Y -0.5보다 지면이 0.8 m 낮음 → 기초 스커트
-입면 공용 모듈: 공용 메시 21개(삼각형 2598), 인스턴스 canopy 1, curtain 9, door_glass 2, railing 4, window 516, 쓰지 않는 메시 4개 지움
+입면 공용 모듈: 공용 메시 21개(삼각형 2598), 인스턴스 canopy 1, curtain 9, door_glass 2, railing 4, window 516
 내부 B01_Heunghak: 6개 층, 계단실 1개, 부속 블록 0개(막힌 창 0개), 표지 9개, 막힌 창 0개
   내부 B01_Heunghak 창 깊이 검사: 외관 모듈 창 4개, 실내 유리 면과 맞음 4개, 어긋남 0개
   내부 B01_Heunghak **쓸 수 있는 계단실 단서가 없어 계단 위치는 추정**: 출입구 가까운 복도 축 위(u 6.2~12.0)
@@ -1175,5 +1175,5 @@ B11_Kindergarten: 삼각형 LOD0 1162 / LOD1 298 / LOD2 24, 관측 입면을 적
   내부 B09_Club **쓸 수 있는 계단실 단서가 없어 계단 위치는 추정**: 출입구 가까운 복도 축 위(u 5.0~10.9)
   내부 B09_Club 출입구 (-9.4, 1.8) → 2층 (데이터의 문 층 2F, 추정 (운동장 쪽 지면 Y 12.0 = 2층 바닥 11.9)) — **후보(candidate) 출입구** — 지면값 없음
   내부 B09_Club 보행 경로: 로비 층의 곧은 길이 벽·계단실에 걸려 3개 점으로 돌아감(격자 길찾기)
-Occlusion Culling 굽기: 성공, Campus_Main + 실내 씬 9개 함께, 3 초, 데이터 840 KB (smallestOccluder 5 m, smallestHole 0.25 m)
+Occlusion Culling 굽기: 성공, Campus_Main + 실내 씬 9개 함께, 8 초, 데이터 810 KB (smallestOccluder 5 m, smallestHole 0.25 m)
 ```

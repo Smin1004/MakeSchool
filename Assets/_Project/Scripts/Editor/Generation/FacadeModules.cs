@@ -212,6 +212,38 @@ namespace MakeSchool.EditorTools.Generation
             return Place(parent, new Vector3(p.x, y0, p.y) - origin, rot, mesh, mats, anchor, name);
         }
 
+        /// <summary>
+        /// parent 아래 모듈 인스턴스들을 재질별 하위 메시 하나씩인 메시 하나로 합친다(블록마다 draw call을 재질 수만큼으로 줄임).
+        /// 인스턴스 오브젝트는 렌더러만 빼고 남겨 앵커(`FacadeModule`: 블록·층·변·s, 공용 메시 이름)를 그대로 둔다.
+        /// </summary>
+        public static MeshRenderer Merge(Transform parent, string meshName)
+        {
+            var filters = parent.GetComponentsInChildren<MeshFilter>(true).Where(f => f.transform != parent && f.sharedMesh != null).ToList();
+            var order = new List<Material>(); var groups = new Dictionary<Material, List<CombineInstance>>();
+            var toParent = parent.worldToLocalMatrix; int verts = 0;
+            foreach (var f in filters)
+            {
+                var r = f.GetComponent<MeshRenderer>(); var mats = r.sharedMaterials; var m = f.sharedMesh;
+                for (int s = 0; s < m.subMeshCount && s < mats.Length; s++)
+                {
+                    if (!groups.TryGetValue(mats[s], out var g)) { groups[mats[s]] = g = new List<CombineInstance>(); order.Add(mats[s]); }
+                    g.Add(new CombineInstance { mesh = m, subMeshIndex = s, transform = toParent * f.transform.localToWorldMatrix });
+                }
+                verts += m.vertexCount;
+            }
+            var fmt = verts > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+            var parts = order.Select(mt => { var pm = new Mesh { indexFormat = fmt }; pm.CombineMeshes(groups[mt].ToArray(), true, true); return pm; }).ToList();
+            var merged = new Mesh { name = meshName, indexFormat = fmt };
+            merged.CombineMeshes(parts.Select(pm => new CombineInstance { mesh = pm, transform = Matrix4x4.identity }).ToArray(), false, false);
+            merged.RecalculateBounds();
+            foreach (var pm in parts) Object.DestroyImmediate(pm);
+            foreach (var f in filters) { Object.DestroyImmediate(f.GetComponent<MeshRenderer>()); Object.DestroyImmediate(f); }
+            parent.gameObject.AddComponent<MeshFilter>().sharedMesh = merged;
+            var mr = parent.gameObject.AddComponent<MeshRenderer>(); mr.sharedMaterials = order.ToArray();
+            GameObjectUtility.SetStaticEditorFlags(parent.gameObject, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+            return mr;
+        }
+
         public static GameObject Place(Transform parent, Vector3 localPos, Quaternion rot, Mesh mesh, Material[] mats, FacadeModule anchor, string name)
         {
             var go = new GameObject(name);
