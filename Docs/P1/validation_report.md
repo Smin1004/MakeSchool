@@ -1025,7 +1025,7 @@ B10_MainGate: 삼각형 LOD0 0 / LOD1 0 / LOD2 0, 관측 입면을 적용한 벽
   B10_MainGate 매스 없음 (마커만)
 B11_Kindergarten: 삼각형 LOD0 1162 / LOD1 298 / LOD2 24, 관측 입면을 적용한 벽 1개(색만 포함), 창 12개 → Assets/_Project/Buildings/B11_Kindergarten/Prefabs/B11_Kindergarten_Exterior.prefab
   B11_Kindergarten B11_Kindergarten#227: 블록 바닥 Y -0.5보다 지면이 0.8 m 낮음 → 기초 스커트
-입면 공용 모듈: 공용 메시 24개(삼각형 2746), 인스턴스 canopy 2, curtain 9, door_glass 3, railing 8, window 549, 쓰지 않는 메시 2개 지움
+입면 공용 모듈: 공용 메시 24개(삼각형 2746), 인스턴스 canopy 2, curtain 9, door_glass 3, railing 8, window 549
 내부 B01_Heunghak: 6개 층, 계단실 1개, 부속 블록 0개(막힌 창 0개), 표지 10개, 막힌 창 0개
   내부 B01_Heunghak 창 깊이 검사: 외관 모듈 창 4개, 실내 유리 면과 맞음 4개, 어긋남 0개
   내부 B01_Heunghak **쓸 수 있는 계단실 단서가 없어 계단 위치는 추정**: 출입구 가까운 복도 축 위(u 6.2~12.0)

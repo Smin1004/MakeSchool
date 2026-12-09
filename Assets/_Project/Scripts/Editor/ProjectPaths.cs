@@ -64,7 +64,10 @@ namespace MakeSchool.EditorTools
             mat.color = color;
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
             mat.enableInstancing = true;
-            Generation.SurfaceTextures.Apply(mat, kind ?? Generation.SurfaceTextures.ForGreybox(name), color);
+            // 바닥(종류를 따로 주지 않은 그레이박스 재질)은 그레이박스 대표색 대신 실제 색(추정(임시))으로 틴트. 입면은 넘겨받은 팔레트 색
+            var gk = kind ?? Generation.SurfaceTextures.ForGreybox(name);
+            var tintTo = kind == null && Generation.SurfaceTextures.RealColor(gk) is Color rc ? rc : color;
+            Generation.SurfaceTextures.Apply(mat, gk, tintTo);
             EditorUtility.SetDirty(mat);
             return mat;
         }

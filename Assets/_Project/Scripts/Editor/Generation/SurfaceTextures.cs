@@ -56,6 +56,13 @@ namespace MakeSchool.EditorTools.Generation
             return null;
         }
 
+        /// <summary>재질 종류의 실제 색(texture_defaults.json real_color_srgb, 추정(임시)). 바닥(그레이박스 경로)에만 쓴다. 없으면 null.</summary>
+        public static Color? RealColor(string kind)
+        {
+            var hex = kind == null ? null : (string)Cfg["kinds"]?[kind]?["real_color_srgb"];
+            return hex != null && ColorUtility.TryParseHtmlString(hex, out var c) ? c : (Color?)null;
+        }
+
         public static void Reset() { _kinds = null; _cfg = null; _mean.Clear(); }
 
         /// <summary>재질에 텍스처를 붙이고 평균색이 color가 되게 틴트한다. kind가 null이면 텍스처를 떼고 단색으로 둔다.</summary>

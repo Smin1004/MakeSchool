@@ -196,12 +196,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 52419874427040057}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
-  m_LocalPosition: {x: 6.260663, y: 4.5499973, z: 12.649338}
+  m_LocalRotation: {x: 0, y: -0.3647929, z: -0, w: 0.9310887}
+  m_LocalPosition: {x: -15.504686, y: 4.5499973, z: 1.4175797}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 5055207663228171396}
+  m_Father: {fileID: 225629342757652325}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5591206760884418910
 MonoBehaviour:
@@ -216,18 +216,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   kind: window
-  module: Window_w106_h235_c1_curve
-  blockId: B07_Library#cylinder
+  module: Window_w1897_h235_c13
+  blockId: B07_Library#31
   floor: 2
-  edge: -2
-  s: 0
-  width: 1.0644672
+  edge: 8
+  s: 0.6
+  width: 18.967545
   height: 2.3500023
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
-    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
-    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
-    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/slab: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uD310\uC0C1: \uCE35\uB9C8\uB2E4 \uAC00\uB85C
+    \uC2AC\uB86F \uCC3D 1\uAC1C + \uC791\uC740 \uCC3D 1\uAC1C\""
 --- !u!1 &104977989761319276
 GameObject:
   m_ObjectHideFlags: 0
@@ -622,6 +620,63 @@ MonoBehaviour:
   s: 0
   width: 1.0644671
   height: 2.3499985
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
+    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
+    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
+    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
+--- !u!1 &177562076812687638
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8399595241610886336}
+  - component: {fileID: 4403173394748567779}
+  m_Layer: 0
+  m_Name: Window_F5_4
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &8399595241610886336
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 177562076812687638}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
+  m_LocalPosition: {x: 6.260663, y: 15.499998, z: 12.649338}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5055207663228171396}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4403173394748567779
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 177562076812687638}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: window
+  module: Window_w106_h235_c1_curve
+  blockId: B07_Library#cylinder
+  floor: 5
+  edge: -2
+  s: 0
+  width: 1.0644672
+  height: 2.3500004
   basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
     \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
@@ -1401,6 +1456,63 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
+--- !u!1 &432950069742913561
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1840150935855635560}
+  - component: {fileID: 5151088582288186928}
+  m_Layer: 0
+  m_Name: Window_F12_11
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &1840150935855635560
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 432950069742913561}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
+  m_LocalPosition: {x: 6.260663, y: 41.05, z: 12.649338}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5055207663228171396}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5151088582288186928
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 432950069742913561}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: window
+  module: Window_w106_h235_c1_curve
+  blockId: B07_Library#cylinder
+  floor: 12
+  edge: -2
+  s: 0
+  width: 1.0644672
+  height: 2.3499985
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
+    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
+    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
+    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
 --- !u!1 &456026943727776290
 GameObject:
   m_ObjectHideFlags: 0
@@ -1509,6 +1621,63 @@ MonoBehaviour:
   edge: -2
   s: 0
   width: 1.0644681
+  height: 2.3500004
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
+    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
+    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
+    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
+--- !u!1 &532206604737311791
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7622058449686363559}
+  - component: {fileID: 6889039703568909388}
+  m_Layer: 0
+  m_Name: Window_F1_0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &7622058449686363559
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 532206604737311791}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
+  m_LocalPosition: {x: 6.260663, y: 0.8999977, z: 12.649338}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5055207663228171396}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6889039703568909388
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 532206604737311791}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: window
+  module: Window_w106_h235_c1_curve
+  blockId: B07_Library#cylinder
+  floor: 1
+  edge: -2
+  s: 0
+  width: 1.0644672
   height: 2.3500004
   basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
     \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
@@ -1794,6 +1963,63 @@ MonoBehaviour:
   edge: -2
   s: 0
   width: 1.0644666
+  height: 2.3500023
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
+    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
+    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
+    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
+--- !u!1 &630340800441652203
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4618830534840706637}
+  - component: {fileID: 3024190333827716618}
+  m_Layer: 0
+  m_Name: Window_F2_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &4618830534840706637
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 630340800441652203}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
+  m_LocalPosition: {x: 6.260663, y: 4.5499973, z: 12.649338}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5055207663228171396}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3024190333827716618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 630340800441652203}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: window
+  module: Window_w106_h235_c1_curve
+  blockId: B07_Library#cylinder
+  floor: 2
+  edge: -2
+  s: 0
+  width: 1.0644672
   height: 2.3500023
   basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
     \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
@@ -4088,63 +4314,6 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
---- !u!1 &1717785181780778127
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8807820379734143528}
-  - component: {fileID: 1327614277794744704}
-  m_Layer: 0
-  m_Name: Window_F3_2
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &8807820379734143528
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1717785181780778127}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
-  m_LocalPosition: {x: 6.260663, y: 8.199999, z: 12.649338}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5055207663228171396}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1327614277794744704
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1717785181780778127}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: window
-  module: Window_w106_h235_c1_curve
-  blockId: B07_Library#cylinder
-  floor: 3
-  edge: -2
-  s: 0
-  width: 1.0644672
-  height: 2.3500004
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
-    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
-    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
-    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
 --- !u!1 &1763794604042629253
 GameObject:
   m_ObjectHideFlags: 0
@@ -6286,63 +6455,6 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
---- !u!1 &2716209669953784008
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5271072498080445838}
-  - component: {fileID: 5990662082388532232}
-  m_Layer: 0
-  m_Name: Window_F6_5
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &5271072498080445838
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2716209669953784008}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
-  m_LocalPosition: {x: 6.260663, y: 19.150002, z: 12.649338}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5055207663228171396}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5990662082388532232
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2716209669953784008}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: window
-  module: Window_w106_h235_c1_curve
-  blockId: B07_Library#cylinder
-  floor: 6
-  edge: -2
-  s: 0
-  width: 1.0644672
-  height: 2.3499947
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
-    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
-    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
-    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
 --- !u!1 &2759205412570552914
 GameObject:
   m_ObjectHideFlags: 0
@@ -7711,6 +7823,63 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
+--- !u!1 &3377221459820872200
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7769710616141934851}
+  - component: {fileID: 2184916724420792495}
+  m_Layer: 0
+  m_Name: Window_F8_7
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &7769710616141934851
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3377221459820872200}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
+  m_LocalPosition: {x: 6.260663, y: 26.45, z: 12.649338}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5055207663228171396}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2184916724420792495
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3377221459820872200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: window
+  module: Window_w106_h235_c1_curve
+  blockId: B07_Library#cylinder
+  floor: 8
+  edge: -2
+  s: 0
+  width: 1.0644672
+  height: 2.3499947
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
+    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
+    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
+    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
 --- !u!1 &3433666889102172478
 GameObject:
   m_ObjectHideFlags: 0
@@ -7971,6 +8140,63 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
+--- !u!1 &3546699361613248458
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4269878906890349521}
+  - component: {fileID: 5019762210878114298}
+  m_Layer: 0
+  m_Name: Window_F9_8
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &4269878906890349521
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3546699361613248458}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
+  m_LocalPosition: {x: 6.260663, y: 30.099998, z: 12.649338}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5055207663228171396}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5019762210878114298
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3546699361613248458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: window
+  module: Window_w106_h235_c1_curve
+  blockId: B07_Library#cylinder
+  floor: 9
+  edge: -2
+  s: 0
+  width: 1.0644672
+  height: 2.3499985
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
+    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
+    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
+    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
 --- !u!1 &3564031889681760184
 GameObject:
   m_ObjectHideFlags: 0
@@ -8142,63 +8368,6 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
---- !u!1 &3601456909167875436
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5558097703642032105}
-  - component: {fileID: 3669353692089999929}
-  m_Layer: 0
-  m_Name: Window_F11_10
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &5558097703642032105
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3601456909167875436}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
-  m_LocalPosition: {x: 6.260663, y: 37.4, z: 12.649338}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5055207663228171396}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3669353692089999929
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3601456909167875436}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: window
-  module: Window_w106_h235_c1_curve
-  blockId: B07_Library#cylinder
-  floor: 11
-  edge: -2
-  s: 0
-  width: 1.0644672
-  height: 2.3499947
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
-    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
-    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
-    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
 --- !u!1 &3645416340677428769
 GameObject:
   m_ObjectHideFlags: 0
@@ -8308,63 +8477,6 @@ MonoBehaviour:
   s: 0
   width: 1.0644679
   height: 2.3499947
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
-    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
-    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
-    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
---- !u!1 &3680675394194443105
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5731226981180706928}
-  - component: {fileID: 7276487081073797519}
-  m_Layer: 0
-  m_Name: Window_F12_11
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &5731226981180706928
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3680675394194443105}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
-  m_LocalPosition: {x: 6.260663, y: 41.05, z: 12.649338}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5055207663228171396}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7276487081073797519
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3680675394194443105}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: window
-  module: Window_w106_h235_c1_curve
-  blockId: B07_Library#cylinder
-  floor: 12
-  edge: -2
-  s: 0
-  width: 1.0644672
-  height: 2.3499985
   basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
     \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
@@ -9806,6 +9918,63 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
+--- !u!1 &4208473210961824744
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 665367644964641437}
+  - component: {fileID: 992635657476057412}
+  m_Layer: 0
+  m_Name: Window_F10_9
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &665367644964641437
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4208473210961824744}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
+  m_LocalPosition: {x: 6.260663, y: 33.75, z: 12.649338}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5055207663228171396}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &992635657476057412
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4208473210961824744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: window
+  module: Window_w106_h235_c1_curve
+  blockId: B07_Library#cylinder
+  floor: 10
+  edge: -2
+  s: 0
+  width: 1.0644672
+  height: 2.3499985
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
+    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
+    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
+    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
 --- !u!1 &4224006676186501248
 GameObject:
   m_ObjectHideFlags: 0
@@ -10374,61 +10543,6 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
---- !u!1 &4345116165273187139
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2199640028508958454}
-  - component: {fileID: 9094926588932702053}
-  m_Layer: 0
-  m_Name: Window_F11_10
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &2199640028508958454
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4345116165273187139}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.3647929, z: -0, w: 0.9310887}
-  m_LocalPosition: {x: -15.504686, y: 37.4, z: 1.4175797}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 225629342757652325}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &9094926588932702053
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4345116165273187139}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: window
-  module: Window_w1897_h235_c13
-  blockId: B07_Library#31
-  floor: 11
-  edge: 8
-  s: 0.6
-  width: 18.967545
-  height: 2.3499947
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/slab: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uD310\uC0C1: \uCE35\uB9C8\uB2E4 \uAC00\uB85C
-    \uC2AC\uB86F \uCC3D 1\uAC1C + \uC791\uC740 \uCC3D 1\uAC1C\""
 --- !u!1 &4352892751436473570
 GameObject:
   m_ObjectHideFlags: 0
@@ -11908,63 +12022,6 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
---- !u!1 &4767327726572068478
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7571737376873222690}
-  - component: {fileID: 875011986614998032}
-  m_Layer: 0
-  m_Name: Window_F8_7
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &7571737376873222690
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4767327726572068478}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
-  m_LocalPosition: {x: 6.260663, y: 26.45, z: 12.649338}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5055207663228171396}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &875011986614998032
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4767327726572068478}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: window
-  module: Window_w106_h235_c1_curve
-  blockId: B07_Library#cylinder
-  floor: 8
-  edge: -2
-  s: 0
-  width: 1.0644672
-  height: 2.3499947
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
-    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
-    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
-    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
 --- !u!1 &4811337462721503412
 GameObject:
   m_ObjectHideFlags: 0
@@ -12245,63 +12302,6 @@ MonoBehaviour:
   s: 0
   width: 1.0644664
   height: 2.3500004
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
-    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
-    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
-    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
---- !u!1 &4936497785606700708
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8668616573385048597}
-  - component: {fileID: 1571872828718175682}
-  m_Layer: 0
-  m_Name: Window_F9_8
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &8668616573385048597
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4936497785606700708}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
-  m_LocalPosition: {x: 6.260663, y: 30.099998, z: 12.649338}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5055207663228171396}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1571872828718175682
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4936497785606700708}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: window
-  module: Window_w106_h235_c1_curve
-  blockId: B07_Library#cylinder
-  floor: 9
-  edge: -2
-  s: 0
-  width: 1.0644672
-  height: 2.3499985
   basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
     \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
@@ -13022,61 +13022,6 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
---- !u!1 &5141751777436678650
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 817817438712108086}
-  - component: {fileID: 3390640390179553213}
-  m_Layer: 0
-  m_Name: Window_F2_1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &817817438712108086
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5141751777436678650}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.3647929, z: -0, w: 0.9310887}
-  m_LocalPosition: {x: -15.504686, y: 4.5499973, z: 1.4175797}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 225629342757652325}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3390640390179553213
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5141751777436678650}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: window
-  module: Window_w1897_h235_c13
-  blockId: B07_Library#31
-  floor: 2
-  edge: 8
-  s: 0.6
-  width: 18.967545
-  height: 2.3500023
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/slab: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uD310\uC0C1: \uCE35\uB9C8\uB2E4 \uAC00\uB85C
-    \uC2AC\uB86F \uCC3D 1\uAC1C + \uC791\uC740 \uCC3D 1\uAC1C\""
 --- !u!1 &5148414986568713112
 GameObject:
   m_ObjectHideFlags: 0
@@ -13186,6 +13131,63 @@ MonoBehaviour:
   s: 0
   width: 1.064463
   height: 2.3499985
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
+    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
+    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
+    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
+--- !u!1 &5205747172176012731
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8605294989443021984}
+  - component: {fileID: 363236557928080094}
+  m_Layer: 0
+  m_Name: Window_F4_3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &8605294989443021984
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5205747172176012731}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
+  m_LocalPosition: {x: 6.260663, y: 11.849998, z: 12.649338}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5055207663228171396}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &363236557928080094
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5205747172176012731}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: window
+  module: Window_w106_h235_c1_curve
+  blockId: B07_Library#cylinder
+  floor: 4
+  edge: -2
+  s: 0
+  width: 1.0644672
+  height: 2.3500004
   basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
     \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
@@ -13813,6 +13815,63 @@ MonoBehaviour:
   s: 0
   width: 1.0644671
   height: 2.3499947
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
+    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
+    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
+    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
+--- !u!1 &5390317439168717914
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4485757270311664076}
+  - component: {fileID: 4463875552507834554}
+  m_Layer: 0
+  m_Name: Window_F7_6
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &4485757270311664076
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5390317439168717914}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
+  m_LocalPosition: {x: 6.260663, y: 22.8, z: 12.649338}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5055207663228171396}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4463875552507834554
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5390317439168717914}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: window
+  module: Window_w106_h235_c1_curve
+  blockId: B07_Library#cylinder
+  floor: 7
+  edge: -2
+  s: 0
+  width: 1.0644672
+  height: 2.3499985
   basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
     \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
@@ -15672,63 +15731,6 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
---- !u!1 &5906185271237044164
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 684166471039236115}
-  - component: {fileID: 4032966153484446756}
-  m_Layer: 0
-  m_Name: Window_F5_4
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &684166471039236115
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5906185271237044164}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
-  m_LocalPosition: {x: 6.260663, y: 15.499998, z: 12.649338}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5055207663228171396}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4032966153484446756
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5906185271237044164}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: window
-  module: Window_w106_h235_c1_curve
-  blockId: B07_Library#cylinder
-  floor: 5
-  edge: -2
-  s: 0
-  width: 1.0644672
-  height: 2.3500004
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
-    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
-    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
-    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
 --- !u!1 &5910508597413369179
 GameObject:
   m_ObjectHideFlags: 0
@@ -16014,6 +16016,61 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
+--- !u!1 &5992319783382681441
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1882012332455333050}
+  - component: {fileID: 3324629322672588651}
+  m_Layer: 0
+  m_Name: Window_F11_10
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &1882012332455333050
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5992319783382681441}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.3647929, z: -0, w: 0.9310887}
+  m_LocalPosition: {x: -15.504686, y: 37.4, z: 1.4175797}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 225629342757652325}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3324629322672588651
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5992319783382681441}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: window
+  module: Window_w1897_h235_c13
+  blockId: B07_Library#31
+  floor: 11
+  edge: 8
+  s: 0.6
+  width: 18.967545
+  height: 2.3499947
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/slab: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uD310\uC0C1: \uCE35\uB9C8\uB2E4 \uAC00\uB85C
+    \uC2AC\uB86F \uCC3D 1\uAC1C + \uC791\uC740 \uCC3D 1\uAC1C\""
 --- !u!1 &6026325377632528172
 GameObject:
   m_ObjectHideFlags: 0
@@ -16502,7 +16559,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 962679547549713202}
-  - {fileID: 817817438712108086}
+  - {fileID: 8142221238891026}
   - {fileID: 101222539688913594}
   - {fileID: 523947082226068565}
   - {fileID: 546722904644629792}
@@ -16511,7 +16568,7 @@ Transform:
   - {fileID: 217694912622904692}
   - {fileID: 19359285652089671}
   - {fileID: 109354748075859206}
-  - {fileID: 2199640028508958454}
+  - {fileID: 1882012332455333050}
   - {fileID: 309070416990169838}
   m_Father: {fileID: 2410205121747679915}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -17880,63 +17937,6 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
---- !u!1 &6608721281264359344
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5937569834072397353}
-  - component: {fileID: 6343405039836446688}
-  m_Layer: 0
-  m_Name: Window_F1_0
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &5937569834072397353
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6608721281264359344}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
-  m_LocalPosition: {x: 6.260663, y: 0.8999977, z: 12.649338}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5055207663228171396}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6343405039836446688
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6608721281264359344}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: window
-  module: Window_w106_h235_c1_curve
-  blockId: B07_Library#cylinder
-  floor: 1
-  edge: -2
-  s: 0
-  width: 1.0644672
-  height: 2.3500004
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
-    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
-    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
-    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
 --- !u!1 &6616823363029600502
 GameObject:
   m_ObjectHideFlags: 0
@@ -18084,6 +18084,63 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &6643343189882650439
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5831869952019759234}
+  - component: {fileID: 8151545238402174800}
+  m_Layer: 0
+  m_Name: Window_F11_10
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &5831869952019759234
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6643343189882650439}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
+  m_LocalPosition: {x: 6.260663, y: 37.4, z: 12.649338}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5055207663228171396}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8151545238402174800
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6643343189882650439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: window
+  module: Window_w106_h235_c1_curve
+  blockId: B07_Library#cylinder
+  floor: 11
+  edge: -2
+  s: 0
+  width: 1.0644672
+  height: 2.3499947
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
+    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
+    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
+    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
 --- !u!1 &6671932799323510146
 GameObject:
   m_ObjectHideFlags: 0
@@ -18880,6 +18937,63 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
+--- !u!1 &6937095766117974572
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3755275551115829823}
+  - component: {fileID: 7305102042812761208}
+  m_Layer: 0
+  m_Name: Window_F6_5
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &3755275551115829823
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6937095766117974572}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
+  m_LocalPosition: {x: 6.260663, y: 19.150002, z: 12.649338}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5055207663228171396}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7305102042812761208
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6937095766117974572}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: window
+  module: Window_w106_h235_c1_curve
+  blockId: B07_Library#cylinder
+  floor: 6
+  edge: -2
+  s: 0
+  width: 1.0644672
+  height: 2.3499947
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
+    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
+    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
+    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
 --- !u!1 &6980448676430465917
 GameObject:
   m_ObjectHideFlags: 0
@@ -19249,63 +19363,6 @@ MonoBehaviour:
   s: 0
   width: 1.0644671
   height: 2.3499947
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
-    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
-    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
-    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
---- !u!1 &7164853981955404910
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6622622043329192659}
-  - component: {fileID: 1176466354945277514}
-  m_Layer: 0
-  m_Name: Window_F10_9
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &6622622043329192659
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7164853981955404910}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
-  m_LocalPosition: {x: 6.260663, y: 33.75, z: 12.649338}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5055207663228171396}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1176466354945277514
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7164853981955404910}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: window
-  module: Window_w106_h235_c1_curve
-  blockId: B07_Library#cylinder
-  floor: 10
-  edge: -2
-  s: 0
-  width: 1.0644672
-  height: 2.3499985
   basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
     \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
@@ -22530,63 +22587,6 @@ MonoBehaviour:
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
     \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
     \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
---- !u!1 &8292468057691393578
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1354323457190560655}
-  - component: {fileID: 1516968211333881688}
-  m_Layer: 0
-  m_Name: Window_F7_6
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &1354323457190560655
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8292468057691393578}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
-  m_LocalPosition: {x: 6.260663, y: 22.8, z: 12.649338}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5055207663228171396}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1516968211333881688
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8292468057691393578}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: window
-  module: Window_w106_h235_c1_curve
-  blockId: B07_Library#cylinder
-  floor: 7
-  edge: -2
-  s: 0
-  width: 1.0644672
-  height: 2.3499985
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
-    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
-    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
-    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
 --- !u!1 &8424196567801600829
 GameObject:
   m_ObjectHideFlags: 0
@@ -22639,63 +22639,6 @@ MonoBehaviour:
   s: 0
   width: 1.0644666
   height: 2.3499947
-  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
-    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
-    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
-    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
-    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
---- !u!1 &8494437914992708705
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5641573192325614061}
-  - component: {fileID: 8185500135946589271}
-  m_Layer: 0
-  m_Name: Window_F4_3
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &5641573192325614061
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8494437914992708705}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
-  m_LocalPosition: {x: 6.260663, y: 11.849998, z: 12.649338}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5055207663228171396}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8185500135946589271
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8494437914992708705}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: window
-  module: Window_w106_h235_c1_curve
-  blockId: B07_Library#cylinder
-  floor: 4
-  edge: -2
-  s: 0
-  width: 1.0644672
-  height: 2.3500004
   basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
     \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
@@ -22846,18 +22789,18 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5937569834072397353}
-  - {fileID: 8142221238891026}
-  - {fileID: 8807820379734143528}
-  - {fileID: 5641573192325614061}
-  - {fileID: 684166471039236115}
-  - {fileID: 5271072498080445838}
-  - {fileID: 1354323457190560655}
-  - {fileID: 7571737376873222690}
-  - {fileID: 8668616573385048597}
-  - {fileID: 6622622043329192659}
-  - {fileID: 5558097703642032105}
-  - {fileID: 5731226981180706928}
+  - {fileID: 7622058449686363559}
+  - {fileID: 4618830534840706637}
+  - {fileID: 1125888848373971662}
+  - {fileID: 8605294989443021984}
+  - {fileID: 8399595241610886336}
+  - {fileID: 3755275551115829823}
+  - {fileID: 4485757270311664076}
+  - {fileID: 7769710616141934851}
+  - {fileID: 4269878906890349521}
+  - {fileID: 665367644964641437}
+  - {fileID: 5831869952019759234}
+  - {fileID: 1840150935855635560}
   - {fileID: 2017508854934811381}
   - {fileID: 4330796668070460080}
   - {fileID: 394681622914491935}
@@ -24591,6 +24534,63 @@ MonoBehaviour:
   s: 0
   width: 1.0644665
   height: 2.3499985
+  basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
+    \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
+    \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
+    \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12; \uB760 \"\uB760\uCC3D 11\uB2E8\" 2~12\uCE35:
+    \uB760 \uAC12 \uC5C6\uC74C \u2192 \uAD6C\uC5ED \uAC12"
+--- !u!1 &9179971162122622093
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1125888848373971662}
+  - component: {fileID: 7974395887436615147}
+  m_Layer: 0
+  m_Name: Window_F3_2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &1125888848373971662
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9179971162122622093}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.67155886, z: 0, w: 0.7409512}
+  m_LocalPosition: {x: 6.260663, y: 8.199999, z: 12.649338}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5055207663228171396}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7974395887436615147
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9179971162122622093}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: window
+  module: Window_w106_h235_c1_curve
+  blockId: B07_Library#cylinder
+  floor: 3
+  edge: -2
+  s: 0
+  width: 1.0644672
+  height: 2.3500004
   basis: "\uAD00\uCE21 \uBA74 B07_Library/N/cylinder: \uBCA0\uC774 \uBBF8\uD655\uBCF4
     \u2192 \uAC00\uB85C \uB760\uCC3D \"\uC6D0\uD1B5: \uCE35\uB9C8\uB2E4 \uACE1\uBA74
     \uB760\uCC3D\"; \uB760 \"\uCD9C\uC785\uAD6C\uCE35\" 1~1\uCE35: \uB760 \uAC12
