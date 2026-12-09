@@ -6,10 +6,10 @@
   "unknown": "숫자 -1, 빈 문자열, conf \"미확보\"는 관측하지 못한 값. status \"placeholder\"인 면과 벽에는 관측값이 없으며 다른 면의 값을 복사하지 말 것",
   "dimensions": "창 크기, 간격, 깊이, 색상값은 사진에서 재지 않아 넣지 않음",
   "edge": "edge i = blocks[].footprint의 i번째 점에서 i+1번째 점까지(0부터). 좌표를 함께 적어 외곽선이 바뀌면 검사에서 걸리게 함. 원통은 edge -1",
-  "faces_observed": 18,
-  "faces_placeholder": 22,
-  "walls_observed": 18,
-  "walls_placeholder": 169
+  "faces_observed": 19,
+  "faces_placeholder": 21,
+  "walls_observed": 20,
+  "walls_placeholder": 167
  },
  "buildings": [
   {
@@ -284,15 +284,58 @@
    "faces": [
     {
      "face": "N",
-     "status": "placeholder",
-     "face_conf": "미확보",
-     "source": "",
-     "source_note": "",
+     "status": "observed",
+     "face_conf": "관측 (90길 북쪽 로드뷰 N1 (27.3, 156.9)의 촬영점과 방향으로 계산: 북서 모서리 왼쪽 면)",
+     "source": "roadview2",
+     "source_note": "카카오 로드뷰 2026-07 촬영분, 2026-12-03 화면 관찰(촬영점과 방향을 프로젝트 좌표로 계산, comparison.md)",
      "floors_visible": -1,
      "floors_visible_conf": "미확보",
-     "floors_note": "",
-     "note": "",
-     "zones": [],
+     "floors_note": "층 수는 나무에 가려 세지 못함",
+     "note": "아래쪽은 언덕의 나무에 가려 안 보임. 맨 위에 어두운 띠(태양광 골조로 보임). W면은 같은 시점에서 규칙적인 세로 띠창",
+     "zones": [
+      {
+       "zone_id": "tower",
+       "label": "",
+       "order_from_left": -1,
+       "block_ids": [
+        "B02_Hocheon#286"
+       ],
+       "edges": [
+        {
+         "block_id": "B02_Hocheon#286",
+         "edge": 4,
+         "x0": 47.75,
+         "z0": 126.5,
+         "x1": 42.96,
+         "z1": 126.73
+        },
+        {
+         "block_id": "B02_Hocheon#286",
+         "edge": 5,
+         "x0": 42.96,
+         "z0": 126.73,
+         "x1": 35.2,
+         "z1": 127.1
+        }
+       ],
+       "map_conf": "추정",
+       "map_basis": "로드뷰 N1에서 북서 모서리 왼쪽의 높은 면 = 타워 #286의 N벽. 저층 #311·#324의 N벽은 나무에 가림",
+       "bays": -1,
+       "bays_conf": "미확보",
+       "bays_note": "",
+       "window_type": "세로로 긴 좁은 창이 층마다 엇갈려 배치",
+       "window_type_conf": "관측",
+       "curtain_wall": "",
+       "curtain_wall_conf": "미확보",
+       "material": "금속 패널",
+       "material_conf": "관측 (사진으로 본 인상, 실제 재료는 미확인)",
+       "color_note": "밝은 회색~회색 패널, 어두운 창",
+       "color_conf": "관측 (정성, 색상값 아님)",
+       "entrance": "",
+       "entrance_conf": "미확보",
+       "bands": []
+      }
+     ],
      "walls": [
       {
        "block_id": "B02_Hocheon#286",
@@ -306,8 +349,10 @@
        "exposure": "outer",
        "neighbor_block_id": "",
        "face_note": "",
-       "status": "placeholder",
-       "zone_ids": []
+       "status": "observed",
+       "zone_ids": [
+        "tower"
+       ]
       },
       {
        "block_id": "B02_Hocheon#286",
@@ -321,8 +366,10 @@
        "exposure": "partial",
        "neighbor_block_id": "B02_Hocheon#311",
        "face_note": "",
-       "status": "placeholder",
-       "zone_ids": []
+       "status": "observed",
+       "zone_ids": [
+        "tower"
+       ]
       },
       {
        "block_id": "B02_Hocheon#283",
