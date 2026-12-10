@@ -1167,7 +1167,7 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         /// <summary>글꼴 기본 재질(GUI/Text Shader)은 깊이 검사를 하지 않아 벽 너머 표지가 비친다 → 깊이 검사하는 MakeSchool/SignText(22단계).</summary>
-        static Material SignMaterial(Font font)
+        internal static Material SignMaterial(Font font)
         {
             string path = ProjectPaths.Greybox + "/Greybox_SignText.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
