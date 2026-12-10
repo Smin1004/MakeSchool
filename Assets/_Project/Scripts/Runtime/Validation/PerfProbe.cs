@@ -43,6 +43,14 @@ namespace MakeSchool.Validation
             bool interiors = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-interiors") >= 0;
             var streamer = FindFirstObjectByType<MakeSchool.Interiors.InteriorStreamer>();
             if (streamer != null) { if (interiors) streamer.LoadAllNow(); else streamer.enabled = false; }
+            // -hide 이름1,이름2: 그 이름의 오브젝트를 꺼서 비용을 가늠한다(예: Trees,Forests)
+            var hideArgs = System.Environment.GetCommandLineArgs(); int hi = System.Array.IndexOf(hideArgs, "-hide"); string hidden = "";
+            if (hi >= 0 && hi + 1 < hideArgs.Length)
+            {
+                var names = new HashSet<string>(hideArgs[hi + 1].Split(','));
+                foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None)) if (names.Contains(t.name)) t.gameObject.SetActive(false);
+                hidden = hideArgs[hi + 1];
+            }
             yield return new WaitForSecondsRealtime(3f);
 
             var views = new List<(string name, Vector3 pos, Vector3 euler)>
@@ -62,7 +70,7 @@ namespace MakeSchool.Validation
             sb.Append($"- GPU: {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), CPU: {SystemInfo.processorType}\n");
             sb.Append($"- 실제 렌더 크기: {Screen.width}×{Screen.height} (창 모드), 품질: {QualitySettings.names[QualitySettings.GetQualityLevel()]}, 개발 빌드: {Debug.isDebugBuild}, vSync 끔\n");
             sb.Append($"- 시점마다 {Warmup:0}초 예열 뒤 {Measure:0}초 측정\n");
-            sb.Append($"- 내부 씬: {(interiors ? "모두 로드함" : "로드 안 함")}\n\n");
+            sb.Append($"- 내부 씬: {(interiors ? "모두 로드함" : "로드 안 함")}{(hidden != "" ? $", 끈 오브젝트: {hidden}" : "")}\n\n");
             sb.Append("| 시점 | 평균 fps | 하위 1% fps | 평균 ms | Draw Calls | Batches | SetPass | 삼각형 |\n|---|---|---|---|---|---|---|---|\n");
             foreach (var v in views)
             {

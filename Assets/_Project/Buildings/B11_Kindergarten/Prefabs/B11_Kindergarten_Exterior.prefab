@@ -117,7 +117,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: b7458bddde64d0f4593de98a90df320a, type: 2}
-  - {fileID: 2100000, guid: f136e01e3b6a01d4e854675de7fee230, type: 2}
+  - {fileID: 2100000, guid: 5062935fd13b6054d8426bdfe9b13a14, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -766,7 +766,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: f136e01e3b6a01d4e854675de7fee230, type: 2}
+  - {fileID: 2100000, guid: 5062935fd13b6054d8426bdfe9b13a14, type: 2}
   - {fileID: 2100000, guid: b7458bddde64d0f4593de98a90df320a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -1136,6 +1136,7 @@ GameObject:
   - component: {fileID: 8945220151526736650}
   - component: {fileID: 4409946436671348817}
   - component: {fileID: 3961089506548738733}
+  - component: {fileID: 8041988129176163029}
   m_Layer: 0
   m_Name: B11_Kindergarten_Exterior
   m_TagString: Untagged
@@ -1229,6 +1230,23 @@ LODGroup:
     renderers:
     - renderer: {fileID: 4618721869201703}
   m_Enabled: 1
+--- !u!114 &8041988129176163029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2081806779742847100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43d30655ac1499c489a529b28facc3ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  code: B11_Kindergarten
+  fake:
+  - {fileID: 2100000, guid: 5062935fd13b6054d8426bdfe9b13a14, type: 2}
+  plain:
+  - {fileID: 2100000, guid: f136e01e3b6a01d4e854675de7fee230, type: 2}
 --- !u!1 &2187473357051286395
 GameObject:
   m_ObjectHideFlags: 0

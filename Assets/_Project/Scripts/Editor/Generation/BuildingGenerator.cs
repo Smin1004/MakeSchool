@@ -285,6 +285,7 @@ namespace MakeSchool.EditorTools.Generation
             }
             else res.notes.Add("매스 없음 (마커만)");
 
+            FakeInteriors(root, b, res);
             ReplaceMeshes(bundle, meshes, root);
             var sb = new StringBuilder();
             sb.Append($"schema={b.schema}, blocks={b.blocks.Count}, tris={res.triangles}");
@@ -578,6 +579,50 @@ namespace MakeSchool.EditorTools.Generation
         static string SafeId(string id) => string.IsNullOrEmpty(id) ? "block" : id.Replace('#', '_').Replace('/', '_').Replace(' ', '_');
 
         // ---------------------------------------------------------------- mesh bundle
+
+        /// <summary>
+        /// 24단계: 창 유리(이름 끝 "_glass", 문 모듈 제외)를 가짜 실내 재질로 바꾸고, 실내가 로드되면 되돌릴 수 있게 WindowInteriorSwap에 짝을 적는다.
+        /// 방 높이 = 주 블록(지상, 면적 최대) 층고, 바닥 기준 = 그 블록 1층 바닥. 다른 블록은 층고가 달라도 같은 값(추정).
+        /// </summary>
+        static void FakeInteriors(GameObject root, BuildingSpec b, Result res)
+        {
+            var main = b.blocks.Where(k => !SupportCheck.IsElevated(b, k) && k.floorsAbove > 0 && !float.IsNaN(k.groundFloorY)).OrderByDescending(k => Polygon2D.Area(k.Outline())).FirstOrDefault();
+            if (main == null) return;
+            var lv = main.FloorLevels().Where(y => y >= main.groundFloorY - 0.01f).ToList();
+            float fh = lv.Count >= 2 ? lv[1] - lv[0] : main.floorHeight;
+            if (float.IsNaN(fh) || fh < 2.4f) fh = 3.6f;
+            string dir = ProjectPaths.Root + "/Shared/WindowInterior"; ProjectPaths.EnsureFolder(dir);
+            var shader = Shader.Find("MakeSchool/WindowInterior"); if (shader == null) { res.notes.Add("경고: WindowInterior 셰이더 없음"); return; }
+            var pairs = new Dictionary<Material, Material>(); int seed = 0; foreach (char ch in b.code) seed = seed * 31 + ch;
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var fm = r.GetComponentInParent<MakeSchool.Buildings.FacadeModule>();
+                if (fm != null && fm.kind != null && fm.kind.StartsWith("door")) continue;
+                var ms = r.sharedMaterials; bool ch = false;
+                for (int i = 0; i < ms.Length; i++)
+                {
+                    var m = ms[i]; if (m == null || !m.name.EndsWith("_glass")) continue;
+                    if (!pairs.TryGetValue(m, out var f))
+                    {
+                        string path = $"{dir}/WI_{m.name}_{b.code}.mat";
+                        f = AssetDatabase.LoadAssetAtPath<Material>(path);
+                        if (f == null) { f = new Material(shader); AssetDatabase.CreateAsset(f, path); }
+                        f.shader = shader;
+                        f.SetColor("_BaseColor", m.GetColor("_BaseColor")); f.SetFloat("_FloorBase", main.groundFloorY); f.SetFloat("_FloorH", fh);
+                        f.SetFloat("_RoomW", FacadeConfig.D("window_interior_room_w_m")); f.SetFloat("_RoomD", FacadeConfig.D("window_interior_room_d_m"));
+                        f.SetFloat("_Dim", FacadeConfig.D("window_interior_brightness")); f.SetFloat("_LightOn", FacadeConfig.D("window_interior_lit_ratio"));
+                        f.SetFloat("_Blind", FacadeConfig.D("window_interior_blind_max")); f.SetFloat("_Seed", (seed & 0xffff) * 0.013f);
+                        EditorUtility.SetDirty(f); pairs[m] = f;
+                    }
+                    ms[i] = f; ch = true;
+                }
+                if (ch) r.sharedMaterials = ms;
+            }
+            if (pairs.Count == 0) return;
+            var sw = root.AddComponent<MakeSchool.Buildings.WindowInteriorSwap>();
+            sw.code = b.code; sw.fake = pairs.Values.ToArray(); sw.plain = pairs.Keys.ToArray();
+            res.notes.Add($"창 안쪽 가짜 실내(추정): 유리 재질 {pairs.Count}종, 방 높이 {fh:0.00} m(주 블록 {main.id} 층고), 바닥 기준 {main.groundFloorY:0.00}");
+        }
 
         /// <summary>23단계 창 유리: 금속성(glass_metallic)을 조금 줘 하늘·반사 프로브가 더 비치게(추정(임시)). 실내 투과는 투명 정렬·과다 그리기 비용으로 생략.</summary>
         static Material Glass(Material m)

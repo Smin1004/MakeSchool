@@ -1816,6 +1816,7 @@ GameObject:
   - component: {fileID: 2672062930128359125}
   - component: {fileID: 8202389453776062083}
   - component: {fileID: 593209255326309272}
+  - component: {fileID: 6134574234567639626}
   m_Layer: 0
   m_Name: B04_Seoil_Exterior
   m_TagString: Untagged
@@ -1959,6 +1960,23 @@ LODGroup:
     - renderer: {fileID: 6069414580218719120}
     - renderer: {fileID: 7077316081700622648}
   m_Enabled: 1
+--- !u!114 &6134574234567639626
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3995888636568114775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43d30655ac1499c489a529b28facc3ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  code: B04_Seoil
+  fake:
+  - {fileID: 2100000, guid: dcb261a872a9a6c43a7bf1b30f493a78, type: 2}
+  plain:
+  - {fileID: 2100000, guid: f136e01e3b6a01d4e854675de7fee230, type: 2}
 --- !u!1 &4061627956401439316
 GameObject:
   m_ObjectHideFlags: 0
@@ -2133,7 +2151,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: f136e01e3b6a01d4e854675de7fee230, type: 2}
+  - {fileID: 2100000, guid: dcb261a872a9a6c43a7bf1b30f493a78, type: 2}
   - {fileID: 2100000, guid: b7458bddde64d0f4593de98a90df320a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -4524,7 +4542,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: b7458bddde64d0f4593de98a90df320a, type: 2}
-  - {fileID: 2100000, guid: f136e01e3b6a01d4e854675de7fee230, type: 2}
+  - {fileID: 2100000, guid: dcb261a872a9a6c43a7bf1b30f493a78, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
