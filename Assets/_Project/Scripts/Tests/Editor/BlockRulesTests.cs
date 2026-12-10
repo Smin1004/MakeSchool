@@ -102,7 +102,7 @@ namespace MakeSchool.Tests
                 BuildingGenerator.Generate(b, null);
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MakeSchool.EditorTools.ProjectPaths.BuildingPrefab("T99_Test"));
                 var lod = prefab.transform.Find("LOD0");
-                Assert.AreEqual(2, lod.Cast<Transform>().Count(t => t.name != "Details"), "보류 블록은 만들지 않는다(외관 디테일 묶음 Details는 블록이 아님)");
+                Assert.AreEqual(2, lod.Cast<Transform>().Count(t => t.name != "Details" && t.name != "Signs"), "보류 블록은 만들지 않는다(외관 디테일 묶음 Details는 블록이 아님)");
                 Bounds R(string n) { var r = lod.Find(n).GetComponent<MeshFilter>().sharedMesh.bounds; r.center += prefab.transform.position; return r; }
                 Assert.AreEqual(12f, R("R").min.y, 1e-3f, "옥탑 바닥 = 지지 슬래브 (지면까지 내리지 않음)");
                 Assert.AreEqual(15f, R("R").max.y, 1e-3f);

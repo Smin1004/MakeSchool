@@ -347,6 +347,8 @@ namespace MakeSchool.EditorTools.Generation
                     list.Add(x);
                 }
                 L.boundaries[side] = list.Distinct().OrderBy(x => x).ToList();
+                var bb = new List<float> { L.uStart }; bb.AddRange(L.boundaries[side]); bb.Add(L.uEnd);
+                L.notes.Add($"{(side > 0 ? "+v" : "−v")}쪽 실 폭(m, u {L.uStart:0.0}~{L.uEnd:0.0}, 같은 폭 {n}칸 → 창 피해 옮긴 뒤): " + string.Join(" ", Enumerable.Range(0, bb.Count - 1).Select(i => (bb[i + 1] - bb[i]).ToString("0.0"))));
             }
         }
 

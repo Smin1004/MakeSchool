@@ -43,6 +43,14 @@ namespace MakeSchool.EditorTools.Validation
             files.Add(FirstPerson(Eye(0f, -20f), new Vector3(0, 20, 0), "fp_playground_north.png"));
             files.Add(FirstPerson(Eye(0f, -76f), new Vector3(-5, 180, 0), "fp_library_north.png"));
             files.Add(FirstPerson(new Vector3(-150, 90, 140), new Vector3(25, 135, 0), "aerial_northwest.png", 50));
+            // 22단계 건물명 간판: 간판마다 벽 앞 25 m, 간판보다 4 m 아래에서 올려다봄
+            foreach (var sg in MakeSchool.EditorTools.Generation.BuildingSigns.Last.Values.OrderBy(x => x.code))
+            {
+                // 앞에 다른 건물이 있으면 그 앞까지만 물러남(최소 6 m)
+                float dist = Physics.Raycast(sg.center + sg.normal * 0.3f, (sg.normal * 25f + Vector3.down * 4f).normalized, out var hit, 25.3f) ? Mathf.Max(6f, hit.distance - 1f) : 25f;
+                var eye = sg.center + (sg.normal * 25f + Vector3.down * 4f).normalized * dist;
+                files.Add(FirstPerson(eye, Quaternion.LookRotation(sg.center - eye).eulerAngles, $"sign_{sg.code}.png", 40));
+            }
             // 같은 정문 남쪽 시점의 춘분 09시·16시
             CampusLighting.SetSun(MakeSchool.Lighting.SunController.Preset.SpringEquinox0900);
             files.Add(FirstPerson(Eye(1.6f, 80.5f), new Vector3(0, 180, 0), "fp_maingate_south_0900.png"));
