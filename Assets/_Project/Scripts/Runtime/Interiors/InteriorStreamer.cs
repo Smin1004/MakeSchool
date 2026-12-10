@@ -25,15 +25,15 @@ namespace MakeSchool.Interiors
                 float d = Vector3.Distance(_player.transform.position, e.center);
                 var s = SceneManager.GetSceneByPath(e.scenePath);
                 if (_busy.Contains(e.scenePath)) continue;
-                if (d < e.loadRadius && !s.isLoaded) { _busy.Add(e.scenePath); SceneManager.LoadSceneAsync(e.scenePath, LoadSceneMode.Additive).completed += _ => _busy.Remove(e.scenePath); }
-                else if (d > e.loadRadius + e.unloadMargin && s.isLoaded) { _busy.Add(e.scenePath); SceneManager.UnloadSceneAsync(s).completed += _ => _busy.Remove(e.scenePath); }
+                if (d < e.loadRadius && !s.isLoaded) { _busy.Add(e.scenePath); SceneManager.LoadSceneAsync(e.scenePath, LoadSceneMode.Additive).completed += _ => { _busy.Remove(e.scenePath); MakeSchool.Buildings.WindowInteriorSwap.Set(e.code, true); }; }
+                else if (d > e.loadRadius + e.unloadMargin && s.isLoaded) { _busy.Add(e.scenePath); MakeSchool.Buildings.WindowInteriorSwap.Set(e.code, false); SceneManager.UnloadSceneAsync(s).completed += _ => _busy.Remove(e.scenePath); }
             }
         }
 
         /// <summary>성능 측정용: 모든 내부 씬을 바로 로드한다.</summary>
         public void LoadAllNow()
         {
-            foreach (var e in entries) if (!SceneManager.GetSceneByPath(e.scenePath).isLoaded) SceneManager.LoadScene(e.scenePath, LoadSceneMode.Additive);
+            foreach (var e in entries) { if (!SceneManager.GetSceneByPath(e.scenePath).isLoaded) SceneManager.LoadScene(e.scenePath, LoadSceneMode.Additive); MakeSchool.Buildings.WindowInteriorSwap.Set(e.code, true); }
             enabled = false;
         }
     }

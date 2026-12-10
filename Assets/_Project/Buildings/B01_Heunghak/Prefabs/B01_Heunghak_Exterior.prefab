@@ -229,6 +229,7 @@ GameObject:
   - component: {fileID: 197796869522887040}
   - component: {fileID: 2231995175217741734}
   - component: {fileID: 3516510185997513834}
+  - component: {fileID: 3780948215054468282}
   m_Layer: 0
   m_Name: B01_Heunghak_Exterior
   m_TagString: Untagged
@@ -329,6 +330,23 @@ LODGroup:
     renderers:
     - renderer: {fileID: 8109716735876551707}
   m_Enabled: 1
+--- !u!114 &3780948215054468282
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 908726878872310450}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 43d30655ac1499c489a529b28facc3ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  code: B01_Heunghak
+  fake:
+  - {fileID: 2100000, guid: 999f8a929a1341f4781b8f51a080ecaa, type: 2}
+  plain:
+  - {fileID: 2100000, guid: cf983bf52c02a9d428246dafbd34c598, type: 2}
 --- !u!1 &1105372451286099675
 GameObject:
   m_ObjectHideFlags: 0
@@ -393,7 +411,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: cf983bf52c02a9d428246dafbd34c598, type: 2}
+  - {fileID: 2100000, guid: 999f8a929a1341f4781b8f51a080ecaa, type: 2}
   - {fileID: 2100000, guid: ef49087ba85a3664d894597477b61e8f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -605,7 +623,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: ef49087ba85a3664d894597477b61e8f, type: 2}
-  - {fileID: 2100000, guid: cf983bf52c02a9d428246dafbd34c598, type: 2}
+  - {fileID: 2100000, guid: 999f8a929a1341f4781b8f51a080ecaa, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

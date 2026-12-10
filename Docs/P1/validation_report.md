@@ -1158,6 +1158,7 @@ B01_Heunghak: 삼각형 LOD0 3988 / LOD1 3018 / LOD2 12, 관측 입면을 적용
   B01_Heunghak 캐노피: 출입구 1 (44.7, 62.9) 문 점 (45.6, 66.9, door_*) → B01_Heunghak#214 변 3 문 위 (폭 2.76 m, 깊이 1.50 m, 추정)
   B01_Heunghak 외관 디테일(추정): 파라펫 캡 1블록, 옥탑 문 0, 환기구 0, 실외기 9대, 물탱크 1, 걸레받이 약 0 m
   B01_Heunghak 간판: 글자 '흥학관'(공식 명칭; 사진 글자 5자는 판독 불가) / 자리: B01_Heunghak#214 변 0(17.6 m), 윗끝 26.3에서 0.5 m 아래(관측·추정 (사진 비율로 본 값, 원근 보정 없음)), 가로 끝 (북쪽 쪽)(위치 문장 "위쪽 돌출 박스의 맨 윗단 띠, 면 왼쪽(북쪽) 끝에서 시작"에서 추정) / 글자 높이 1 m·자간·두께 0.04 m·벽에서 0.08 m는 추정(임시) / 색 "흰 원형 엠블럼 + 글자 한 줄. 정문 사진에서는 밝은 띠 위 어두운 글자로" → '어두운' #2F3236(추정) → 벽 #3B3E42과 대비 1.2:1 < 2:1이라 밝은 금속 톤 #C9CDD2(추정, 대비 6.7:1) / 사진마다 글자·띠 색 기록이 다름: "흰 원형 엠블럼 + 글자 한 줄. 정문 사진에서는 밝은 띠 위 어두운 글자로, 학생회관 사진(배경)에서는 짙은 띠 위 흰 글자로 보임" / 근거 https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1700551770502100.png
+  B01_Heunghak 창 안쪽 가짜 실내(추정): 유리 재질 1종, 방 높이 4.15 m(주 블록 B01_Heunghak#214 층고), 바닥 기준 8.50
 B02_Hocheon: 삼각형 LOD0 9214 / LOD1 1910 / LOD2 108, 관측 입면을 적용한 벽 9개(색만 포함), 창 78개 → Assets/_Project/Buildings/B02_Hocheon/Prefabs/B02_Hocheon_Exterior.prefab
   B02_Hocheon B02_Hocheon/N/tower B02_Hocheon#286: 엇갈린 묶음이 서쪽 끝 여백에 닿아 그 아래층은 멈춤(추정)
   B02_Hocheon B02_Hocheon/N/tower B02_Hocheon#286: 엇갈린 묶음이 서쪽 끝 여백에 닿아 그 아래층은 멈춤(추정)
@@ -1168,12 +1169,14 @@ B02_Hocheon: 삼각형 LOD0 9214 / LOD1 1910 / LOD2 108, 관측 입면을 적용
   B02_Hocheon B02_Hocheon#279: 보류(hold) → 매스 생성 안 함. 호천관 E면 남쪽 끝의 낮은 돌출물(항공사진). 용도 미확인. 남쪽 연결 다리는 다른 구조물(environment.json)
   B02_Hocheon B02_Hocheon#284: 보류(hold) → 매스 생성 안 함. 지붕 둘레를 따라 이어진 태양광 패널 골조(항공사진). 속이 찬 매스가 아님. 만들 때는 Y 44.7의 골조로 따로 모델링할 대상
   B02_Hocheon B02_Hocheon#284b: 보류(hold) → 매스 생성 안 함. 지붕 둘레를 따라 이어진 태양광 패널 골조(항공사진). 속이 찬 매스가 아님. 만들 때는 Y 44.7의 골조로 따로 모델링할 대상
+  B02_Hocheon 창 안쪽 가짜 실내(추정): 유리 재질 1종, 방 높이 3.55 m(주 블록 B02_Hocheon#286 층고), 바닥 기준 0.00
 B03_Sejong: 삼각형 LOD0 11014 / LOD1 2234 / LOD2 76, 관측 입면을 적용한 벽 4개(색만 포함), 창 171개 → Assets/_Project/Buildings/B03_Sejong/Prefabs/B03_Sejong_Exterior.prefab
   B03_Sejong 문: 출입구 0 (58.7, 31.1) B03_Sejong#174 변 9: 문 종류 자료 없음(메모·구역 문장에 유리/철문 없음) → 유리문(추정)
   B03_Sejong 문: 출입구 0 (58.7, 31.1) → B03_Sejong#174 변 9 1층 유리문 — 출입구 0 (58.7, 31.1): 추정(문 종류 자료 없음 → 유리문)
   B03_Sejong 캐노피: 출입구 0 (58.7, 31.1) → B03_Sejong#174 변 9 문 위 (폭 2.76 m, 깊이 1.50 m, 추정)
   B03_Sejong 외관 디테일(추정): 파라펫 캡 1블록, 옥탑 문 2, 환기구 2, 실외기 6대, 물탱크 1, 걸레받이 약 109 m
   B03_Sejong 간판: 글자 '세종관'(공식 명칭; 사진 글자 3자는 판독 불가) / 자리: B03_Sejong#174 변 9(28.6 m), 윗끝 41.6에서 1 m 아래(관측·추정 (사진 비율로 본 값, 원근 보정 없음)), 가로 끝 (남쪽 쪽)(위치 문장 "맨 위 흰 띠(최상층 창 위), 면 남쪽 끝 곡면 쪽에 가까운 자리"에서 추정) / 글자 높이 1 m·자간·두께 0.04 m·벽에서 0.08 m는 추정(임시) / 색 "어두운 회청색 글자" → '어두운 회청색' #36475C(추정) / 근거 https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705296212689100.jpg
+  B03_Sejong 창 안쪽 가짜 실내(추정): 유리 재질 1종, 방 높이 3.21 m(주 블록 B03_Sejong#174 층고), 바닥 기준 11.50
 B04_Seoil: 삼각형 LOD0 7548 / LOD1 1166 / LOD2 326, 관측 입면을 적용한 벽 10개(색만 포함), 창 54개 → Assets/_Project/Buildings/B04_Seoil/Prefabs/B04_Seoil_Exterior.prefab
   B04_Seoil B04_Seoil#79: 블록 바닥 Y 14.0보다 지면이 0.9 m 낮음 → 기초 스커트
   B04_Seoil B04_Seoil#ring: 고리 안쪽 반지름 미확보 → 추정(임시) 두께 0.50 m
@@ -1183,6 +1186,7 @@ B04_Seoil: 삼각형 LOD0 7548 / LOD1 1166 / LOD2 326, 관측 입면을 적용�
   B04_Seoil 외관 디테일(추정): 파라펫 캡 1블록, 옥탑 문 2, 환기구 2, 실외기 12대, 물탱크 1, 걸레받이 약 138 m
   B04_Seoil 간판: 글자 '서일관'(공식 명칭; 사진 글자 3자는 판독 불가) / 자리: B04_Seoil#79 변 0(33.0 m), 윗끝 33.9에서 0.6 m 아래(관측·추정 (사진 비율로 본 값, 원근 보정 없음)), 가로 가운데(위치 문장 "서쪽(사진 오른쪽) 블록의 맨 위 난간 벽"에서 추정) / 글자 높이 1 m·자간·두께 0.04 m·벽에서 0.08 m는 추정(임시) / 색 "어두운 회색 글자" → '어두운 회색' #3E4146(추정) / 근거 https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206085339100.jpg
   B04_Seoil B04_Seoil#porch: 보류(hold) → 매스 생성 안 함. 기둥으로 받친 열린 포치(공식 사진). 속이 찬 매스로 압출하면 현관이 막힘. 기둥과 지붕으로 따로 모델링할 대상
+  B04_Seoil 창 안쪽 가짜 실내(추정): 유리 재질 1종, 방 높이 3.12 m(주 블록 B04_Seoil#79 층고), 바닥 기준 14.00
 B05_Jideok: 삼각형 LOD0 11036 / LOD1 2354 / LOD2 96, 관측 입면을 적용한 벽 14개(색만 포함), 창 155개 → Assets/_Project/Buildings/B05_Jideok/Prefabs/B05_Jideok_Exterior.prefab
   B05_Jideok B05_Jideok/W/placeholder B05_Jideok#90: 4칸 창이 벽 길이 3.2 m에 들어가지 않아 가로 띠창으로 단순화
   B05_Jideok B05_Jideok/W/placeholder B05_Jideok#136: 4칸 창이 벽 길이 1.3 m에 들어가지 않아 가로 띠창으로 단순화
@@ -1192,15 +1196,18 @@ B05_Jideok: 삼각형 LOD0 11036 / LOD1 2354 / LOD2 96, 관측 입면을 적용�
   B05_Jideok 문: 출입구 1 (-33.2, -79.2)는 블록 벽에서 3.9 m → 문 위치 미확보, 문 없음
   B05_Jideok 외관 디테일(추정): 파라펫 캡 3블록, 옥탑 문 2, 환기구 2, 실외기 6대, 물탱크 1, 걸레받이 약 143 m
   B05_Jideok 간판: 글자 '지덕관'(공식 명칭; 사진 글자 3자는 판독 불가) / 자리: B05_Jideok#90 변 8(17.3 m), 윗끝 36.9에서 1 m 아래(관측·추정 (사진 비율로 본 값, 원근 보정 없음)), 가로 끝 (서쪽 쪽)(위치 문장 "면 서쪽(사진 오른쪽) 끝, 최상층 창 바로 위"에서 추정) / 글자 높이 1 m·자간·두께 0.04 m·벽에서 0.08 m는 추정(임시) / 색 "어두운 남색 글자" → '어두운 남색' #1F2D4F(추정) / 근거 https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206128899100.jpg
+  B05_Jideok 창 안쪽 가짜 실내(추정): 유리 재질 2종, 방 높이 3.10 m(주 블록 B05_Jideok#90 층고), 바닥 기준 14.00
 B06_Nuri: 삼각형 LOD0 6390 / LOD1 2172 / LOD2 156, 관측 입면을 적용한 벽 8개(색만 포함), 창 24개 → Assets/_Project/Buildings/B06_Nuri/Prefabs/B06_Nuri_Exterior.prefab
   B06_Nuri 외관 디테일(추정): 파라펫 캡 4블록, 옥탑 문 1, 환기구 1, 실외기 6대, 물탱크 1, 걸레받이 약 169 m
   B06_Nuri 간판: 글자 '누리관'(공식 명칭; 사진 글자 3자는 판독 불가) / 자리: B06_Nuri#77 변 2(6.3 m), 윗끝 33.8에서 1.5 m 아래(관측·추정 (사진 비율로 본 값, 원근 보정 없음)), 가로 끝 (서쪽 쪽)(위치 문장 "주동 위쪽 면의 서쪽(사진 오른쪽) 끝, 지붕선 바로 아래"에서 추정) / 글자 높이 1 m·자간·두께 0.04 m·벽에서 0.08 m는 추정(임시) / 색 "어두운 글자" → '어두운' #2F3236(추정) / 근거 https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205891923100.jpg
+  B06_Nuri 창 안쪽 가짜 실내(추정): 유리 재질 1종, 방 높이 3.30 m(주 블록 B06_Nuri#77 층고), 바닥 기준 9.50
 B07_Library: 삼각형 LOD0 22492 / LOD1 4194 / LOD2 196, 관측 입면을 적용한 벽 10개(색만 포함), 창 492개 → Assets/_Project/Buildings/B07_Library/Prefabs/B07_Library_Exterior.prefab
   B07_Library 문: 출입구 0 (0.2, -79.0) 문 점 (0.2, -79.0, door_*) → B07_Library#cylinder 변 8 1층 유리문 — 출입구 0 (0.2, -79.0) 문 점 (0.2, -79.0, door_*): "유리" (문 위치 근거(door_basis))
   B07_Library 캐노피: 출입구 0 (0.2, -79.0) 문 점 (0.2, -79.0, door_*) → B07_Library#cylinder 변 8 문 위 (폭 2.76 m, 깊이 1.50 m, 추정)
   B07_Library 외관 디테일(추정): 파라펫 캡 2블록, 옥탑 문 2, 환기구 2, 실외기 6대, 물탱크 1, 걸레받이 약 133 m
   B07_Library 간판: 글자 '도서관'(공식 명칭; 사진 글자 3자는 판독 불가) / 자리: 원통 N쪽 원호(반지름 5.4 m), 윗끝 61.4에서 1 m 아래(관측·추정 (사진 비율로 본 값, 원근 보정 없음)), 가로 가운데(위치 문장 "원통 계단실 맨 위 띠(띠창 위)"에서 추정) / 글자 높이 1 m·자간·두께 0.04 m·벽에서 0.08 m는 추정(임시) / 색 "흰 글자" → '흰' #F1F1EE(추정) / 근거 https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205943392100.jpg
   B07_Library B07_Library#53: 보류(hold) → 매스 생성 안 함. 원통을 가로지르는 폭 약 3 m, 주 지붕보다 12.3 m 높은 띠. 공식 사진과 항공사진에 모두 보이지 않아 모형 오류일 수 있음(정체 미확인, 삭제하지 않고 보류)
+  B07_Library 창 안쪽 가짜 실내(추정): 유리 재질 1종, 방 높이 3.65 m(주 블록 B07_Library#31 층고), 바닥 기준 16.40
 B08_Baeyang: 삼각형 LOD0 16104 / LOD1 4292 / LOD2 680, 관측 입면을 적용한 벽 26개(색만 포함), 창 130개 → Assets/_Project/Buildings/B08_Baeyang/Prefabs/B08_Baeyang_Exterior.prefab
   B08_Baeyang 문: 출입구 0 (-39.5, -102.5) 문 점 (-41.8, -108.3, door_*) B08_Baeyang#4 변 0: 문 종류 자료 없음(메모·구역 문장에 유리/철문 없음) → 유리문(추정)
   B08_Baeyang 문: 출입구 0 (-39.5, -102.5) 문 점 (-41.8, -108.3, door_*) → B08_Baeyang#4 변 0 1층 유리문 — 출입구 0 (-39.5, -102.5) 문 점 (-41.8, -108.3, door_*): 추정(문 종류 자료 없음 → 유리문)
@@ -1212,14 +1219,17 @@ B08_Baeyang: 삼각형 LOD0 16104 / LOD1 4292 / LOD2 680, 관측 입면을 적�
   B08_Baeyang 외관 디테일(추정): 파라펫 캡 10블록, 옥탑 문 1, 환기구 1, 실외기 9대, 물탱크 1, 걸레받이 약 235 m
   B08_Baeyang 간판: 글자 '배양관'(공식 명칭; 사진 글자 3자는 판독 불가) / 자리: B08_Baeyang#1 변 10(17.7 m), 윗끝 42.5에서 0.6 m 아래(관측·추정 (사진 비율로 본 값, 원근 보정 없음)), 가로 4분의 1 (동쪽 쪽)(위치 문장 "마당 쪽 가운데 박공 탑의 동쪽(사진 왼쪽) 본관 난간 벽"에서 추정) / 글자 높이 1 m·자간·두께 0.04 m·벽에서 0.08 m는 추정(임시) / 색 "어두운 회색 글자" → '어두운 회색' #3E4146(추정) / 근거 https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206020704100.jpg
   B08_Baeyang B08_Baeyang#33: 포르티코 → 지붕판 Y 25.8~27.6 + 기둥 10개 (간격 3 m·지름 0.6 m·지붕판 두께 0.6 m는 추정(임시))
+  B08_Baeyang 창 안쪽 가짜 실내(추정): 유리 재질 2종, 방 높이 3.67 m(주 블록 B08_Baeyang#1 층고), 바닥 기준 19.30
 B09_Club: 삼각형 LOD0 2126 / LOD1 178 / LOD2 12, 관측 입면을 적용한 벽 4개(색만 포함), 창 8개 → Assets/_Project/Buildings/B09_Club/Prefabs/B09_Club_Exterior.prefab
   B09_Club 문: 출입구 0 (-11.6, 22.0) B09_Club#162: 문 층 미확보(지면과 한 단 안의 층 없음) → 문 없음
   B09_Club 외관 디테일(추정): 파라펫 캡 1블록, 옥탑 문 0, 환기구 0, 실외기 6대, 물탱크 1, 걸레받이 약 100 m
+  B09_Club 창 안쪽 가짜 실내(추정): 유리 재질 2종, 방 높이 3.90 m(주 블록 B09_Club#162 층고), 바닥 기준 8.00
 B10_MainGate: 삼각형 LOD0 0 / LOD1 0 / LOD2 0, 관측 입면을 적용한 벽 0개(색만 포함), 창 0개 → Assets/_Project/Buildings/B10_MainGate/Prefabs/B10_MainGate_Exterior.prefab
   B10_MainGate 매스 없음 (마커만)
 B11_Kindergarten: 삼각형 LOD0 4716 / LOD1 698 / LOD2 24, 관측 입면을 적용한 벽 7개(색만 포함), 창 52개 → Assets/_Project/Buildings/B11_Kindergarten/Prefabs/B11_Kindergarten_Exterior.prefab
   B11_Kindergarten B11_Kindergarten#227: 블록 바닥 Y -0.5보다 지면이 0.8 m 낮음 → 기초 스커트
   B11_Kindergarten 외관 디테일(추정): 파라펫 캡 1블록, 옥탑 문 0, 환기구 0, 실외기 3대, 물탱크 0, 걸레받이 약 87 m
+  B11_Kindergarten 창 안쪽 가짜 실내(추정): 유리 재질 1종, 방 높이 3.25 m(주 블록 B11_Kindergarten#227 층고), 바닥 기준 -0.50
 입면 공용 모듈: 공용 메시 102개(삼각형 10078), 인스턴스 canopy 9, curtain 21, door_glass 9, railing 10, window 1164
 내부 B01_Heunghak: 6개 층, 계단실 1개, 부속 블록 0개(막힌 창 0개), 표지 10개, 막힌 창 0개
   내부 B01_Heunghak 창 깊이 검사: 외관 모듈 창 16개, 실내 유리 면과 맞음 16개, 어긋남 0개

@@ -36,6 +36,55 @@ namespace MakeSchool.EditorTools
             return m;
         }
 
+        /// <summary>
+        /// 24단계 정적 구름층(추정): 타일 노이즈 텍스처(고정 난수 값 노이즈 fBm, 편집기에서 생성) + 큰 원판 메시 + MakeSchool/CloudLayer 재질을 go에 붙인다.
+        /// </summary>
+        public static void SetupClouds(GameObject go)
+        {
+            ProjectPaths.EnsureFolder(Dir);
+            var cfg = Cfg();
+            string texPath = Dir + "/CloudNoise.png", meshPath = Dir + "/CloudDisc.asset", matPath = Dir + "/CloudLayer.mat";
+            if (!File.Exists(texPath))
+            {
+                const int N = 256; var t = new Texture2D(N, N, TextureFormat.RGBA32, false, true); var px = new Color32[N * N];
+                float Hash(int x, int y, int p) { x = ((x % p) + p) % p; y = ((y % p) + p) % p; uint h = (uint)(x * 374761393 + y * 668265263 + p * 982451653); h = (h ^ (h >> 13)) * 1274126177u; return ((h ^ (h >> 16)) & 0xffff) / 65535f; }
+                float Val(float x, float y, int p) { int ix = Mathf.FloorToInt(x), iy = Mathf.FloorToInt(y); float fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+                    return Mathf.Lerp(Mathf.Lerp(Hash(ix, iy, p), Hash(ix + 1, iy, p), fx), Mathf.Lerp(Hash(ix, iy + 1, p), Hash(ix + 1, iy + 1, p), fx), fy); }
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float v = 0, a = 0.5f, sum = 0; int p = 6;
+                        for (int o = 0; o < 5; o++, a *= 0.5f, p *= 2) { v += a * Val(x * p / (float)N, y * p / (float)N, p); sum += a; }
+                        byte b = (byte)Mathf.Clamp(Mathf.RoundToInt(v / sum * 255), 0, 255); px[y * N + x] = new Color32(b, b, b, 255);
+                    }
+                t.SetPixels32(px); File.WriteAllBytes(texPath, t.EncodeToPNG()); Object.DestroyImmediate(t);
+                AssetDatabase.ImportAsset(texPath);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(texPath); ti.sRGBTexture = false; ti.wrapMode = TextureWrapMode.Repeat; ti.mipmapEnabled = true; ti.SaveAndReimport();
+            }
+            float R = (float)cfg["cloud_radius_m"];
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = "CloudDisc" }; const int rings = 16, seg = 48;
+                var v = new System.Collections.Generic.List<Vector3> { Vector3.zero }; var tri = new System.Collections.Generic.List<int>();
+                for (int r = 1; r <= rings; r++) for (int s = 0; s < seg; s++) { float a = s * Mathf.PI * 2 / seg, rr = R * r / rings; v.Add(new Vector3(Mathf.Cos(a) * rr, 0, Mathf.Sin(a) * rr)); }
+                int I(int r, int s) => r == 0 ? 0 : 1 + (r - 1) * seg + (s % seg);
+                for (int s = 0; s < seg; s++) tri.AddRange(new[] { 0, I(1, s), I(1, s + 1) });
+                for (int r = 1; r < rings; r++) for (int s = 0; s < seg; s++) tri.AddRange(new[] { I(r, s), I(r + 1, s), I(r + 1, s + 1), I(r, s), I(r + 1, s + 1), I(r, s + 1) });
+                mesh.SetVertices(v); mesh.SetTriangles(tri, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+                AssetDatabase.CreateAsset(mesh, meshPath);
+            }
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null) { mat = new Material(Shader.Find("MakeSchool/CloudLayer")) { name = "CloudLayer" }; AssetDatabase.CreateAsset(mat, matPath); }
+            mat.SetTexture("_Noise", AssetDatabase.LoadAssetAtPath<Texture2D>(texPath));
+            mat.SetFloat("_Radius", R); mat.SetFloat("_Cover", (float)cfg["cloud_cover"]); mat.SetFloat("_Opacity", (float)cfg["cloud_opacity"]);
+            EditorUtility.SetDirty(mat);
+            go.transform.SetPositionAndRotation(new Vector3(0, (float)cfg["cloud_height_m"], 0), Quaternion.identity);
+            var mf = go.GetComponent<MeshFilter>(); if (mf == null) mf = go.AddComponent<MeshFilter>(); mf.sharedMesh = mesh;
+            var mr = go.GetComponent<MeshRenderer>(); if (mr == null) mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false; mr.lightProbeUsage = LightProbeUsage.Off; mr.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        }
+
         /// <summary>톤매핑(Neutral) + 고정 노출(post exposure) + 화이트 밸런스. 블룸·비네팅·모션 블러는 넣지 않는다.</summary>
         public static VolumeProfile Profile()
         {

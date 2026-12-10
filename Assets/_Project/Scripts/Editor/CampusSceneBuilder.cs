@@ -42,6 +42,7 @@ namespace MakeSchool.EditorTools
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
             RenderSettings.ambientIntensity = 1f;
             DynamicGI.UpdateEnvironment();
+            CampusLighting.SetupClouds(Root("CloudLayer"));
             var vol = Get<UnityEngine.Rendering.Volume>(Root("Global Volume"));
             vol.isGlobal = true; vol.sharedProfile = CampusLighting.Profile();
 

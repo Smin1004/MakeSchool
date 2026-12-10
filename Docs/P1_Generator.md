@@ -446,3 +446,9 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - `validation_report.md`: 블록 높이·평면, 지형 레벨, **옥탑 지지 검사**(받침 비율 95% 미만이면 콘솔 경고), 씬 충돌체 레이캐스트 검사(건물 영역, 지면 구멍, 정문에서 이어지는 보행 면적). 보행 검사는 격자 근사이며 실제 플레이를 대신하지 않음.
 - 탑뷰 캡처(`topview_campus_overlay.png`): 직교 렌더에 같은 색으로 외곽선 래스터, 10 m 격자. 위성사진은 라이선스상 임포트하지 않으며 위성 대조는 브라우저 화면 비교로만.
 - 1인칭: 씬의 `Player`(정문 마커에서 남쪽을 봄). WASD, Shift 달리기(4 m/s, 걷기 1.4 m/s), Space 점프, F 비행 토글(Q/E 상하), Esc 커서 해제. 눈높이 1.6 m, 계단 0.35 m, 경사 45°.
+
+### 24단계 (모두 추정(임시))
+
+- **창 안쪽 가짜 실내:** 창 유리(재질 이름 끝 `_glass`, 문 유리 제외)를 `MakeSchool/WindowInterior` 셰이더(interior mapping)로 바꾼다. 유리면 뒤에 폭 3.6 m·깊이 5 m의 방 격자를 두고, 방 높이와 바닥 기준은 그 건물 주 블록(지상, 면적 최대)의 층고와 1층 바닥이다. 방마다 고정 난수로 벽 밝기, 천장 조명 띠(70% 켜짐), 블라인드(위에서 0~70%)가 다르다. 반사는 하늘·반사 프로브를 프레넬로 섞는다. 그 건물 실내 씬이 로드되면 `WindowInteriorSwap`이 원래 유리 재질로 되돌리고, 내리면 다시 바꾼다. 값은 `facade_defaults.json` window_interior_*.
+- **구름층:** 캠퍼스 위 1.8 km 높이의 반지름 14 km 원판에 편집기에서 만든 타일 노이즈(`Shared/Lighting/CloudNoise.png`, 고정 난수, 내려받은 그림 아님)를 두 크기로 겹친 엷은 정적 구름(`MakeSchool/CloudLayer`). 가장자리로 갈수록 옅어진다. 주변광·반사 프로브 계산에는 들어가지 않는다. 값은 `lighting_defaults.json` cloud_*.
+- **나무 비용:** 실내 off로 나무를 켠 채·끈 채 재 보니 fps 차이가 0~5(3% 이하)라 LOD·빌보드는 바꾸지 않았다(`Docs/P1/perf_baseline.md` 24단계). 성능 측정에 `-hide 이름,이름` 옵션을 더했다.

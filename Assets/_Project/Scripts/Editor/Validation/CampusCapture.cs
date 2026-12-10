@@ -43,6 +43,7 @@ namespace MakeSchool.EditorTools.Validation
             files.Add(FirstPerson(Eye(0f, -20f), new Vector3(0, 20, 0), "fp_playground_north.png"));
             files.Add(FirstPerson(Eye(0f, -76f), new Vector3(-5, 180, 0), "fp_library_north.png"));
             files.Add(FirstPerson(new Vector3(-150, 90, 140), new Vector3(25, 135, 0), "aerial_northwest.png", 50));
+            files.Add(FirstPerson(Eye(0f, -20f), new Vector3(-25, 20, 0), "fp_playground_sky.png")); // 24단계 구름층 확인
             // 22단계 건물명 간판: 간판마다 벽 앞 25 m, 간판보다 4 m 아래에서 올려다봄
             foreach (var sg in MakeSchool.EditorTools.Generation.BuildingSigns.Last.Values.OrderBy(x => x.code))
             {
