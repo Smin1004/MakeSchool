@@ -27,6 +27,9 @@ namespace MakeSchool.EditorTools.Generation
             float off = t.paths.Offset("roads");
             float Y(Vector2 p) => t.SurfaceHeight(p.x, p.y) + off;
             bool Ok(Vector2 p) => t.extent.Contains(p) && !t.TryStair(p, out _) && !blocks.Any(o => Polygon2D.Contains(o, p));
+            // 26단계: 보도 띠(차도보다 0.025 m 위)가 차도 띠와 겹치는 곳은 겉으로 보도 포장이므로 표시를 긋지 않는다(횡단보도 자신의 보도는 제외)
+            var walks = m.paths.Where(p => p.group == "paths" && !p.crossing && p.points.Count >= 2).ToList();
+            bool Paved(Vector2 p) => walks.Any(w => DistToLine(w, p) < t.paths.Width(w) / 2 + 0.05f);
 
             // 횡단보도 점: crossing 보도 선분 × 도로 중심선 선분 교차
             var zebra = new List<(Vector2 p, Vector2 dir, float roadW, float walkW, string id, string road)>();
@@ -65,7 +68,7 @@ namespace MakeSchool.EditorTools.Generation
                         // 중앙선 (노란 실선)
                         if (center && Ok(pm) && !NearOtherRoad(pm) && !NearZebra(pm))
                         {
-                            Strip(marks, 0, p0, p1, cfg.lineW, Y, cfg.lift); res.centerM++;
+                            res.centerM += Strip(marks, 0, p0, p1, cfg.lineW, Y, cfg.lift, keep: q => !Paved(q)) > 0 ? 1 : 0;
                         }
                     }
                 }
@@ -74,13 +77,16 @@ namespace MakeSchool.EditorTools.Generation
             foreach (var z in zebra)
             {
                 if (!Ok(z.p)) continue;
+                var road = roads.First(r => r.id == z.road);
+                // 줄은 차도 띠 안(가장자리 0.1 m 안쪽)이고 보도 포장 밖인 조각만
+                bool OnRoad(Vector2 q) => DistToLine(road, q) < z.roadW / 2 - 0.1f && !Paved(q);
                 var across = new Vector2(-z.dir.y, z.dir.x); int ns = Mathf.FloorToInt((z.roadW - 0.4f) / (cfg.stripe + cfg.gap)) + 1;
                 float span = ns * cfg.stripe + (ns - 1) * cfg.gap;
                 for (int i = 0; i < ns; i++)
                 {
                     float o = -span / 2 + cfg.stripe / 2 + i * (cfg.stripe + cfg.gap);
                     Vector2 c = z.p + across * o;
-                    Strip(marks, 1, c - z.dir * z.walkW / 2, c + z.dir * z.walkW / 2, cfg.stripe, Y, cfg.lift, alongDir: true);
+                    Strip(marks, 1, c - z.dir * z.walkW / 2, c + z.dir * z.walkW / 2, cfg.stripe, Y, cfg.lift, alongDir: true, keep: OnRoad);
                 }
                 res.crossings++; res.notes.Add($"횡단보도: {z.id} × {z.road} ({z.p.x:0.0}, {z.p.y:0.0}), 줄 {ns}개 (위치 OSM crossing, 줄 치수 추정)");
             }
@@ -88,18 +94,22 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         /// <summary>p0→p1 띠(폭 w)를 지면 위 lift에. alongDir이면 띠의 긴 쪽이 p0→p1(횡단보도 줄: 보도 방향).</summary>
-        static void Strip(MeshBuilder mb, int sub, Vector2 p0, Vector2 p1, float w, System.Func<Vector2, float> Y, float lift, bool alongDir = false)
+        /// <summary>keep이 있으면 조각 네 모서리가 모두 keep인 조각만 긋는다. 그은 조각 수를 돌려준다.</summary>
+        static int Strip(MeshBuilder mb, int sub, Vector2 p0, Vector2 p1, float w, System.Func<Vector2, float> Y, float lift, bool alongDir = false, System.Func<Vector2, bool> keep = null)
         {
+            int drawn = 0;
             // 지면이 굽은 곳에서 띠가 묻히지 않게 0.5 m 이하 조각으로 나눠 각 꼭짓점을 지면 높이에 둔다
             var d = (p1 - p0).normalized; var nr = new Vector2(-d.y, d.x) * w / 2;
             Vector3 V(Vector2 q) => new(q.x, Y(q) + lift, q.y);
-            int n = Mathf.Max(1, Mathf.CeilToInt((p1 - p0).magnitude / 0.5f));
+            int n = Mathf.Max(1, Mathf.CeilToInt((p1 - p0).magnitude / (keep != null ? 0.25f : 0.5f)));
             for (int i = 0; i < n; i++)
             {
                 Vector2 s0 = Vector2.Lerp(p0, p1, (float)i / n), s1 = Vector2.Lerp(p0, p1, (i + 1f) / n);
                 Vector2 a = s0 + nr, b = s1 + nr, c = s1 - nr, e = s0 - nr;
-                mb.Quad(sub, V(a), V(b), V(c), V(e), Vector3.up, a, b, c, e);
+                if (keep != null && !(keep(a) && keep(b) && keep(c) && keep(e))) continue;
+                mb.Quad(sub, V(a), V(b), V(c), V(e), Vector3.up, a, b, c, e); drawn++;
             }
+            return drawn;
         }
 
         static float DistToLine(PathSpec l, Vector2 p)
