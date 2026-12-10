@@ -1,0 +1,660 @@
+{
+ "meta": {
+  "created": "2026-12-11",
+  "coords": "campus_local.json과 같음 (+X 동, +Z 북, Y = 표고 - 40.0)",
+  "source": "사용자 제공 네이버 거리뷰 캡처 4장 + 항공 사진 7 + 사용자 설명(저장소 밖, 복사·커밋하지 않음). 촬영 위치는 compare_views.json SV1~SV4, SV7",
+  "rule": "사람·차량은 기록하지 않음. 크기를 잴 근거가 없으면 -1. 위치는 시선 방위와 모델 벽·OSM 선의 교점으로 잡은 추정값",
+  "tool": "Reference/tools/user_streetview.py",
+  "counts": {
+   "located": 20,
+   "not_located": 2
+  }
+ },
+ "items": [
+  {
+   "id": "feature/heunghak_parking_entrance",
+   "name": "흥학관 지하주차장 차량 출입구",
+   "kind": "parking_entrance",
+   "located": true,
+   "points": [
+    {
+     "x": 7.4,
+     "z": 59.5,
+     "y": 0.4
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (시선 방위 158도와 흥학관 W벽 교점, ±3 m)",
+   "width_m": -1,
+   "width_conf": "미확보 (사진에서 차로 2개 폭 정도로 보이나 재지 않음)",
+   "height_m": -1,
+   "height_conf": "미확보",
+   "refs": [
+    "campus_local B01_Heunghak entrances[0]",
+    "environment.json parking[0]"
+   ],
+   "source": "사용자 제공 거리뷰 1(2026-02 촬영)",
+   "source_views": [
+    "SV1"
+   ],
+   "note": "짙은 회색 타공 패널 벽(세로 리브) 아래 개구부. 위 표지 \"OUT\"(빨간 원), \"지하주차장\", \"IN\". 출구 쪽 차단기 1개. 도로(B2)와 같은 높이. environment.json parking[0]의 \"OUT\" 개구부와 같은 것"
+  },
+  {
+   "id": "feature/gate_south_driveway_parapet",
+   "name": "정문 남쪽 차로 동쪽 난간벽",
+   "kind": "parapet_wall",
+   "located": true,
+   "points": [
+    {
+     "x": 1.0,
+     "z": 47.0,
+     "y": 0.3
+    },
+    {
+     "x": -3.5,
+     "z": 37.0,
+     "y": 0.3
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (±5 m. 차로 왼쪽 가장자리)",
+   "height_m": -1,
+   "height_conf": "미확보 (차로 바닥에서 약 1 m로 보이나 재지 않음)",
+   "refs": [
+    "outdoor_stairs sv/1_driveway"
+   ],
+   "source": "사용자 제공 거리뷰 1(2026-02 촬영)",
+   "source_views": [
+    "SV1"
+   ],
+   "note": "밝은 베이지 석재(또는 도장 콘크리트) 낮은 벽. 오르는 차로와 흥학관 쪽 낮은 보도(도로 높이 그대로)를 나눔"
+  },
+  {
+   "id": "feature/gate_south_barrier",
+   "name": "정문 남쪽 차로 아래 이동식 차단 펜스",
+   "kind": "barrier",
+   "located": true,
+   "points": [
+    {
+     "x": -1.0,
+     "z": 50.0,
+     "y": 0.3
+    },
+    {
+     "x": -6.0,
+     "z": 47.0,
+     "y": 0.3
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (±5 m)",
+   "height_m": -1,
+   "height_conf": "미확보",
+   "refs": [
+    "outdoor_stairs sv/1_driveway"
+   ],
+   "source": "사용자 제공 거리뷰 1(2026-02 촬영)",
+   "source_views": [
+    "SV1"
+   ],
+   "note": "노랑·검정 줄무늬 가로대 + 노란 안내판 2장이 달린 이동식 펜스. 2026-02 촬영 시점의 임시 물건일 수 있음(고정 시설로 만들지 말 것)"
+  },
+  {
+   "id": "feature/motto_mass",
+   "name": "대계단 남쪽 흰 저층 매스(\"知行結合 初志一貫\")",
+   "kind": "low_mass",
+   "located": true,
+   "points": [
+    {
+     "x": 14.0,
+     "z": 70.5,
+     "y": 0.5
+    },
+    {
+     "x": 22.0,
+     "z": 70.0,
+     "y": 5.7
+    },
+    {
+     "x": 22.0,
+     "z": 82.5,
+     "y": 3.6
+    },
+    {
+     "x": 14.5,
+     "z": 85.0,
+     "y": 0.4
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (±3 m. 서쪽 면은 흥학관 W벽 연장선, 북쪽 면은 대계단 남쪽 난간, 남쪽은 흥학관 N벽, 동쪽 끝은 미확보라 광장 단차(x 약 22)로 둠)",
+   "top_y": -1,
+   "top_y_conf": "미확보 (대계단 위 끝(4.3)보다 조금 높아 보임)",
+   "refs": [
+    "campus_local B01_Heunghak entrances (2026-12-11 후보)",
+    "outdoor_stairs stairs/grand"
+   ],
+   "source": "사용자 제공 거리뷰 2(2026-02 촬영)",
+   "source_views": [
+    "SV2"
+   ],
+   "note": "흰 석재 판 마감. 서쪽 면 윗부분에 금색 한자 \"知行結合 初志一貫\", 그 위 작은 글자판. 아래에 짙은 틀 유리 출입구. 모델에는 없는 매스(흥학관 외곽선 밖). 지형 격자는 이 자리를 도로 높이(0.4)로 줌"
+  },
+  {
+   "id": "feature/memorial_stone",
+   "name": "대계단 아래 기념석",
+   "kind": "monument",
+   "located": true,
+   "points": [
+    {
+     "x": 15.0,
+     "z": 84.5,
+     "y": 0.6
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (±3 m. 계단 아래 끝 남쪽, 흰 매스 앞)",
+   "height_m": -1,
+   "height_conf": "미확보 (옆 난간벽보다 조금 낮음)",
+   "refs": [
+    "outdoor_stairs stairs/grand"
+   ],
+   "source": "사용자 제공 거리뷰 2(2026-02 촬영)",
+   "source_views": [
+    "SV2"
+   ],
+   "note": "회색 돌 1개를 낮은 받침 위에 세움. 글자는 읽을 수 없음. 옆에 작은 관목"
+  },
+  {
+   "id": "feature/glass_bridge",
+   "name": "호천관 4층 - 흥학관 테라스 연결 브리지",
+   "kind": "bridge",
+   "located": true,
+   "points": [
+    {
+     "x": 44.2,
+     "z": 85.5,
+     "y": 2.9
+    },
+    {
+     "x": 44.2,
+     "z": 66.9,
+     "y": 7.0
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (항공사진 2026-12-11 화면, ±1.5 m)",
+   "length_m": 18.5,
+   "length_conf": "추정 (항공사진: 다리 지붕이 호천관 S면(z 85.5)에서 흥학관 N면(z 66.9)까지. ±1.5 m)",
+   "width_m": 4.5,
+   "width_conf": "추정 (항공사진 지붕 폭 x 42.0~46.5, ±0.5 m. environment.json의 5.0보다 좁음)",
+   "landing": "호천관 쪽 끝은 T자로 넓어짐(x 42~49, z 81~85.5, 항공사진). 계단·승강기 코어인지 넓은 참인지 미확인",
+   "north_floor_y": 10.65,
+   "north_floor_conf": "추정 (호천관 4층 바닥 = 1층 0.0 + 3 x 평균 층고 3.55. 4층이라는 것은 사용자 설명)",
+   "south_floor_y": 11.3,
+   "south_floor_conf": "추정 (흥학관 recess_bands 열린 층의 y0, ±1 m)",
+   "deck_y": 11.0,
+   "deck_conf": "추정 (두 끝의 평균. 두 값 차 0.65 m는 추정 오차 안이라 수평 다리로 봄, ±1 m)",
+   "clearance_note": "아래는 계단 위 광장(지형 Y 약 6.2)이라 아래 빈 높이는 약 4 m(추정). 가운데 기둥은 항공사진으로 확인 못 함",
+   "same_as_sv2": "같은 것으로 판정(추정). 항공사진에서 두 건물 사이 다리는 이것 하나뿐이고, 거리뷰 2 (2.0, 87.0)에서 계산한 방위 97~116도와 보인 방위 약 106~126도가 나침반 오차(±10도) 안에서 맞음. 사진 7에서도 같은 높이의 다리가 테라스 띠 높이에서 왼쪽(호천관)으로 이어짐",
+   "ref_image_note": "사용자 참고 그림 6_bridge_ref.png(다른 3D 모델 화면)는 사용자 말로 부정확해 근거로 쓰지 않음",
+   "refs": [
+    "environment.json structure/hocheon_bridge",
+    "campus_local B01_Heunghak#214 recess_bands[1]"
+   ],
+   "source": "사용자 제공 거리뷰 2(2026-02 촬영) + 사용자 제공 항공 사진 7(촬영일 미확보) + 사용자 설명(2026-12-11, 브레인 전달: 흥학관 중간층 옥외 휴게 테라스, 호천관 4층에서 테라스로 가는 연결 통로) + 카카오맵 스카이뷰 레벨 0(8 px/m), 2026-12-11 화면으로만 봄(저장 안 함)",
+   "source_views": [
+    "SV2",
+    "SV7"
+   ],
+   "note": "거리뷰 2에서는 대계단 위 끝 너머 유리 커튼월 통로로 보임. 위치는 기존 structure/hocheon_bridge(x 43~45.5, z 66~82)와 같음"
+  },
+  {
+   "id": "feature/heunghak_terrace",
+   "name": "흥학관 중간층 옥외 휴게 테라스",
+   "kind": "terrace",
+   "located": true,
+   "points": [
+    {
+     "x": 52.0,
+     "z": 66.2,
+     "y": 8.1
+    },
+    {
+     "x": 11.8,
+     "z": 70.0,
+     "y": 0.5
+    },
+    {
+     "x": 4.9,
+     "z": 53.8,
+     "y": 0.6
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "모델 외곽선 N변·W변 (campus_local B01_Heunghak#214)",
+   "floor_y": 11.3,
+   "floor_conf": "추정 (recess_bands[1] y0, ±1 m)",
+   "open_edges": "N, W",
+   "open_edges_conf": "N: 관측 (사진 7), W: 관측 (로드뷰 A2·A3), S·E: 미확인",
+   "inset_m": -1,
+   "inset_conf": "미확보",
+   "refs": [
+    "campus_local B01_Heunghak#214 recess_bands[1]",
+    "feature/glass_bridge"
+   ],
+   "source": "사용자 제공 항공 사진 7(촬영일 미확보) + 사용자 설명(2026-12-11, 브레인 전달: 흥학관 중간층 옥외 휴게 테라스, 호천관 4층에서 테라스로 가는 연결 통로)",
+   "source_views": [
+    "SV7"
+   ],
+   "note": "위 매스 아래 기둥만 있는 열린 층에 난간. N변 동쪽(x 42~46.5)에 호천관 브리지가 닿음. W 끝은 운동장 높이의 낮은 루버 매스 지붕과 이어져 보임(추정). 사용자 참고 그림 5_terrace_ref.png(다른 3D 모델)는 모양 참고로만 봄"
+  },
+  {
+   "id": "feature/terraced_plaza",
+   "name": "흥학관 북서쪽 계단식 광장(대계단 + 조경 단)",
+   "kind": "stepped_plaza",
+   "located": true,
+   "points": [
+    {
+     "x": 13.0,
+     "z": 89.0,
+     "y": 0.3
+    },
+    {
+     "x": 28.0,
+     "z": 83.0,
+     "y": 3.2
+    },
+    {
+     "x": 28.0,
+     "z": 71.0,
+     "y": 6.2
+    },
+    {
+     "x": 22.0,
+     "z": 70.5,
+     "y": 5.5
+    },
+    {
+     "x": 22.0,
+     "z": 82.5,
+     "y": 3.6
+    },
+    {
+     "x": 14.0,
+     "z": 85.0,
+     "y": 0.4
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (±3 m. 대계단 띠 + 흰 매스 동쪽 조경 단. 항공사진에서 계단 줄무늬와 밝은 광장 바닥으로 경계를 잡음)",
+   "step_note": "대계단: 노란 점자블록 줄 2개(중간 참 1곳 + 아래 또는 위 끝)로 보임. 단 수는 사진 7 해상도로 셀 수 없음(거리뷰 2 기준 약 26단, outdoor_stairs stairs/grand). 대계단 남쪽 조경 단: 돌·식재 단 약 3~4단(추정)",
+   "refs": [
+    "outdoor_stairs stairs/grand",
+    "feature/motto_mass"
+   ],
+   "source": "사용자 제공 항공 사진 7(촬영일 미확보) + 사용자 제공 거리뷰 2(2026-02 촬영) + 카카오맵 스카이뷰 레벨 0(8 px/m), 2026-12-11 화면으로만 봄(저장 안 함)",
+   "source_views": [
+    "SV7",
+    "SV2"
+   ],
+   "note": "양옆 흰 난간벽 사이로 대계단이 동쪽으로 오르고, 계단과 흥학관 사이에는 돌과 식재로 된 낮은 단이 겹겹이 오름. 위 끝은 유리 박스 동 앞 광장(지형 Y 약 6.2)"
+  },
+  {
+   "id": "feature/glass_box",
+   "name": "대계단 위 낮은 유리 박스 동",
+   "kind": "low_mass",
+   "located": true,
+   "points": [
+    {
+     "x": 27.0,
+     "z": 81.0,
+     "y": 4.5
+    },
+    {
+     "x": 41.0,
+     "z": 79.0,
+     "y": 4.0
+    },
+    {
+     "x": 41.0,
+     "z": 70.0,
+     "y": 6.4
+    },
+    {
+     "x": 27.0,
+     "z": 70.0,
+     "y": 6.2
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (±5 m, 신뢰 낮음. 사진 7에서 대계단 위 끝과 브리지 사이에 있음. VWorld 3D에는 이 자리에 매스가 없음)",
+   "storeys_seen": 2,
+   "storeys_conf": "관측 (사진 7: 유리 2개 층, 위에 난간 있는 옥상)",
+   "top_y": -1,
+   "top_y_conf": "미확보",
+   "refs": [
+    "feature/glass_bridge",
+    "feature/terraced_plaza"
+   ],
+   "source": "사용자 제공 항공 사진 7(촬영일 미확보) + 사용자 제공 거리뷰 2(2026-02 촬영) + 카카오맵 스카이뷰 레벨 0(8 px/m), 2026-12-11 화면으로만 봄(저장 안 함)",
+   "source_views": [
+    "SV7",
+    "SV2"
+   ],
+   "note": "짙은 틀의 유리 상자. 옥상에 난간이 있고 왼쪽(북쪽)으로 연결 브리지 쪽과 이어져 보임. VWorld 격자에 매스가 없어 바닥이 광장보다 낮을(옥상 = 광장 근처) 가능성도 있음(미확인)"
+  },
+  {
+   "id": "feature/vehicle_gate_north",
+   "name": "정문 북쪽 도로의 차량 게이트(경비 초소·차단기)",
+   "kind": "vehicle_gate",
+   "located": false,
+   "points": [],
+   "y_conf": "",
+   "xz_conf": "미확보 (거리뷰 2 (2.0, 87.0)에서 방위 약 48~56도, 거리 미확보)",
+   "refs": [
+    "environment.json gate"
+   ],
+   "source": "사용자 제공 거리뷰 2(2026-02 촬영)",
+   "source_views": [
+    "SV2"
+   ],
+   "note": "호천관 서쪽으로 올라가는 도로 끝에 지붕 있는 작은 초소와 차단기. 차량은 기록하지 않음"
+  },
+  {
+   "id": "feature/nuri_pilotis",
+   "name": "누리관 남쪽 필로티 통로",
+   "kind": "pilotis",
+   "located": true,
+   "points": [
+    {
+     "x": -63.7,
+     "z": -71.7,
+     "y": 9.8
+    },
+    {
+     "x": -58.0,
+     "z": -58.0,
+     "y": 10.0
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (OSM 보도 way/1416050568이 누리관 외곽선 안을 지나는 앞부분. 길이는 미확보)",
+   "column_count_seen": 2,
+   "column_diameter_m": 0.8,
+   "column_diameter_conf": "추정 (사진, ±0.2 m)",
+   "clear_height_m": 4.0,
+   "clear_height_conf": "추정 (사진에서 기둥 높이를 주변과 비교, ±1 m)",
+   "refs": [
+    "campus_local B06_Nuri",
+    "outdoor_stairs sv/3_pilotis_stairs"
+   ],
+   "source": "사용자 제공 거리뷰 3(2026-03 촬영) + 사용자 제공 거리뷰 4(2026-06 촬영)",
+   "source_views": [
+    "SV3",
+    "SV4"
+   ],
+   "note": "짙은 회색 석재로 덮인 매스가 위로 튀어나오고 그 아래 둥근 기둥(은회색 금속 마감)이 받침. 천장은 짙은 판에 매입등. 바닥은 붉은 벽돌색 포장. 통로 끝이 밝게 뚫려 반대쪽으로 이어짐. 입구에 나무 화분 벤치"
+  },
+  {
+   "id": "feature/back_gate_frame",
+   "name": "86길 끝 후문 문틀",
+   "kind": "gate_frame",
+   "located": true,
+   "points": [
+    {
+     "x": -63.0,
+     "z": -77.5,
+     "y": 10.2
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (86길 OSM 끝점(-62.5, -77.8) 근처, 거리뷰 4 시선 방위 약 115도, ±4 m)",
+   "width_m": -1,
+   "width_conf": "미확보 (도로 폭을 가로지름)",
+   "height_m": -1,
+   "height_conf": "미확보",
+   "refs": [
+    "campus_local B08_Baeyang entrances (북서측 차량 진입)"
+   ],
+   "source": "사용자 제공 거리뷰 4(2026-06 촬영)",
+   "source_views": [
+    "SV4"
+   ],
+   "note": "도로를 가로지르는 문틀에 현수막 여러 장. 옆 기둥 위에 \"서일대학교\" 글자판. 차량 진입 경로(배양관 B3 레벨 차량 진입과 같은 자리)"
+  },
+  {
+   "id": "feature/86gil_bollard_railing",
+   "name": "86길 북쪽 길가 볼라드형 금속 난간",
+   "kind": "railing",
+   "located": true,
+   "points": [
+    {
+     "x": -85.0,
+     "z": -65.8,
+     "y": 8.2
+    },
+    {
+     "x": -69.0,
+     "z": -72.3,
+     "y": 9.8
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (도로 중심선에서 북동쪽으로 약 2.5 m, ±3 m)",
+   "height_m": -1,
+   "height_conf": "미확보 (허리 높이 정도로 보임)",
+   "module_note": "U자형 금속 난간을 같은 간격으로 이음. 일부 기둥에 \"서일대학교\" 판",
+   "refs": [
+    "environment.json paths way/1416050569"
+   ],
+   "source": "사용자 제공 거리뷰 4(2026-06 촬영)",
+   "source_views": [
+    "SV4"
+   ],
+   "note": "도로와 누리관 앞 보도(OSM way/1416050569) 사이 경계. 끝(동쪽)은 누리관 탑 아래 계단 근처"
+  },
+  {
+   "id": "feature/nuri_sign_wall",
+   "name": "누리관 탑 아래 다이아몬드 무늬 석판 벽",
+   "kind": "sign_wall",
+   "located": true,
+   "points": [
+    {
+     "x": -67.5,
+     "z": -74.0,
+     "y": 10.1
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (±5 m)",
+   "height_m": -1,
+   "height_conf": "미확보",
+   "refs": [
+    "outdoor_stairs sv/4_nuri_side_stairs",
+    "signage.json B06"
+   ],
+   "source": "사용자 제공 거리뷰 4(2026-06 촬영)",
+   "source_views": [
+    "SV4"
+   ],
+   "note": "흰·회색 다이아몬드(마름모) 무늬 판을 붙인 낮은 벽. 바로 옆에 계단. 탑 꼭대기 \"누리관\" 글자는 signage.json과 같은 것"
+  },
+  {
+   "id": "feature/pitch_turf",
+   "name": "운동장 바닥과 둘레(사진 7)",
+   "kind": "pitch",
+   "located": true,
+   "points": [],
+   "y_conf": "",
+   "xz_conf": "기존 environment.json pitch 외곽 사용",
+   "fence_height_m": -1,
+   "fence_conf": "미확인 (사진 해상도로 펜스가 안 보임)",
+   "refs": [
+    "environment.json pitch"
+   ],
+   "source": "사용자 제공 항공 사진 7(촬영일 미확보)",
+   "source_views": [
+    "SV7"
+   ],
+   "note": "밝은 연두색 고른 바닥(인조잔디로 보임, 색만으로 판정한 추정). 북서쪽 모서리 근처에 기둥 1개. 둘레 펜스는 확인 못 함"
+  },
+  {
+   "id": "roof/motto_mass_planter",
+   "name": "흰 매스 지붕 화단",
+   "kind": "green_roof",
+   "located": true,
+   "points": [
+    {
+     "x": 21.0,
+     "z": 77.5,
+     "y": 1.0
+    },
+    {
+     "x": 25.0,
+     "z": 71.0,
+     "y": 6.2
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "관측 (항공사진 초록 띠 x 21~25, z 71~77.5, ±1.5 m)",
+   "refs": [
+    "feature/motto_mass"
+   ],
+   "source": "사용자 제공 항공 사진 7(촬영일 미확보) + 카카오맵 스카이뷰 레벨 0(8 px/m), 2026-12-11 화면으로만 봄(저장 안 함)",
+   "source_views": [
+    "SV7"
+   ],
+   "note": "긴 화단 띠(관목). 흰 매스 지붕 동쪽 가장자리"
+  },
+  {
+   "id": "roof/bridge_north_green",
+   "name": "브리지 북쪽 끝 근처 녹화 지붕",
+   "kind": "green_roof",
+   "located": false,
+   "points": [],
+   "y_conf": "",
+   "xz_conf": "미확보 (사진 7에서 유리 박스 왼쪽 뒤, 브리지 높이 근처. 항공사진에서 구분 못 함)",
+   "refs": [
+    "feature/glass_bridge"
+   ],
+   "source": "사용자 제공 항공 사진 7(촬영일 미확보)",
+   "source_views": [
+    "SV7"
+   ],
+   "note": "풀·관목으로 덮인 낮은 지붕"
+  },
+  {
+   "id": "roof/heunghak_ne_plants",
+   "name": "흥학관 N면 동쪽 앞 화분·식재",
+   "kind": "green_roof",
+   "located": true,
+   "points": [
+    {
+     "x": 47.0,
+     "z": 74.0,
+     "y": 5.7
+    },
+    {
+     "x": 52.0,
+     "z": 67.0,
+     "y": 8.1
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (항공사진, ±2 m)",
+   "refs": [
+    "feature/glass_bridge"
+   ],
+   "source": "카카오맵 스카이뷰 레벨 0(8 px/m), 2026-12-11 화면으로만 봄(저장 안 함)",
+   "source_views": [],
+   "note": "브리지 동쪽, 낮은 지붕(또는 데크) 위에 화분·나무로 보이는 점들. 녹화 지붕인지 데크 화분인지 미확인"
+  },
+  {
+   "id": "paving/heunghak_nw_corner",
+   "name": "흥학관 북서 모서리 보도 포장",
+   "kind": "paving",
+   "located": true,
+   "points": [
+    {
+     "x": 3.0,
+     "z": 66.0,
+     "y": 0.3
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (±4 m)",
+   "refs": [],
+   "source": "사용자 제공 거리뷰 1(2026-02 촬영)",
+   "source_views": [
+    "SV1"
+   ],
+   "note": "밝은 회색 사각 블록에 짙은 회색·붉은색·노란색 블록을 드문드문 섞음. 노란 점자블록 줄이 도로 쪽으로 이어짐. 둥근 모서리 연석은 빨강·노랑 도색"
+  },
+  {
+   "id": "paving/motto_plaza",
+   "name": "흰 매스 앞(정문 쪽) 보도 포장",
+   "kind": "paving",
+   "located": true,
+   "points": [
+    {
+     "x": 10.0,
+     "z": 80.0,
+     "y": 0.3
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (±4 m)",
+   "refs": [],
+   "source": "사용자 제공 거리뷰 2(2026-02 촬영)",
+   "source_views": [
+    "SV2"
+   ],
+   "note": "흥학관 모서리와 같은 무늬(밝은 회색 + 짙은·붉은 블록). 노란 점자블록 줄이 유리 출입구와 대계단 아래로 이어짐. 도로 쪽 연석은 노랑, 그 바깥 차도 가장자리에 붉은 띠"
+  },
+  {
+   "id": "paving/nuri_pilotis_floor",
+   "name": "필로티 통로 바닥",
+   "kind": "paving",
+   "located": true,
+   "points": [
+    {
+     "x": -62.0,
+     "z": -68.0,
+     "y": 9.3
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (±4 m)",
+   "refs": [
+    "feature/nuri_pilotis"
+   ],
+   "source": "사용자 제공 거리뷰 3(2026-03 촬영)",
+   "source_views": [
+    "SV3"
+   ],
+   "note": "붉은 벽돌색 블록 포장"
+  },
+  {
+   "id": "paving/86gil_south_walk",
+   "name": "86길 남쪽 보도(캠퍼스 밖)",
+   "kind": "paving",
+   "located": true,
+   "points": [
+    {
+     "x": -78.0,
+     "z": -74.0,
+     "y": 9.0
+    }
+   ],
+   "y_conf": "VWorld 지형 (관측, vw_grid.json에서 읽음)",
+   "xz_conf": "추정 (±5 m)",
+   "refs": [],
+   "source": "사용자 제공 거리뷰 4(2026-06 촬영)",
+   "source_views": [
+    "SV4"
+   ],
+   "note": "붉은 도색 보도 + 노란 점자블록, 연석 노란 도색, 짧은 금속 보행 난간. 캠퍼스 경계 밖이라 참고만"
+  }
+ ]
+}

@@ -220,6 +220,11 @@ def extra_shapes(code, out):
         src = '카카오 로드뷰 2026-07 (comparison.md A2, A3)'
         k['recess_bands'] = [dict(y0=a, y1=b, edges=edges, inset_m=-1, conf=c, source=src) for a, b, c in
                              ((0.0, 3.7, '모양은 관측(기둥이 드러난 유리 층), Y 경계는 추정(±1 m), 물린 깊이 미확보'), (11.3, 13.8, '모양은 관측(기둥만 보이는 열린 층), Y 경계는 추정(±1 m), 물린 깊이 미확보'))]
+        k['recess_bands'][1].update(   # 2026-12-11: user description + user aerial photo 7 (outside the repo)
+            use='옥외 휴게 테라스', use_conf='관측: 사용자 설명 (2026-12-11, 브레인 전달)',
+            open_edges='N, W', open_edges_conf='N: 관측 (사용자 제공 항공 사진 7, 보이는 구간 전체에 기둥만 있는 열린 층), W: 관측 (로드뷰 A2·A3), S·E: 미확인 (보이는 사진 없음)',
+            connects='N변 x 42~46.5 지점에 호천관 4층 연결 브리지가 닿음(streetview_features.json feature/glass_bridge). W 끝은 운동장 높이(Y 12.0)의 낮은 루버 매스 지붕과 이어져 보임(사진 7, 추정)',
+            source=src + ', 사용자 설명(2026-12-11), 사용자 제공 항공 사진 7')
     if code == 'B04_Seoil':
         m = at['B04_Seoil#79']
         slab = round(m['top_y'] - m['parapet_m'], 1)
@@ -619,8 +624,27 @@ for s in SPECS:
                             conf='추정 (문은 파빌리온 #4 N벽 가운데로 놓음. ±2 m)', note='주 출입구. 포르티코(#33) 밑을 지나 들어감', ground_elev_m=59.4, ground_y=19.4, ground_elev_source=VWG)],
         'B09_Club': [dict(x=-9.35, z=1.83, status='candidate', source='대학저널 2021(2층 주 출입구, 잔디마당 연결)', floor='2F', floor_conf='추정 (운동장 쪽 지면 Y 12.0 = 2층 바닥 11.9)',
                          conf='추정 (운동장을 향한 #162 E벽에 있다는 것만 앎. 위치는 벽 가운데로 놓음)', note='주 출입구(2층). 정확한 위치는 미확보라 후보. 지면 높이는 넣지 않음')],
+        # 2026-12-11: user-provided Naver street-view captures (outside the repo). Positions are view rays crossed with model walls
+        'B01_Heunghak': [dict(x=15.0, z=77.0, status='candidate', source='사용자 제공 거리뷰 2(2026-02 촬영)', floor='B2',
+                              floor_conf='추정 (문 앞 지면 Y 0.4 = B2 0.2 부근, 도로와 같은 높이)',
+                              conf='추정 (±3 m. 시선 방위 118~140도와 흥학관 W벽 연장선의 교점)', use='보행',
+                              note='흰 석재 저층 매스("知行結合 初志一貫" 글자) 아래 서쪽을 향한 유리 출입구. 대계단 남쪽 바로 옆. '
+                                   '이 매스는 모델 외곽선(북쪽 끝 z 70) 밖이라 모델에 없음(streetview_features.json feature/motto_mass)',
+                              ground_elev_m=40.4, ground_y=0.4, ground_elev_source=VWG)],
+        'B06_Nuri': [dict(x=-65.5, z=-66.0, status='candidate', source='사용자 제공 거리뷰 4(2026-06 촬영)', floor='미확인',
+                          floor_conf='미확인 (문 앞 지면 Y 8.3, 1층 9.5와 1.2 m 차. 문 앞 단차는 사진에서 안 보임)',
+                          conf='추정 (±5 m. 시선 방위 약 76~88도와 모델 W벽의 교점)', use='보행',
+                          note='86길 쪽 흰 둥근 기둥 2개 뒤 유리 출입구(길과 같은 높이로 보임). 위는 유리 커튼월 매스',
+                          ground_elev_m=48.3, ground_y=8.3, ground_elev_source=VWG),
+                     dict(x=-60.5, z=-73.0, status='candidate', source='사용자 제공 거리뷰 3(2026-03 촬영)', floor='미확인',
+                          floor_conf='미확인 (문 앞 지면 Y 10.1)', conf='추정 (±5 m. 어느 건물 문인지도 추정: 누리관 남쪽 끝 또는 배양관 북서 모서리)', use='보행',
+                          note='86길 끝 필로티 통로 입구 오른쪽, 석재 기둥 + 파란 틀 유리 벽 아래 유리문. 출입 경로: 86길 끝 문틀 -> 필로티 통로(OSM 보도 way/1416050568) -> 오른쪽 계단(outdoor_stairs sv/3_pilotis_stairs)',
+                          ground_elev_m=50.1, ground_y=10.1, ground_elev_source=VWG)],
     }
     UPD = {
+        'B01_Heunghak': {0: dict(use='차량 (지하주차장 출입)', use_source='사용자 제공 거리뷰 1(2026-02 촬영)',
+                                 use_conf='관측 (사진에 "OUT / 지하주차장 / IN" 표지와 출구 차단기. 시선과 W벽 교점 약 (7.4, 59.5)로 OSM 점과 1.3 m 차)',
+                                 note='서측, 정문 쪽. 지면 레벨 = B2. 거리뷰 1에서 이 자리는 지하주차장 차량 출입구로 보임(보행 문은 확인 못 함)')},
         'B05_Jideok': {0: dict(floor='1F', floor_conf='추정 (공식 사진: 문이 앞 지면보다 높고 흰 난간벽의 경사로 또는 계단이 있음. 벽 앞 지면 Y 12.3~12.5, 1층 14.0)',
                                note='북측. 문은 1층, 앞 지면(Y 11.5~12.5)에서 경사로 또는 계단으로 약 1.5~2.5 m 오름(environment.json structure/jideok_ramp). B1 바닥(10.8)과의 0.7 m 차이는 문 레벨이 아님')},
         'B09_Club': {0: dict(floor='미확인', floor_conf='미확인 (지면 Y 2.2는 B2 0.2와 B1 4.1 사이. 북측 벽 앞 지면이 서쪽 1.3에서 동쪽 3.2로 오르는 경사로)',
@@ -630,7 +654,9 @@ for s in SPECS:
         e['entrances'][i] = dict(e['entrances'][i], **u)
     e['entrances'] = e['entrances'] + ADD.get(s['code'], [])
     if s['code'] == 'B06_Nuri':
-        e['entrance_note'] = '공식 사진 N면에 "창 없는 코어 아래 유리 현관, 옆에 둥근 기둥의 필로티"가 있으나 어느 벽인지 근거가 없어 출입구를 비움. N면은 공공도로에서 보이지 않음'
+        e['entrance_note'] = ('공식 사진 N면에 "창 없는 코어 아래 유리 현관, 옆에 둥근 기둥의 필로티"가 있으나 어느 벽인지 근거가 없어 출입구를 비웠음. N면은 공공도로에서 보이지 않음. '
+                              '2026-12-11 사용자 제공 거리뷰 3·4: 86길 끝(남서쪽)에 "누리관" 글자의 창 없는 짙은 회색 탑, 그 아래 둥근 기둥 필로티 통로, 길가 유리 출입구가 있어 '
+                              '공식 사진과 같은 곳일 수 있음(추정). 후보 출입구 2개를 넣음(status=candidate)')
     if s['code'] == 'B02_Hocheon':                  # seen on the road view; no ground height, so it must not be used as a terrain control point
         e['entrances'] = e['entrances'] + [dict(x=28.0, z=117.0, status='candidate', source='카카오 로드뷰 2026-07 (comparison.md B1)', conf='추정 (±2 m, 화면 방향과 모델 벽의 교점)',
                                                 note='W면 저층부 안쪽으로 들어간 유리 출입구. OSM 출입구 노드(24.6, 105.0)는 그대로 둠. 지면 높이 없음')]

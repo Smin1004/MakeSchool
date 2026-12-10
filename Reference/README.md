@@ -20,7 +20,9 @@
 | `interiors.json`, `interiors.md` | **내부(P6) 공개 자료**. 건물 → 층 → 시설(원문, 분류, 실 번호), 출입구, 코어 단서(추정), 제안 등급, 현장 촬영 요청 목록. `tools/build_interiors.py`가 생성. 층 바닥 Y와 코어는 외관에서 본 추정 |
 | `official_overrides.json` | **공식 값 덮어쓰기 목록**(지금은 비어 있음). 건물 코드, 필드(`floors_above`, `floors_below`, `height_m`, `building_area_m2`, `gross_floor_area_m2`), 값, 출처, 확인일. `build.py`가 읽어 우선 적용하고 관측값은 `observed_values`에 남김. 관측과 크게 다르면 적용하지 않고 `meta.official_override_log`에 경고. 바뀔 수 있는 항목 표는 `buildings.md` 1-3절 |
 | `comparison.md` | **로드뷰·항공사진 대조 기록**(2026-12-03)과 수정 제안 목록. 반영 결과는 `buildings.md` 5-3절 |
-| `compare_views.json` | 대조에 쓴 로드뷰 시점 8개(프로젝트 좌표, 눈높이, 방위). P1이 같은 시점 캡처를 뽑는 용도 |
+| `compare_views.json` | 대조에 쓴 로드뷰 시점(프로젝트 좌표, 눈높이, 방위). P1이 같은 시점 캡처를 뽑는 용도. SV1~SV4는 사용자 제공 거리뷰 캡처(사진은 저장소 밖, `tools/user_streetview.py`) |
+| `outdoor_stairs.json` / `.md` | 실외 계단·경사로 (OSM, 항공사진, 로드뷰, 사용자 거리뷰, 지형 높이차 후보). `tools/build_outdoor_stairs.py` |
+| `streetview_features.json` / `.md` | 사용자 제공 거리뷰·항공 사진·설명에서 읽은 기타 요소(주차장 입구, 기념석, 필로티, 후문 문틀, 난간, 포장, 흥학관 테라스, 호천관 연결 브리지, 계단식 광장, 유리 박스 동, 녹화 지붕). `tools/user_streetview.py` |
 | `buildings.md` | 건물별 표: 층수, 높이, 지붕, 외장, 출처, 신뢰도, 외곽선 식별 근거, 실내 자료 링크 |
 | `environment.json`, `environment.md` | **외부 환경(P4) 입력**. 운동장, 차도, 보도, 계단, 급경사, 게이트, 주차, 구조물. 위치·Y와 신뢰도 |
 | `terrain.md` | 고도(VWorld 관측), 단(테라스), 옹벽 위치, 더 나은 DEM 확보 방법 |
