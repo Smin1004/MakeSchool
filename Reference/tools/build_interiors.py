@@ -58,6 +58,86 @@ def kind(n):
     return '행정·기타'
 
 
+ROOM_TYPES = ('lecture', 'lab', 'office', 'library_stack', 'library_reading', 'gym', 'lounge', 'cafe', 'storage', 'toilet', 'other')
+NAME_RULE = '추정 (실 이름의 낱말로 나눔)'
+# (room_type, words in the name, note). First match wins; order matters (e.g. 실습 before 실).
+ROOM_RULES = [
+    ('other', ('반납기', '대출반납', '대출·반납', '프린터', 'ATM', '택배보관함'), '방이 아닌 설비(fixture=true)'),
+    ('library_stack', ('자료열람실',), '서가 열과 열람 테이블'),
+    ('library_reading', ('자유열람실', '정보검색실'), ''),
+    ('lab', ('실습실', '실습공간', '컴퓨터실'), ''),
+    ('lecture', ('강의실', '어학실', '세미나실', '시청각실', '교육공간'), ''),
+    ('gym', ('체육관', '헬스', '피트니스'), ''),
+    ('cafe', ('카페ING', 'CAFÉ', '편의점', '식당'), ''),
+    ('lounge', ('라운지', '스퀘어', '휴게', '스터디룸', '일자리 카페', '배달존', '테라스'), ''),
+    ('storage', ('기자재실',), ''),
+    ('other', ('홀', '박물관', '주차장', '마당', '정원', '공원', '영상정보실', '탕비실', '가람실', '방송국', '동아리실'), ''),
+    ('office', ('학과', '과(', '처', '팀', '본부', '센터', '단', '실', '회', '국', '원', '사'), '사무실·회의실류'),
+]
+# lab furniture that the department name tells (lab_kind, furniture)
+DEPT_LAB = {'간호학과': ('nursing', '병상(실습용 침대)'), '식품영양학과': ('cooking', '조리대'), '생명화학공학과': ('chemistry', '실험대'),
+            '커뮤니케이션디자인학과': ('design', '작업대'), '실내디자인학과': ('design', '작업대'), '건축공학과': ('drafting', '제도대(설계 작업대)'),
+            '스마트자동차공학과': ('automotive', '차량·정비 장비'), '미디어출판학과': ('computer', 'PC 책상')}
+NAME_LAB = {'공용컴퓨터실습실': ('computer', 'PC 책상'), 'Creative Make Center 실습공간': ('maker', '작업대·공구')}
+# what the public pages and their photos show (screen only, nothing saved). (building, name) -> fields
+PAGE_INFO = {
+    ('흥학관', '서일라운지(IT 라운지)'): dict(equipment='데스크탑 12대, VR부스 5대', equipment_source=PAGE.format(584), photo_note=''),
+    ('호천관', '학생지원서비스센터(DO 드림)'): dict(equipment='페이지마다 다름: 583은 "데스크탑을 구비한 학습공간", 584는 "데스크탑: 0대"', equipment_source=PAGE.format(583) + ', ' + PAGE.format(584), photo_note=''),
+    ('배양관', '서일대학교 일자리 카페'): dict(equipment='개인학습공간과 단체 테이블', equipment_source=PAGE.format(583), photo_note=''),
+    ('흥학관', 'CAFÉ ING'): dict(equipment='야외 테이블과 의자', equipment_source=PAGE.format(585), photo_note=''),
+    ('배양관', '배달존'): dict(equipment='전자레인지', equipment_source=PAGE.format(586), photo_note=''),
+    ('도서관', '자유열람실'): dict(equipment='', equipment_source='', photo_note='칸막이 달린 1인 열람 책상이 여러 줄, 붉은 의자, 천장 형광등', floor='9'),
+    ('도서관', '정보검색실'): dict(equipment='', equipment_source='', photo_note='칸막이 달린 PC 책상 줄, 창가 쪽', floor='9'),
+    ('도서관', '제1자료열람실(사회과학/어학/문학)'): dict(equipment='', equipment_source='', photo_note='높은 서가 열 사이에 긴 나무색 열람 테이블', floor='10'),
+    ('도서관', '제2자료열람실(순수과학/기술과학/예술)'): dict(equipment='', equipment_source='', photo_note='서가 열, 열람 테이블과 의자, 안내 게시판', floor='11'),
+    ('도서관', '제3자료열람실(총류/철학/종교/역사)'): dict(equipment='', equipment_source='', photo_note='서가 열과 열람석', floor='12'),
+    ('도서관', '영상정보실'): dict(equipment='', equipment_source='', photo_note='앞쪽 스크린, 초록 극장식 의자 여러 줄(좌석 수는 사진이 작아 세지 못함)', floor='12'),
+}
+PHOTO_SRC = PAGE.format(580) + ' "도서관 둘러보기" 사진(2026-12-10 화면으로만 봄, 저장 안 함)'
+
+
+EXACT = {'보건실': ('other', '보건실(침상 추정은 하지 않음)'), '학생지원서비스센터(UP 드림)': ('lounge', '학교 휴게공간 페이지: 대화와 휴식 공간'),
+         '학생지원서비스센터(DO 드림)': ('lounge', '학교 스터디공간 페이지: 상담과 학습공간')}
+
+
+def room_type(n):
+    if n in EXACT:
+        return EXACT[n]
+    if n.endswith('과'):
+        return 'office', '학과(사무실·학과 공간)'
+    for t, words, note in ROOM_RULES:
+        if any(w in n for w in words):
+            return t, note
+    return 'other', ''
+
+
+def annotate(bname, fl, depts):
+    """room_type for every facility; lab_kind for labs from a department on the same floor or the lab name."""
+    here = [d for d in DEPT_LAB if any(d in f['name'] for f in fl['facilities'])]
+    for f in fl['facilities']:
+        t, note = room_type(f['name'])
+        f['room_type'], f['room_type_conf'], f['room_type_note'] = t, NAME_RULE, note
+        f['fixture'] = note.startswith('방이 아닌')
+        f['lab_kind'], f['lab_furniture'], f['lab_kind_conf'] = '', '', '미확보'
+        if t == 'lab':
+            if f['name'] in NAME_LAB:
+                f['lab_kind'], f['lab_furniture'] = NAME_LAB[f['name']]
+                f['lab_kind_conf'] = '추정 (실 이름)'
+            elif len(here) == 1:
+                f['lab_kind'], f['lab_furniture'] = DEPT_LAB[here[0]]
+                f['lab_kind_conf'] = f'추정 (같은 층 학과 {here[0]}의 이름에서 본 가구. 그 학과 실습실인지는 미확인)'
+            else:
+                f['lab_kind_conf'] = '미확보 (같은 층에 가구를 알 수 있는 학과가 없음. 건물의 학과: ' + (', '.join(depts) or '없음') + ')'
+        f['seats'], f['seats_conf'] = -1, '미확보 (공개 페이지에 좌석 수 없음)'
+        info = PAGE_INFO.get((bname, f['name']))
+        f['equipment'], f['equipment_source'], f['photo_note'], f['photo_source'] = '', '', '', ''
+        if info:
+            f['equipment'], f['equipment_source'] = info['equipment'], info['equipment_source']
+            if info['photo_note'] and info.get('floor', fl['floor']) == fl['floor']:
+                f['photo_note'], f['photo_source'] = info['photo_note'], PHOTO_SRC
+        assert f['room_type'] in ROOM_TYPES
+
+
 def floor_key(f):
     return -int(f[1:]) if f.startswith('B') else int(f)
 
@@ -108,6 +188,9 @@ for name, code in list(CODE.items()) + [('부설어린이집', 'B11_Kindergarten
         room = re.match(r'(\w+호)', note)
         fl['facilities'].append(dict(name=n, kind=kind(n), room=room.group(1) if room else '', note=note, source=PAGE.format(pg), conf=FACT))
     fls = [floors[f] for f in sorted(floors, key=floor_key)]
+    depts = sorted({re.sub(r'\(.*\)', '', x['name']) for fl in fls for x in fl['facilities'] if '학과' in x['name'] or x['name'].endswith('과')})
+    for fl in fls:
+        annotate(name, fl, depts)
     for fl in fls:
         fl.setdefault('note', '1층 로비 확정(각 건물 1층 로비에 무인 충전기, 학교 편의시설 페이지)' if fl['lobby'] else '')
     ent = [dict(x=e['x'], z=e['z'], ground_y=e.get('ground_y', -1), level_note=e.get('note', ''), status=e.get('status', ''), source=e['source'], conf=e['conf']) for e in b.get('entrances', [])]
@@ -119,10 +202,11 @@ for name, code in list(CODE.items()) + [('부설어린이집', 'B11_Kindergarten
                           entrances=ent, cores=cores(b), elevators=[], elevators_conf='미확보 (공개 자료에 승강기 위치 없음)',
                           corridor_width_m=-1, room_size_conf='미확보 (치수 자료 없음, 지어내지 않음)',
                           grade=grade, grade_basis=basis, user_requests=REQ_COMMON + REQ_EXTRA.get(code, [])))
-meta = dict(updated='2026-12-04', purpose='P6 내부 B·C 등급 구현용. 공개 자료로 확인된 사실만',
+meta = dict(updated='2026-12-10', purpose='P6 내부 B·C 등급 구현용. 공개 자료로 확인된 사실만',
             sources=[DIR_SRC] + [PAGE.format(p) + ' (텍스트만 기록, 사진 저장 안 함)' for p in (580, 581, 582, 583, 584, 585, 586, 587, 588)],
             unknown='숫자 -1, 빈 문자열 = 미확보. level_y는 추정. cores는 외관 옥탑에서 본 추정',
             grades='A: 평면도나 사진이 있는 층 / B: 층 구성만 아는 층(복도·계단·로비 구조, 실은 닫힌 문) / C: 1층 로비와 출입구만 (Docs/PLAN.md P6)',
+            room_type_note='room_type은 실 이름의 낱말로 나눈 추정(lecture, lab, office, library_stack, library_reading, gym, lounge, cafe, storage, toilet, other). fixture=true는 방이 아닌 설비(반납기, 프린터, ATM 등). 화장실(toilet)은 공개 자료에 없어 한 곳도 없음. lab_kind는 실 이름이나 같은 층 학과 이름에서 알 수 있는 것만(nursing, cooking, chemistry, design, drafting, automotive, computer, maker), 학과 실습실이라는 것 자체도 추정. seats는 공개 페이지에 좌석 수가 없어 모두 -1. photo_note는 학교 페이지 사진을 화면으로만 보고 적은 가구 설명',
             kind_note='kind는 실 이름의 낱말로 나눈 분류(학과, 강의, 실습, 행정·기타 등). 학과 이름 뒤 "(학과사무실)"이 앞의 여러 학과에 걸리는지는 원문만으로 알 수 없어 원문 그대로 둠')
 json.dump(dict(meta=meta, buildings=buildings), open(f'{root}/interiors.json', 'w', encoding='utf-8', newline='\n'), ensure_ascii=False, indent=1)
 
@@ -130,6 +214,17 @@ md += ['# 내부 공개 자료 (P6)', '', '`interiors.json`과 같은 내용입�
        '## 건물별 요약', '', '| 건물 | 확보 층 / 전체 | 제안 등급 | 근거 |', '|---|---|---|---|']
 for b in buildings:
     md.append(f"| {b['name']} | {b['floors_known']} / {(b['floors_above'] or 0) + (b['floors_below'] or 0)} | **{b['grade']}** | {b['grade_basis']} |")
+from collections import Counter
+cnt = Counter(f['room_type'] for b in buildings for fl in b['floors'] for f in fl['facilities'] if not f['fixture'])
+md += ['', '## 실 종류 (room_type, 2026-12-10)', '', '실 이름의 낱말로 나눈 **추정**입니다. 설비(반납기·프린터·ATM 등, `fixture: true`)는 세지 않았습니다. 화장실은 공개 자료에 없습니다. 좌석 수는 공개 페이지에 없어 모두 미확보(-1)입니다.', '',
+       '| room_type | 개수 |', '|---|---|'] + [f'| {k} | {v} |' for k, v in cnt.most_common()]
+md += ['', '실습실 가구(`lab_kind`, 추정):', '']
+for b in buildings:
+    for fl in b['floors']:
+        for f in fl['facilities']:
+            if f['room_type'] == 'lab':
+                md.append(f"- {b['name']} {fl['floor']}층 {f['name']}: " + (f"{f['lab_kind']} ({f['lab_furniture']}) - {f['lab_kind_conf']}" if f['lab_kind'] else f['lab_kind_conf']))
+md += ['', '사진으로 본 가구(학교 도서관 페이지, 화면으로만 봄):', ''] + [f"- {b['name']} {fl['floor']}층 {f['name']}: {f['photo_note']}" for b in buildings for fl in b['floors'] for f in fl['facilities'] if f['photo_note']]
 md += ['', '## 사용자 요청 목록 (현장 촬영, 브레인이 판단)', '', '공통: ' + ', '.join(REQ_COMMON) + '.', '']
 for code, r in REQ_EXTRA.items():
     md.append(f"- {next(b['name'] for b in buildings if b['code'] == code)}: " + ', '.join(r))
