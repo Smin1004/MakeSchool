@@ -40,6 +40,8 @@ namespace MakeSchool.EditorTools.Generation
         {
             public float lightSpacing, lightRange, lightIntensity, panelEmission, windowEmission;
             public float annexRoomMin;
+            /// <summary>25단계 실내 마감(추정): 색(sRGB)·표면 텍스처 종류(texture_defaults kinds), 걸레받이 높이·두께.</summary>
+            public string wallColor, floorColor, ceilingColor, skirtColor, wallKind, floorKind, ceilingKind; public float skirtH, skirtT;
             public float corridorMinSpan; public float lining, partition, corridor, roomW, doorW, doorH, entranceW, entranceH, lobbyW, lane, landing, riser, slab, coreDoorW, loadRadius, unloadMargin;
             public static Cfg Load()
             {
@@ -53,6 +55,8 @@ namespace MakeSchool.EditorTools.Generation
                     loadRadius = F("load_radius_m"), unloadMargin = F("unload_margin_m"),
                     annexRoomMin = F("annex_min_room_depth_m"), corridorMinSpan = F("corridor_min_span_m"),
                     lightSpacing = F("light_spacing_m"), lightRange = F("light_range_m"), lightIntensity = F("light_intensity"), panelEmission = F("ceiling_panel_emission"), windowEmission = F("window_emission"),
+                    wallColor = (string)o["finish_wall_srgb"], floorColor = (string)o["finish_floor_srgb"], ceilingColor = (string)o["finish_ceiling_srgb"], skirtColor = (string)o["finish_skirting_srgb"],
+                    wallKind = (string)o["finish_wall_kind"], floorKind = (string)o["finish_floor_kind"], ceilingKind = (string)o["finish_ceiling_kind"], skirtH = F("skirting_height_m"), skirtT = F("skirting_thickness_m"),
                 };
             }
         }
@@ -69,6 +73,8 @@ namespace MakeSchool.EditorTools.Generation
             public List<string> notes = new(), signs = new();
             public int trimmed, dropped, bermedWindows; public List<(int floor, Vector2 a, Vector2 b, float y, float h)> doors = new(); public Vector2 entrance, entranceOut, outer; public string via; public float entranceGround; public int entranceSide; public int lobbyFloor = -1;
             public List<(Vector2 a, Vector2 b, float s0, float s1, float y0, float y1)> windows = new();
+            /// <summary>25단계: 외벽에 개구부를 뚫어 들인 창(BuildingGenerator.Recessed). 실내에서도 바깥벽 안쪽면을 뚫고 투명 유리를 둔다. 키 = 변·s0·s1(cm)</summary>
+            public HashSet<string> open = new();
             /// <summary>부속 블록(wing·pavilion) 실내. 주 블록 Layout에만 채운다.</summary>
             public List<Layout> annexes = new();
             public bool annex, hall; public HashSet<int> hallFloors = new();
@@ -304,6 +310,7 @@ namespace MakeSchool.EditorTools.Generation
             // 관측 입면의 창 (같은 FacadeBuilder로 계산)
             if (facades != null)
             {
+                foreach (var p in BuildingGenerator.ExteriorModules(L.main, facades).Where(BuildingGenerator.Recessed)) L.open.Add(OpenKey(p.a, p.b, p.s0, p.s1));
                 var mb = new MeshBuilder(2);
                 foreach (var w in facades.walls.Where(w => w.blockId == L.main.id))
                 {
@@ -544,7 +551,7 @@ namespace MakeSchool.EditorTools.Generation
             var rect = PassageRect(L, c);
             var mb = new MeshBuilder(mats.Length);
             Slab(mb, 1, rect, new List<List<Vector2>>(), y, y - c.slab);
-            Slab(mb, 0, rect, new List<List<Vector2>>(), top + c.slab, top, onlyDown: true);
+            Slab(mb, 6, rect, new List<List<Vector2>>(), top + c.slab, top, onlyDown: true); // 25단계: 천장 재질
             for (int i = 0; i < 4; i++)
             {
                 Vector2 p = rect[i], q = rect[(i + 1) % 4];
@@ -631,9 +638,11 @@ namespace MakeSchool.EditorTools.Generation
             var bundle = BuildingGenerator.LoadOrCreateBundle(Meshes(code));
             var root = new GameObject(code + "_Interior");
             var meshes = new List<Mesh>();
-            var mats = new[] { GreyboxMaterials.Get("InteriorWall", new Color(0.86f, 0.86f, 0.83f)), GreyboxMaterials.Get("InteriorFloor", new Color(0.56f, 0.56f, 0.53f)),
+            var mats = new[] { GreyboxMaterials.Get("InteriorWall", Hex(c.wallColor), 0.1f, c.wallKind), GreyboxMaterials.Get("InteriorFloor", Hex(c.floorColor), 0.35f, c.floorKind),
                 GreyboxMaterials.Get("Door", new Color(0.45f, 0.36f, 0.27f)), GreyboxMaterials.Stairs,
-                Emissive("InteriorCeilingLight", new Color(1f, 0.97f, 0.9f), c.panelEmission), Emissive("InteriorWindow", new Color(0.62f, 0.74f, 0.82f), c.windowEmission) };
+                Emissive("InteriorCeilingLight", new Color(1f, 0.97f, 0.9f), c.panelEmission), Emissive("InteriorWindow", new Color(0.62f, 0.74f, 0.82f), c.windowEmission),
+                GreyboxMaterials.Get("InteriorCeiling", Hex(c.ceilingColor), 0.1f, c.ceilingKind), GreyboxMaterials.Get("InteriorSkirting", Hex(c.skirtColor), 0.3f),
+                ClearGlass("InteriorGlass") };
             const int SD = 2; int floors = L.levels.Count - 1;
             var facil = new Dictionary<string, List<string>>();
             foreach (var f in data?["floors"] ?? new JArray()) facil[(string)f["floor"]] = f["facilities"].Select(x => (string)x["name"]).ToList();
@@ -693,29 +702,57 @@ namespace MakeSchool.EditorTools.Generation
         /// <summary>한 블록(주 블록 또는 부속 블록)의 층별 실내: 바닥·천장, 바깥벽 안쪽면, 복도·실(홀이면 없음), 계단실, 실내 쪽 창, 조명.</summary>
         static void BuildFloors(GameObject root, Layout L, Layout main, Cfg c, Material[] mats, List<Mesh> meshes, Dictionary<string, List<string>> facil, string tag)
         {
-            const int SW = 0, SF = 1, SD = 2, SS = 3, SP = 4, SG = 5;
+            const int SW = 0, SF = 1, SD = 2, SS = 3, SP = 4, SG = 5, SC = 6, SK = 7, SGC = 8;
             int floors = L.levels.Count - 1; string pre = tag == "" ? "" : "Annex_" + tag + "_";
+            _skirt = SK; _skirtH = c.skirtH; _skirtT = c.skirtT;
+            float recess = FacadeModules.D.recess, wf = FacadeModules.D.winFrame, fd = FacadeModules.D.winFrameDepth;
             for (int fi = 0; fi < floors; fi++)
             {
                 float y0 = L.levels[fi], y1 = L.levels[fi + 1], top = y1; // 벽은 다음 층 바닥까지(슬래브 두께만큼 틈이 생기지 않게)
-                var mb = new MeshBuilder(6);
+                var mb = new MeshBuilder(mats.Length);
                 // 바닥 슬래브 (계단 구멍 제외, 맨 아래층은 구멍 없음) + 아래층 천장
                 var holes = fi == 0 ? new List<List<Vector2>>() : L.cores.Select(q => Rect(L, q.near + q.dir * c.landing, q.far, q.v0, q.v1)).ToList();
                 if (L.round != null && y0 > L.round.levels[0] + 0.05f) holes.Add(Polygon2D.Circle(L.round.center, L.round.rWall, 32));
-                Slab(mb, SF, L.inner, holes, y0, y0 - c.slab);
-                if (fi == floors - 1) Slab(mb, SW, L.inner, new List<List<Vector2>>(), y1 + 0.01f, y1 - c.slab, onlyDown: true);
+                Slab(mb, SF, L.inner, holes, y0, y0 - c.slab, down: SC);
+                if (fi == floors - 1) Slab(mb, SC, L.inner, new List<List<Vector2>>(), y1 + 0.01f, y1 - c.slab, onlyDown: true);
                 // 바깥벽 안쪽면 (출입구·연결 개구부에 구멍). 원통 계단실 안과 다른 실내 블록 안은 만들지 않음
                 var gapsAt = new List<(Vector2 p, float w, float h, float tol)>();
                 if (fi == L.lobbyFloor && L.entrance != default && (L.round == null || (L.entrance - L.round.center).magnitude > L.round.R + 0.5f)) gapsAt.Add((L.entrance, c.entranceW, c.entranceH, c.lining + 1.5f));
                 foreach (var o in L.openings.Where(o => o.floor == fi)) gapsAt.Add((o.c, o.w, o.h, c.lining + 0.6f));
                 var others = main.annexes.Where(x => x != L).Select(x => x.outline).ToList(); if (L != main) others.Add(main.outline);
+                // 25단계: 들인 창이라도 이 층의 출입구·연결 개구부와 겹치면 예전처럼(발광 유리판, 개구부 쪽 자름) 둔다 — 실내 쪽 옆면·유리가 문을 막지 않게
+                bool OpenHere((Vector2 a, Vector2 b, float s0, float s1, float y0, float y1) w)
+                {
+                    if (!L.open.Contains(OpenKey(w.a, w.b, w.s0, w.s1))) return false;
+                    Vector2 wd = (w.b - w.a).normalized, wn = -Polygon2D.OutwardNormal(w.a, w.b);
+                    // 개구부 전체(테두리 포함, 0.1 m 간격)가 안쪽면을 만드는 곳(원통 계단실·다른 실내 블록 밖)이어야 함 — 아니면 옆면·유리 충돌체가 계단을 막음
+                    int ns = Mathf.Max(2, Mathf.CeilToInt((w.s1 - w.s0 + 2 * wf) / 0.1f));
+                    for (int i = 0; i <= ns; i++)
+                    {
+                        Vector2 q = w.a + wd * (w.s0 - wf + (w.s1 - w.s0 + 2 * wf) * i / ns);
+                        if (!Keep(q + wn * (c.lining + 0.01f)) || !Keep(q + wn * recess)) return false;
+                    }
+                    return !gapsAt.Any(g => Polygon2D.DistanceToSegment(g.p, w.a, w.b) < g.tol && Mathf.Abs(Vector2.Dot(g.p - w.a, wd) - (w.s0 + w.s1) / 2) < (w.s1 - w.s0) / 2 + wf + g.w / 2 + 0.1f);
+                }
                 bool Keep(Vector2 p) => (L.round == null || (p - L.round.center).magnitude > L.round.R + 0.02f) && !others.Any(o => Polygon2D.Contains(o, p));
                 for (int i = 0; i < L.inner.Count; i++)
                 {
                     Vector2 a = L.inner[i], b2 = L.inner[(i + 1) % L.inner.Count]; Vector2 dd = (b2 - a).normalized; float le2 = (b2 - a).magnitude;
                     var gaps = gapsAt.Where(g => { float s = Vector2.Dot(g.p - a, dd); return s > 0 && s < le2 && Polygon2D.DistanceToSegment(g.p, a, b2) < g.tol; })
                         .Select(g => (Vector2.Dot(g.p - a, dd), g.w, y0 + g.h)).ToList();
-                    LiningWall(mb, SW, a, b2, y0, top, gaps, Keep);
+                    // 25단계: 들인 창 자리(개구부 = 유리 + 테두리)는 안쪽면도 뚫는다
+                    var wins = new List<Vector4>();
+                    foreach (var w in L.windows)
+                    {
+                        if (!OpenHere(w) || w.y1 <= y0 || w.y0 >= top) continue;
+                        Vector2 wd = (w.b - w.a).normalized;
+                        if (Mathf.Abs(Vector2.Dot(wd, dd)) < 0.99f) continue;
+                        Vector2 p0 = w.a + wd * (w.s0 - wf), p1 = w.a + wd * (w.s1 + wf);
+                        if (Mathf.Abs(Polygon2D.DistanceToSegment((p0 + p1) / 2, a, b2) - c.lining) > 0.05f) continue;
+                        float q0 = Vector2.Dot(p0 - a, dd), q1 = Vector2.Dot(p1 - a, dd);
+                        wins.Add(new Vector4(Mathf.Min(q0, q1), Mathf.Max(q0, q1), Mathf.Max(y0, w.y0 - wf), Mathf.Min(top, w.y1 + wf)));
+                    }
+                    LiningWall(mb, SW, a, b2, y0, top, gaps, Keep, wins);
                 }
                 // 연결 개구부 문턱: 두 블록의 바깥벽 안쪽면 사이 바닥과 양 옆
                 foreach (var o in L.openings.Where(o => o.floor == fi && o.owner))
@@ -786,6 +823,27 @@ namespace MakeSchool.EditorTools.Generation
                 {
                     if (w.y1 <= y0 || w.y0 >= y1) continue;
                     Vector2 d = (w.b - w.a).normalized, inN = -Polygon2D.OutwardNormal(w.a, w.b);
+                    if (OpenHere(w))
+                    {
+                        // 25단계 들인 창: 안쪽면 개구부(LiningWall)에서 바깥 유리까지 옆면, 테두리 안쪽면, 안쪽을 향한 투명 유리(바깥 유리와 같은 면)
+                        float h0 = Mathf.Max(w.y0 - wf, y0), h1 = Mathf.Min(w.y1 + wf, top), g0 = Mathf.Max(w.y0, y0), g1 = Mathf.Min(w.y1, top), dg = recess - fd * 0.5f;
+                        if (!Keep(w.a + d * ((w.s0 + w.s1) / 2) + inN * (c.lining + 0.01f)) || h1 <= h0 + 0.1f) continue;
+                        Vector3 Pt(float sx, float y, float depth) => V3(w.a + d * sx + inN * depth, y);
+                        Vector3 D3 = new(d.x, 0, d.y), N3 = new(inN.x, 0, inN.y);
+                        float sa = w.s0 - wf, sb = w.s1 + wf;
+                        void RQ(int sub, Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector3 nn) => mb.Quad(sub, p0, p1, p2, p3, nn, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                        RQ(SW, Pt(sa, h0, recess), Pt(sa, h0, c.lining), Pt(sa, h1, c.lining), Pt(sa, h1, recess), D3);
+                        RQ(SW, Pt(sb, h0, recess), Pt(sb, h0, c.lining), Pt(sb, h1, c.lining), Pt(sb, h1, recess), -D3);
+                        if (w.y1 + wf <= top) RQ(SW, Pt(sa, h1, recess), Pt(sb, h1, recess), Pt(sb, h1, c.lining), Pt(sa, h1, c.lining), Vector3.down);
+                        if (w.y0 - wf >= y0) RQ(SW, Pt(sa, h0, recess), Pt(sb, h0, recess), Pt(sb, h0, c.lining), Pt(sa, h0, c.lining), Vector3.up);
+                        // 테두리 안쪽면(깊이 recess, 유리 둘레 wf 띠)
+                        RQ(SW, Pt(sa, h0, recess), Pt(w.s0, h0, recess), Pt(w.s0, h1, recess), Pt(sa, h1, recess), N3);
+                        RQ(SW, Pt(w.s1, h0, recess), Pt(sb, h0, recess), Pt(sb, h1, recess), Pt(w.s1, h1, recess), N3);
+                        if (g0 > h0) RQ(SW, Pt(w.s0, h0, recess), Pt(w.s1, h0, recess), Pt(w.s1, g0, recess), Pt(w.s0, g0, recess), N3);
+                        if (h1 > g1) RQ(SW, Pt(w.s0, g1, recess), Pt(w.s1, g1, recess), Pt(w.s1, h1, recess), Pt(w.s0, h1, recess), N3);
+                        RQ(SGC, Pt(w.s0, g0, dg), Pt(w.s1, g0, dg), Pt(w.s1, g1, dg), Pt(w.s0, g1, dg), N3);
+                        continue;
+                    }
                     float ya = Mathf.Max(w.y0, y0), yb = Mathf.Min(w.y1, top - c.slab);
                     // 출입구·연결 개구부 자리의 유리는 개구부 높이까지 뺀다(문 점 door_*가 관측 창 위에 놓일 수 있음)
                     var cutsW = gapsAt.Where(g => Polygon2D.DistanceToSegment(g.p, w.a, w.b) < g.tol).Select(g => { float gs = Vector2.Dot(g.p - w.a, d); return (a: gs - g.w / 2, b: gs + g.w / 2, top: y0 + g.h); })
@@ -841,7 +899,7 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         /// <summary>바깥벽 안쪽면 한 변: keep이 거짓인 구간은 빼고, gaps(변 위 위치 s, 폭, 위 높이)는 그 높이 위만 남긴다.</summary>
-        static void LiningWall(MeshBuilder mb, int s, Vector2 a, Vector2 b, float y0, float y1, List<(float s, float w, float top)> gaps, System.Func<Vector2, bool> keep)
+        static void LiningWall(MeshBuilder mb, int s, Vector2 a, Vector2 b, float y0, float y1, List<(float s, float w, float top)> gaps, System.Func<Vector2, bool> keep, List<Vector4> wins = null)
         {
             float len = (b - a).magnitude; if (len < 0.01f) return;
             Vector2 d = (b - a) / len, inN = -Polygon2D.OutwardNormal(a, b); var n = new Vector3(inN.x, 0, inN.y);
@@ -856,10 +914,18 @@ namespace MakeSchool.EditorTools.Generation
             }
             foreach (var (r0, r1) in runs)
             {
-                var cuts = gaps.Select(g => (a: Mathf.Max(r0, g.s - g.w / 2), b: Mathf.Min(r1, g.s + g.w / 2), g.top)).Where(x => x.b > x.a).OrderBy(x => x.a).ToList();
-                float cur = r0;
-                foreach (var cu in cuts) { if (cu.a > cur) Q(cur, cu.a, y0, y1); Q(Mathf.Max(cur, cu.a), cu.b, cu.top, y1); cur = Mathf.Max(cur, cu.b); }
-                if (cur < r1) Q(cur, r1, y0, y1);
+                // 문·연결 개구부(바닥부터 top까지)와 25단계 들인 창 개구부를 빼고 남은 사각형들
+                var holes = gaps.Select(g => new Vector4(g.s - g.w / 2, g.s + g.w / 2, y0 - 1f, g.top)).ToList();
+                if (wins != null) holes.AddRange(wins);
+                holes = holes.Where(h => h.y > r0 && h.x < r1).ToList();
+                foreach (var r in MeshBuilder.Subtract(r0, r1, y0, y1, holes)) Q(r.x, r.y, r.z, r.w);
+                // 걸레받이: 문 자리를 뺀 바닥 구간
+                if (_skirt >= 0)
+                {
+                    float cur = r0;
+                    foreach (var h in holes.Where(h => h.z <= y0).OrderBy(h => h.x)) { Skirt(mb, a + d * cur, a + d * Mathf.Max(cur, h.x), inN, y0); cur = Mathf.Max(cur, h.y); }
+                    Skirt(mb, a + d * cur, a + d * r1, inN, y0);
+                }
             }
         }
 
@@ -886,7 +952,7 @@ namespace MakeSchool.EditorTools.Generation
                     if (R.doorFloors.Contains(fi) && Mathf.Abs(Mathf.DeltaAngle(am, R.doorA)) * Mathf.Deg2Rad * R.rWall < c.entranceW / 2) gapTop = y0 + c.entranceH;
                     bool inMain = Polygon2D.Contains(L.inner, R.At(am, R.R + 0.3f));
                     float ya = gapTop > 0 ? gapTop : y0;
-                    if (inMain) Partition(mb, SW, p, q, ya, y1, c);
+                    if (inMain) Partition(mb, SW, p, q, ya, y1, c, skirt: false); // 원통 계단실 벽엔 걸레받이 없음(디딤판이 벽을 따라 감김)
                     else mb.Quad(SW, V3(p, ya), V3(q, ya), V3(q, y1), V3(p, y1), new Vector3(-R.Dir(am).x, 0, -R.Dir(am).y), Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                 }
                 // 참 (1층 위 층마다)
@@ -902,7 +968,7 @@ namespace MakeSchool.EditorTools.Generation
                         mb.Walls(SS, poly, yt - 0.2f, yt); mb.Cap(SS, poly, yt, up: true); mb.Cap(SS, poly, yt - 0.2f, up: false);
                     }
                 }
-                if (fi == floors - 1) Slab(mb, SW, Ccw(Polygon2D.Circle(R.center, R.rWall, segs)), new List<List<Vector2>>(), y1 + 0.01f, y1 - c.slab, onlyDown: true);
+                if (fi == floors - 1) Slab(mb, 6, Ccw(Polygon2D.Circle(R.center, R.rWall, segs)), new List<List<Vector2>>(), y1 + 0.01f, y1 - c.slab, onlyDown: true);
             }
             var mesh = mb.ToMesh($"{L.code}_Interior_Round_{SafeId(R.id)}"); meshes.Add(mesh);
             var go = new GameObject("Round_" + SafeId(R.id)); go.transform.SetParent(root.transform, false);
@@ -925,6 +991,23 @@ namespace MakeSchool.EditorTools.Generation
 
         public static readonly Dictionary<string, Layout> Last = new();
 
+        static Color Hex(string h) => ColorUtility.TryParseHtmlString(h, out var col) ? col : Color.magenta;
+
+        /// <summary>25단계: 실내 쪽 투명 유리(들인 창). URP Lit 반투명, 그림자 없음.</summary>
+        static Material ClearGlass(string name)
+        {
+            var m = GreyboxMaterials.Get(name, new Color(0.80f, 0.88f, 0.90f, 0.12f), 0.95f);
+            m.SetFloat("_Surface", 1); m.SetFloat("_Blend", 0); m.SetFloat("_ZWrite", 0);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One); m.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.SetOverrideTag("RenderType", "Transparent");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            m.SetShaderPassEnabled("ShadowCaster", false); m.SetShaderPassEnabled("DepthOnly", false);
+            EditorUtility.SetDirty(m); return m;
+        }
+
+        public static string OpenKey(Vector2 a, Vector2 b, float s0, float s1) => $"{a.x:0.00},{a.y:0.00},{b.x:0.00},{b.y:0.00},{s0:0.00},{s1:0.00}";
+
         static Material Emissive(string name, Color col, float e)
         {
             var m = GreyboxMaterials.Get(name, col, 0.3f);
@@ -943,7 +1026,7 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         /// <summary>다각형을 삼각분할하고 구멍(볼록)들을 빼서 윗면(y)과 아랫면(yb)을 만든다.</summary>
-        static void Slab(MeshBuilder mb, int s, List<Vector2> poly, List<List<Vector2>> holes, float y, float yb, bool onlyDown = false)
+        static void Slab(MeshBuilder mb, int s, List<Vector2> poly, List<List<Vector2>> holes, float y, float yb, bool onlyDown = false, int down = -1)
         {
             var tri = Polygon2D.Triangulate(poly);
             for (int i = 0; i + 2 < tri.Count; i += 3)
@@ -969,7 +1052,7 @@ namespace MakeSchool.EditorTools.Generation
                     {
                         if (Mathf.Abs(Polygon2D.Cross(p[j] - p[0], p[j + 1] - p[0])) < 1e-5f) continue;
                         if (!onlyDown) mb.Tri(s, V3(p[0], y), V3(p[j], y), V3(p[j + 1], y), Vector3.up, p[0], p[j], p[j + 1]);
-                        mb.Tri(s, V3(p[0], yb), V3(p[j], yb), V3(p[j + 1], yb), Vector3.down, p[0], p[j], p[j + 1]);
+                        mb.Tri(down >= 0 ? down : s, V3(p[0], yb), V3(p[j], yb), V3(p[j + 1], yb), Vector3.down, p[0], p[j], p[j + 1]);
                     }
             }
         }
@@ -999,13 +1082,26 @@ namespace MakeSchool.EditorTools.Generation
             Q(a, g0, y0, y1); Q(g1, b, y0, y1); Q(g0, g1, gapTop, y1);
         }
 
-        static void Partition(MeshBuilder mb, int s, Vector2 a, Vector2 b, float y0, float y1, Cfg c)
+        /// <summary>25단계 걸레받이 재질 서브메시(BuildFloors에서 정함, 없으면 −1)와 높이·두께.</summary>
+        static int _skirt = -1; static float _skirtH = 0.1f, _skirtT = 0.012f;
+
+        /// <summary>벽면(p→q, 벽에서 방 쪽 법선 inN) 바닥 y의 걸레받이: 앞면 + 윗면.</summary>
+        static void Skirt(MeshBuilder mb, Vector2 p, Vector2 q, Vector2 inN, float y)
+        {
+            if (_skirt < 0 || (q - p).magnitude < 0.05f) return;
+            Vector2 o = inN.normalized * _skirtT; var n3 = new Vector3(inN.x, 0, inN.y).normalized;
+            mb.Quad(_skirt, V3(p + o, y), V3(q + o, y), V3(q + o, y + _skirtH), V3(p + o, y + _skirtH), n3, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+            mb.Quad(_skirt, V3(p, y + _skirtH), V3(q, y + _skirtH), V3(q + o, y + _skirtH), V3(p + o, y + _skirtH), Vector3.up, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+        }
+
+        static void Partition(MeshBuilder mb, int s, Vector2 a, Vector2 b, float y0, float y1, Cfg c, bool skirt = true)
         {
             Vector2 d = (b - a).normalized, n = new Vector2(-d.y, d.x) * (c.partition / 2);
             foreach (float k in new[] { 1f, -1f })
             {
                 var nn = new Vector3(n.x, 0, n.y) * k;
                 mb.Quad(s, V3(a + n * k, y0), V3(b + n * k, y0), V3(b + n * k, y1), V3(a + n * k, y1), nn, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                if (skirt) Skirt(mb, a + n * k, b + n * k, n * k, y0);
             }
             mb.Quad(s, V3(a + n, y1), V3(b + n, y1), V3(b - n, y1), V3(a - n, y1), Vector3.up, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
         }
@@ -1017,7 +1113,7 @@ namespace MakeSchool.EditorTools.Generation
             Vector2 d = (b - a).normalized; float len = (b - a).magnitude, s0 = Vector2.Dot(doorAt - a, d);
             if (s0 - w / 2 < 0.1f || s0 + w / 2 > len - 0.1f || Polygon2D.DistanceToSegment(doorAt, a, b) > 0.05f) { Partition(mb, s, a, b, y0, y1, c); L.walls.Add((fi, a, b)); return; }
             Vector2 g0 = a + d * (s0 - w / 2), g1 = a + d * (s0 + w / 2);
-            Partition(mb, s, a, g0, y0, y1, c); Partition(mb, s, g1, b, y0, y1, c); Partition(mb, s, g0, g1, y0 + h, y1, c);
+            Partition(mb, s, a, g0, y0, y1, c); Partition(mb, s, g1, b, y0, y1, c); Partition(mb, s, g0, g1, y0 + h, y1, c, skirt: false);
             L.walls.Add((fi, a, g0)); L.walls.Add((fi, g1, b));
             if (doorSub >= 0) L.doors.Add((fi, g0, g1, y0, h));
         }
@@ -1288,6 +1384,14 @@ namespace MakeSchool.EditorTools.Generation
                 var m = L.windows.FirstOrDefault(w => (w.a - p.a).sqrMagnitude < 1e-4f && (w.b - p.b).sqrMagnitude < 1e-4f && Mathf.Abs(w.s0 - p.s0) < 0.02f && Mathf.Abs(w.s1 - p.s1) < 0.02f && Mathf.Abs(w.y1 - p.y1) < 0.02f && w.y0 >= p.y0 - 0.02f);
                 string at = $"{L.main.id} ({(p.a + p.b).x / 2:0.0}, {(p.a + p.b).y / 2:0.0}) {p.floor}층 s {p.s0:0.00}~{p.s1:0.00}";
                 if (m == default) { bad.Add($"{at}: 실내 쪽 유리 없음"); continue; }
+                if (BuildingGenerator.Recessed(p))
+                {
+                    // 25단계 들인 창: 바깥 유리(깊이 inset + recess − 테두리 두께/2)와 실내 쪽 투명 유리(깊이 recess − 테두리 두께/2)가 같은 면이어야 함
+                    var fdm = FacadeModules.D; float dExt = p.inset + fdm.recess - fdm.winFrameDepth * 0.5f, dInt = fdm.recess - fdm.winFrameDepth * 0.5f;
+                    if (!L.open.Contains(OpenKey(m.a, m.b, m.s0, m.s1))) { bad.Add($"{at}: 바깥은 들인 창인데 실내 쪽 개구부 없음"); continue; }
+                    if (Mathf.Abs(dExt - dInt) > 0.05f) { bad.Add($"{at}: 들인 창 유리 면 어긋남 {dExt - dInt:0.00} m"); continue; }
+                    ok++; continue;
+                }
                 float sep = off - p.inset + c.lining + 0.01f;
                 if (Mathf.Abs(sep - expect) > 0.05f) { bad.Add($"{at}: 두 유리 면 사이 {sep:0.00} m (벽 두께 {expect:0.00} m와 다름, 물린 층 {p.inset:0.00} m){(sep <= 0 ? " — 실내 유리가 바깥 유리보다 밖" : "")}"); continue; }
                 ok++;
@@ -1399,7 +1503,7 @@ namespace MakeSchool.EditorTools.Generation
                 {
                     var (ne, nok, dbad) = CheckWindowDepth(X, c, fp);
                     if (ne == 0) continue;
-                    sb.AppendLine($"- 창 깊이 검사({X.main.id}): 외관 모듈 창 {ne}개 중 실내 유리 면과 맞는 창 {nok}개, 어긋난 창 **{dbad.Count}개** (벽 두께 = 안쪽 마감 {c.lining} m + 유리 띄움 {FacadeConfig.D("glass_offset_m")} m + 0.01 m)");
+                    sb.AppendLine($"- 창 깊이 검사({X.main.id}): 외관 모듈 창 {ne}개 중 실내 유리 면과 맞는 창 {nok}개, 어긋난 창 **{dbad.Count}개** (벽에 붙인 창: 벽 두께 = 안쪽 마감 {c.lining} m + 유리 띄움 {FacadeConfig.D("glass_offset_m")} m + 0.01 m, 25단계 들인 창: 바깥·실내 유리가 같은 면 ±0.05 m)");
                     foreach (var x in dbad.Take(10)) sb.AppendLine("  - " + x);
                 }
                 if (L.bermedWindows > 0) sb.AppendLine($"- 흙에 묻히는 변(earth_bermed)의 창 {L.bermedWindows}개는 묻힌 높이(1층 바닥 + 데이터의 최대 지형 높이)까지 창 검사에서 제외");

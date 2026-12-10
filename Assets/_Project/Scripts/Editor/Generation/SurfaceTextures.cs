@@ -18,7 +18,7 @@ namespace MakeSchool.EditorTools.Generation
         public const string ConfigPath = "Assets/_Project/Data/texture_defaults.json";
 
         /// <summary>source = 받은 색 이미지, color = 거기서 만든 밝기(무채색) 이미지. 색상은 틴트(지정 색)로만 준다.</summary>
-        public class Kind { public string kind, asset; public float size; public float normal; public string source, color, normalMap; }
+        public class Kind { public string kind, asset; public float size, sizeY; public float normal; public float? smooth; public float contrast = 1f; public string source, color, normalMap; }
 
         static Dictionary<string, Kind> _kinds; static JObject _cfg;
         static readonly Dictionary<string, Color> _mean = new();
@@ -33,11 +33,12 @@ namespace MakeSchool.EditorTools.Generation
                 _kinds = new Dictionary<string, Kind>();
                 foreach (var p in (JObject)Cfg["kinds"])
                 {
-                    var o = (JObject)p.Value; string a = (string)o["asset"];
+                    var o = (JObject)p.Value; string a = (string)o["asset"]; float ct = (float?)o["contrast"] ?? 1f;
+                    string lum = ct < 0.999f ? $"{Dir}/{a}/{a}_1K_Luminance_c{Mathf.RoundToInt(ct * 100)}.png" : $"{Dir}/{a}/{a}_1K_Luminance.png";
                     _kinds[p.Key] = new Kind
                     {
-                        kind = p.Key, asset = a, size = (float)o["size_m"], normal = (float?)o["normal_strength"] ?? 1f,
-                        source = $"{Dir}/{a}/{a}_1K-JPG_Color.jpg", color = $"{Dir}/{a}/{a}_1K_Luminance.png", normalMap = $"{Dir}/{a}/{a}_1K-JPG_NormalGL.jpg",
+                        kind = p.Key, asset = a, size = (float)o["size_m"], sizeY = (float?)o["size_y_m"] ?? (float)o["size_m"], normal = (float?)o["normal_strength"] ?? 1f, smooth = (float?)o["smoothness"], contrast = ct,
+                        source = $"{Dir}/{a}/{a}_1K-JPG_Color.jpg", color = lum, normalMap = $"{Dir}/{a}/{a}_1K-JPG_NormalGL.jpg",
                     };
                 }
                 return _kinds;
@@ -47,14 +48,64 @@ namespace MakeSchool.EditorTools.Generation
         /// <summary>그레이박스 재질 이름 → 재질 종류 (없으면 null).</summary>
         public static string ForGreybox(string name) => (string)Cfg["greybox"]?[name];
 
-        /// <summary>입면 구역의 material 글 → 재질 종류. 키워드가 없으면 null(단색 유지).</summary>
+        /// <summary>입면 구역의 material 글 → 재질 종류. 키워드가 없으면 facade_default_kind(25단계, 도장 콘크리트 추정).</summary>
         public static string ForFacade(string material)
         {
-            if (string.IsNullOrEmpty(material)) return null;
-            foreach (var r in (JArray)Cfg["facade_keywords"])
-                if (material.Contains((string)r["contains"])) return (string)r["kind"];
-            return null;
+            if (!string.IsNullOrEmpty(material))
+                foreach (var r in (JArray)Cfg["facade_keywords"])
+                    if (material.Contains((string)r["contains"])) return (string)r["kind"];
+            return (string)Cfg["facade_default_kind"];
         }
+
+        public const string FacadeMaterialsPath = "Assets/_Project/Data/facade_materials.json";
+        static Dictionary<string, (string kind, string status, string material)> _fm; static bool _fmRead;
+
+        /// <summary>P0 자료의 재질 이름 → 텍스처 종류. curtain_wall(유리 벽)은 뒤 벽이 거의 안 보이므로 격자 프레임 재질(accents frame, 없으면 metal_panel). 모르는 이름은 null.</summary>
+        static string MapP0(string mat, JToken face)
+        {
+            switch (mat)
+            {
+                case "exposed_concrete": return "concrete";
+                case "painted_concrete": case "tile": case "brick": case "stone": case "metal_panel": return mat;
+                case "curtain_wall":
+                    var fr = face?["accents"]?.FirstOrDefault(x => (string)x["part"] == "frame");
+                    var fm = fr == null ? null : MapP0((string)fr["material"], null);
+                    return fm ?? "metal_panel";
+                default: return null; // glass_block 등: 텍스처 없음 → 기본값
+            }
+        }
+
+        /// <summary>
+        /// P0 면별 재질 자료(Data/facade_materials.json, 50474dd): 건물 코드 + 면(N/E/S/W) → (텍스처 종류, 관측/추정, 자료의 재질 이름). 자료·면이 없으면 null.
+        /// </summary>
+        public static (string kind, string status, string material)? FaceData(string building, string face)
+        {
+            if (!_fmRead)
+            {
+                _fmRead = true;
+                if (File.Exists(FacadeMaterialsPath))
+                {
+                    _fm = new Dictionary<string, (string, string, string)>();
+                    foreach (var f in (JArray)JObject.Parse(File.ReadAllText(FacadeMaterialsPath))["faces"])
+                    {
+                        string mat = (string)f["material"];
+                        _fm[$"{f["code"]}/{f["face"]}"] = (MapP0(mat, f), (string)f["status"], mat);
+                    }
+                }
+            }
+            if (_fm == null || face == null || !_fm.TryGetValue($"{building}/{face}", out var v) || v.kind == null) return null;
+            return v;
+        }
+
+        /// <summary>바깥 법선(평면 x = 동, y = 북) → 가장 가까운 방위 N/E/S/W.</summary>
+        public static string Compass(Vector2 outward)
+        {
+            if (Mathf.Abs(outward.x) > Mathf.Abs(outward.y)) return outward.x > 0 ? "E" : "W";
+            return outward.y > 0 ? "N" : "S";
+        }
+
+        /// <summary>벽 재질 종류: P0 면별 자료 → 입면 구역 material 글의 키워드 → 기본값(도장 콘크리트, 추정).</summary>
+        public static string ForWall(string building, string face, string material) => FaceData(building, face)?.kind ?? ForFacade(material);
 
         /// <summary>재질 종류의 실제 색(texture_defaults.json real_color_srgb, 추정(임시)). 바닥(그레이박스 경로)에만 쓴다. 없으면 null.</summary>
         public static Color? RealColor(string kind)
@@ -63,7 +114,13 @@ namespace MakeSchool.EditorTools.Generation
             return hex != null && ColorUtility.TryParseHtmlString(hex, out var c) ? c : (Color?)null;
         }
 
-        public static void Reset() { _kinds = null; _cfg = null; _mean.Clear(); }
+        /// <summary>모든 종류의 밝기 이미지를 만들고 가져오기 설정(1K, 압축)을 맞춘다. 아직 어느 재질도 쓰지 않는 종류(예: 타일·벽돌)도 같은 설정이 되게.</summary>
+        public static void PrepareAll()
+        {
+            foreach (var k in Kinds.Values) if (EnsureLuminance(k)) { Import(k.color, false); Import(k.normalMap, true); }
+        }
+
+        public static void Reset() { _kinds = null; _cfg = null; _mean.Clear(); _fm = null; _fmRead = false; }
 
         /// <summary>재질에 텍스처를 붙이고 평균색이 color가 되게 틴트한다. kind가 null이면 텍스처를 떼고 단색으로 둔다.</summary>
         public static void Apply(Material mat, string kind, Color color)
@@ -76,10 +133,11 @@ namespace MakeSchool.EditorTools.Generation
                 return;
             }
             var albedo = Import(k.color, false); var nrm = Import(k.normalMap, true);
-            Vector2 tiling = Vector2.one / k.size;
+            Vector2 tiling = new Vector2(1f / k.size, 1f / k.sizeY);
             mat.SetTexture("_BaseMap", albedo); mat.mainTexture = albedo;
             mat.SetTextureScale("_BaseMap", tiling); mat.mainTextureScale = tiling;
             if (nrm != null) { mat.SetTexture("_BumpMap", nrm); mat.SetFloat("_BumpScale", k.normal); mat.EnableKeyword("_NORMALMAP"); }
+            if (k.smooth is float sm && mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", sm);
             var tint = Tint(k, color);
             mat.SetColor("_BaseColor", tint); mat.color = tint;
         }
@@ -116,11 +174,18 @@ namespace MakeSchool.EditorTools.Generation
             if (!File.Exists(k.source)) return false;
             var src = new Texture2D(2, 2, TextureFormat.RGBA32, false, false);
             src.LoadImage(File.ReadAllBytes(k.source));
-            var px = src.GetPixels32();
+            var px = src.GetPixels32(); var lin = new float[px.Length]; double sum = 0;
             for (int i = 0; i < px.Length; i++)
             {
-                float l = 0.2126f * Mathf.GammaToLinearSpace(px[i].r / 255f) + 0.7152f * Mathf.GammaToLinearSpace(px[i].g / 255f) + 0.0722f * Mathf.GammaToLinearSpace(px[i].b / 255f);
-                byte g = (byte)Mathf.Clamp(Mathf.RoundToInt(Mathf.LinearToGammaSpace(l) * 255f), 0, 255);
+                lin[i] = 0.2126f * Mathf.GammaToLinearSpace(px[i].r / 255f) + 0.7152f * Mathf.GammaToLinearSpace(px[i].g / 255f) + 0.0722f * Mathf.GammaToLinearSpace(px[i].b / 255f);
+                sum += lin[i];
+            }
+            // 25단계: contrast < 1이면 평균 쪽으로 눌러 얼룩·점무늬를 약하게(평균은 그대로)
+            float mean = (float)(sum / px.Length);
+            for (int i = 0; i < px.Length; i++)
+            {
+                float l = mean + (lin[i] - mean) * k.contrast;
+                byte g = (byte)Mathf.Clamp(Mathf.RoundToInt(Mathf.LinearToGammaSpace(Mathf.Max(0, l)) * 255f), 0, 255);
                 px[i] = new Color32(g, g, g, 255);
             }
             var dst = new Texture2D(src.width, src.height, TextureFormat.RGB24, false, false);

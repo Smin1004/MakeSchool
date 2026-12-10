@@ -63,11 +63,26 @@ namespace MakeSchool.Tests
             Assert.IsNotNull(road.GetTexture("_BaseMap"), "도로에 텍스처가 없음");
             Assert.IsTrue(road.IsKeywordEnabled("_NORMALMAP"));
             Assert.AreEqual(0.5f, road.GetTextureScale("_BaseMap").x, 1e-4f); // 2 m 한 장
-            Assert.IsNull(GreyboxMaterials.Wall.GetTexture("_BaseMap"), "재질 데이터가 없는 기본 벽은 단색");
+            // 25단계: 재질 데이터가 없는 기본 벽도 도장 콘크리트(추정) 텍스처, 색은 그레이박스 벽 회색 그대로
+            Assert.IsNotNull(GreyboxMaterials.Wall.GetTexture("_BaseMap"), "기본 벽에 도장 콘크리트 텍스처가 없음");
             Assert.AreEqual("stone", SurfaceTextures.ForFacade("석재풍 패널"));
             Assert.AreEqual("concrete", SurfaceTextures.ForFacade("노출콘크리트 또는 시멘트 패널(미확인)"));
-            Assert.IsNull(SurfaceTextures.ForFacade("금속 패널"));
-            Assert.IsNull(SurfaceTextures.ForFacade(""));
+            Assert.AreEqual("metal_panel", SurfaceTextures.ForFacade("금속 패널"));
+            Assert.AreEqual("metal_panel", SurfaceTextures.ForFacade("짙은 회색 패널"));
+            Assert.AreEqual("painted_concrete", SurfaceTextures.ForFacade("패널 또는 도장(미확인)"), "도장이 패널보다 먼저");
+            Assert.AreEqual("painted_concrete", SurfaceTextures.ForFacade(""), "키워드 없으면 기본값(도장 콘크리트)");
+            Assert.AreEqual("brick", SurfaceTextures.ForFacade("붉은 벽돌"));
+            Assert.AreEqual("tile", SurfaceTextures.ForFacade("외장 타일"));
+            // P0 면별 재질(facade_materials.json 50474dd): 이름 → 텍스처 종류, 관측/추정 유지
+            Assert.AreEqual("stone", SurfaceTextures.FaceData("B04_Seoil", "N")?.kind);
+            Assert.AreEqual("관측", SurfaceTextures.FaceData("B04_Seoil", "N")?.status);
+            Assert.AreEqual("추정", SurfaceTextures.FaceData("B04_Seoil", "E")?.status);
+            Assert.AreEqual("concrete", SurfaceTextures.FaceData("B06_Nuri", "N")?.kind, "exposed_concrete → 노출 콘크리트");
+            Assert.AreEqual("metal_panel", SurfaceTextures.FaceData("B01_Heunghak", "N")?.kind, "커튼월 면은 격자 프레임 재질");
+            Assert.AreEqual("painted_concrete", SurfaceTextures.ForWall("B03_Sejong", "S", "석재풍 벽"), "자료가 키워드보다 우선");
+            Assert.AreEqual("stone", SurfaceTextures.ForWall("B99_None", "N", "석재풍 벽"), "자료 없으면 키워드");
+            Assert.AreEqual("N", SurfaceTextures.Compass(new Vector2(0.2f, 0.9f))); Assert.AreEqual("W", SurfaceTextures.Compass(new Vector2(-0.9f, 0.3f)));
+            Assert.AreEqual(1f / 1.2f, SurfaceTextures.Kinds["brick"].sizeY > 0 ? 1f / SurfaceTextures.Kinds["brick"].sizeY : 0, 1e-4f, "벽돌은 세로 크기 따로");
         }
 
         /// <summary>바닥은 그레이박스 대표색이 아니라 실제 색(real_color_srgb, 추정(임시))으로 틴트: 아스팔트는 무채색 중간 회색, 잔디는 녹색, 흙은 갈색, 미확인 지형(Ground)은 풀 섞인 땅(녹갈색).</summary>

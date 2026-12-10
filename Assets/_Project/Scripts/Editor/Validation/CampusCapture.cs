@@ -110,7 +110,8 @@ namespace MakeSchool.EditorTools.Validation
             var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32);
             rt.antiAliasing = 4;
             c.targetTexture = rt;
-            c.Render();
+            MakeSchool.Lighting.SsaoGate.Set(MakeSchool.Lighting.SsaoGate.Indoors(c.transform.position)); // 실행 중처럼 SSAO는 실내에서만
+            try { c.Render(); } finally { MakeSchool.Lighting.SsaoGate.Restore(); }
             var prev = RenderTexture.active; RenderTexture.active = rt;
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();

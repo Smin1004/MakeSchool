@@ -50,7 +50,7 @@ namespace MakeSchool.EditorTools.Generation
             }
         }
 
-        public class Report { public List<string> rows = new(); public int forestTrees, lights; public float treeYDiffMax; }
+        public class Report { public List<string> rows = new(); public int forestTrees, lights; public float treeYDiffMax; public CampusProps.Result props; }
         public static Report Last;
 
         public static List<string> Generate(CampusModel m, TerrainModel t)
@@ -176,6 +176,11 @@ namespace MakeSchool.EditorTools.Generation
                 Put("StreetLights", root.transform, mb.ToMesh(""), new[] { GreyboxMaterials.Get("StreetLight", new Color(0.33f, 0.34f, 0.36f), 0.3f) }, null);
             }
             rep.lights = lights.Count;
+            // 25단계 소품(추정): 벤치·휴지통·볼라드
+            var props = CampusProps.Build(m, t, blocks, lights, c.lightMinPath);
+            if (props.mesh.vertexCount > 0) { Put("CampusProps", root.transform, props.mesh, CampusProps.Materials(), null); }
+            rep.props = props;
+            rep.rows.Add($"| campus_props | 벤치 {props.benches}개, 휴지통 {props.bins + props.entranceBins}개(출입구 {props.entranceBins}), 볼라드 {props.bollards}개({props.bollardSites}곳) | **위치 추정**: 캠퍼스 안 소품은 OSM·항공사진에 없음. 벤치 = 주 보행로 가로등 반대쪽 가장자리에 간격마다, 휴지통 = 벤치 두 개에 하나 + 확정 출입구 옆, 볼라드 = 보도 끝이 도로에 닿는 곳 | 크기·간격 shape_defaults prop_* **추정(임시)**, 충돌체 없음 | 사람·차량 없음(D8) |");
             rep.rows.Add($"| street_lights | 가로등 {lights.Count}개 | **위치 추정**: 캠퍼스 안 가로등은 OSM·항공사진에 없어 미확보. 주 보행로(campus 구역 OSM footway 중 {F(c.lightMinPath)} m 이상)를 따라 한쪽에 {F(c.lightSpacing)} m 간격 | 높이 {F(c.lightHeight)} m, 기둥 지름 {c.lightPoleD.ToString("0.00", CultureInfo.InvariantCulture)} m, 등 {F(c.lightHead)} m **추정(임시)**. 불빛(광원)은 없음, 충돌체 없음 | 벤치·표지판은 근거가 없어 넣지 않음 |");
 
             // ---------------------------------------------------------------- 정문 섬
@@ -197,7 +202,7 @@ namespace MakeSchool.EditorTools.Generation
             AssetDatabase.SaveAssets();
             PrefabUtility.SaveAsPrefabAsset(root, Prefab);
             Object.DestroyImmediate(root);
-            log.Add($"외부 환경: 나무 {m.trees.Count}그루, 숲 {m.forests.Count}곳(임의 배치 {rep.forestTrees}그루), 옹벽·단차 {m.retainingWalls.Count}개 중 {wallsMade}개, 펜스 {m.fences.Count}개, 정문 섬 {m.gateParts.Count}개, 전신주 {m.furniture.Count(f => f.kind == "utility_pole")}개, 가로등 {rep.lights}개(위치 추정)");
+            log.Add($"외부 환경: 나무 {m.trees.Count}그루, 숲 {m.forests.Count}곳(임의 배치 {rep.forestTrees}그루), 옹벽·단차 {m.retainingWalls.Count}개 중 {wallsMade}개, 펜스 {m.fences.Count}개, 정문 섬 {m.gateParts.Count}개, 전신주 {m.furniture.Count(f => f.kind == "utility_pole")}개, 가로등 {rep.lights}개(위치 추정), 소품(추정) 벤치 {rep.props?.benches}·휴지통 {rep.props?.bins + rep.props?.entranceBins}·볼라드 {rep.props?.bollards}");
             return log;
         }
 

@@ -16,6 +16,9 @@ namespace MakeSchool.Validation
     /// </summary>
     public class PerfProbe : MonoBehaviour
     {
+        /// <summary>현재 파이프라인 렌더러들의 SSAO 기능을 켜고 끈다(런타임 어셈블리가 URP를 참조하지 않아 리플렉션). 바꾼 기능 수.</summary>
+        static int NoSsao() { MakeSchool.Lighting.SsaoGate.forceOff = true; return MakeSchool.Lighting.SsaoGate.Set(false); }
+
         const float Warmup = 2f, Measure = 5f;
         string _out;
 
@@ -51,6 +54,8 @@ namespace MakeSchool.Validation
                 foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None)) if (names.Contains(t.name)) t.gameObject.SetActive(false);
                 hidden = hideArgs[hi + 1];
             }
+            // -nossao: URP 렌더러의 SSAO(ScreenSpaceAmbientOcclusion) 기능을 꺼서 비용을 가늠한다(25단계)
+            string ssao = System.Array.IndexOf(hideArgs, "-nossao") >= 0 ? $"SSAO 끔({NoSsao()}개)" : "";
             yield return new WaitForSecondsRealtime(3f);
 
             var views = new List<(string name, Vector3 pos, Vector3 euler)>
@@ -70,7 +75,7 @@ namespace MakeSchool.Validation
             sb.Append($"- GPU: {SystemInfo.graphicsDeviceName} ({SystemInfo.graphicsDeviceType}), CPU: {SystemInfo.processorType}\n");
             sb.Append($"- 실제 렌더 크기: {Screen.width}×{Screen.height} (창 모드), 품질: {QualitySettings.names[QualitySettings.GetQualityLevel()]}, 개발 빌드: {Debug.isDebugBuild}, vSync 끔\n");
             sb.Append($"- 시점마다 {Warmup:0}초 예열 뒤 {Measure:0}초 측정\n");
-            sb.Append($"- 내부 씬: {(interiors ? "모두 로드함" : "로드 안 함")}{(hidden != "" ? $", 끈 오브젝트: {hidden}" : "")}\n\n");
+            sb.Append($"- 내부 씬: {(interiors ? "모두 로드함" : "로드 안 함")}{(hidden != "" ? $", 끈 오브젝트: {hidden}" : "")}{(ssao != "" ? ", " + ssao : "")}\n\n");
             sb.Append("| 시점 | 평균 fps | 하위 1% fps | 평균 ms | Draw Calls | Batches | SetPass | 삼각형 |\n|---|---|---|---|---|---|---|---|\n");
             foreach (var v in views)
             {
