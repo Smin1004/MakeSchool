@@ -94,7 +94,7 @@ namespace MakeSchool.EditorTools.Generation
             var plan = new FacadePlan();
             var root = JObject.Parse(json);
             plan.source = S(root["meta"], "version");
-            var pending = new List<(string code, JToken face)>();
+            var pending = new List<(string code, JToken face)>(); var colourOnly = new List<(string, string, Wall, JToken)>();
             foreach (var b in root["buildings"])
                 foreach (var f in b["faces"])
                 {
@@ -155,9 +155,11 @@ namespace MakeSchool.EditorTools.Generation
                                 w.why = full = $"패턴 vertical_staggered — 관측 배치({(string)sl["source"]}): 층마다 {(int)sl["per_floor"]}개, 동쪽 {(int)sl["fixed_columns_east"]}열 고정, 나머지 묶음이 층마다 서쪽으로 {(float)sl["shift_windows_per_floor_down"]}칸(관측), 창 폭 합 = 면 폭 × {(float)sl["width_ratio_of_face"]}(관측), 높이 = 층 높이 × {(float)sl["height_ratio_of_floor"]}(관측, 층 연결은 추정), 묶음 간격·아래층 연장은 추정(임시)";
                             plan.walls.Add(w);
                             plan.rows.Add(new Row { building = code, face = face, zone = zid, edge = en, result = full, wall = w });
+                            if (kind == Kind.None) colourOnly.Add((code, face, w, z));
                         }
                     }
                 }
+            foreach (var (code, face, w, z) in colourOnly) plan.ColourOnly(code, face, w, z);
             foreach (var (code, f) in pending) plan.Placeholder(code, f);
             return plan;
         }
@@ -172,12 +174,6 @@ namespace MakeSchool.EditorTools.Generation
         void Placeholder(string code, JToken f)
         {
             string face = S(f, "face");
-            var d = FacadeConfig.Defaults["placeholder_default"];
-            float dRatio = (float)d["width_ratio"], dPitch = (float)d["bay_pitch_m"];
-            patterns.TryGetValue(code, out var pl); pl ??= new List<ZonePattern>();
-            bool Win(Kind k) => k == Kind.Ribbon || k == Kind.Bays || k == Kind.Staggered;
-            var src = pl.Where(z => Win(z.kind)).OrderByDescending(z => z.edges > 0).ThenByDescending(z => z.length).FirstOrDefault()
-                      ?? pl.Where(z => z.kind == Kind.Curtain).OrderByDescending(z => z.edges > 0).ThenByDescending(z => z.length).FirstOrDefault();
             foreach (var e in f["walls"] ?? new JArray())
             {
                 string ex = S(e, "exposure"), en = $"{S(e, "block_id")} 변 {I(e, "edge")}";
@@ -190,27 +186,56 @@ namespace MakeSchool.EditorTools.Generation
                     aboveBlock = ex == "above_neighbor" ? S(e, "neighbor_block_id") : null, entrance = "",
                 };
                 string tail = ex == "above_neighbor" ? $", 이웃 {S(e, "neighbor_block_id")} 꼭대기보다 높은 층만" : "";
-                if (src == null)
-                {
-                    w.kind = Kind.Bays; w.bays = 1; w.widthRatio = dRatio; w.bayPitch = dPitch; w.colorKey = $"{code}/{face}/placeholder"; w.material = "";
-                    w.source = "기본값"; w.why = $"추정(관측 패턴 없음 → 강의동 기본값: 층마다 칸 창, 칸 {dPitch} m, 창 폭 비율 {dRatio}){tail}";
-                }
-                else
-                {
-                    w.kind = src.kind; w.bays = src.bays; w.bands = src.bands; w.colorKey = src.colorKey; w.material = src.material; w.windowText = src.window; w.source = src.colorKey;
-                    string how = src.kind.ToString();
-                    if (src.kind == Kind.Bays)
-                    {
-                        if (src.length > 0.5f) { w.bays = Mathf.Max(1, Mathf.RoundToInt(src.bays * len / src.length)); how = $"칸 창 {src.bays}칸/{src.length:0.0} m → 이 벽 {len:0.0} m에 {w.bays}칸"; }
-                        else { w.widthRatio = dRatio; w.bayPitch = dPitch; how = $"칸 창(관측 구역 길이 미확보 → 칸 {dPitch} m, 폭 비율 {dRatio} 기본값)"; }
-                    }
-                    else if (src.kind == Kind.Ribbon) how = "층마다 띠창";
-                    else if (src.kind == Kind.Curtain) how = "커튼월";
-                    else if (src.kind == Kind.Staggered) how = "세로 엇갈림 창(반 칸)";
-                    w.why = $"추정(같은 건물 관측 패턴 적용: {src.colorKey} {how}){tail}";
-                }
+                Estimate(w, code, face, len, tail);
                 walls.Add(w); estimatedWalls++;
                 rows.Add(new Row { building = code, face = face, zone = "placeholder", edge = en, result = w.why, wall = w });
+            }
+        }
+
+        /// <summary>
+        /// 22단계(브레인 검토): 관측 면인데 창·커튼월이 없어(층 미확보 띠 등) 색만 남은 구역.
+        /// 관찰 메모(재질·띠)에 "유리"가 있으면 면 전체 커튼월(추정), 재질 정보도 없으면 같은 건물 관측 패턴(추정), 패널 등 재질이 관측됐으면 그대로 색만.
+        /// </summary>
+        void ColourOnly(string code, string face, Wall w, JToken z)
+        {
+            var texts = new List<string> { S(z, "material"), S(z, "curtain_wall"), S(z, "window_type") };
+            foreach (var bd in z["bands"] ?? new JArray()) { texts.Add(S(bd, "curtain_wall")); texts.Add(S(bd, "window_type")); texts.Add(S(bd, "material")); }
+            string glass = texts.FirstOrDefault(t => t.Contains("유리")), obs = w.why;
+            if (glass != null) { w.kind = Kind.Curtain; w.estimated = true; w.why = $"추정(관측 메모에 유리 \"{glass}\"가 있으나 층·위치 미확보 → 면 전체 커튼월); 관측: {obs}"; }
+            else if (S(z, "material") == "") { Estimate(w, code, face, (w.b - w.a).magnitude, ""); w.why += $"; 관측 면이지만 창·재질 정보 없음({obs})"; }
+            else return;
+            estimatedWalls++;
+            foreach (var r in rows.Where(r => r.wall == w)) r.result = w.why;
+        }
+
+        /// <summary>같은 건물 관측 패턴(창 구역 → 커튼월 → 강의동 기본값)을 벽 w에 추정으로 넣는다. len = 벽 길이.</summary>
+        void Estimate(Wall w, string code, string face, float len, string tail)
+        {
+            var d = FacadeConfig.Defaults["placeholder_default"];
+            float dRatio = (float)d["width_ratio"], dPitch = (float)d["bay_pitch_m"];
+            patterns.TryGetValue(code, out var pl); pl ??= new List<ZonePattern>();
+            bool Win(Kind k) => k == Kind.Ribbon || k == Kind.Bays || k == Kind.Staggered;
+            var src = pl.Where(z => Win(z.kind)).OrderByDescending(z => z.edges > 0).ThenByDescending(z => z.length).FirstOrDefault()
+                      ?? pl.Where(z => z.kind == Kind.Curtain).OrderByDescending(z => z.edges > 0).ThenByDescending(z => z.length).FirstOrDefault();
+            w.estimated = true;
+            if (src == null)
+            {
+                w.kind = Kind.Bays; w.bays = 1; w.widthRatio = dRatio; w.bayPitch = dPitch; w.colorKey = $"{code}/{face}/placeholder"; w.material = "";
+                w.source = "기본값"; w.why = $"추정(관측 패턴 없음 → 강의동 기본값: 층마다 칸 창, 칸 {dPitch} m, 창 폭 비율 {dRatio}){tail}";
+            }
+            else
+            {
+                w.kind = src.kind; w.bays = src.bays; w.bands = src.bands; w.colorKey = src.colorKey; w.material = src.material; w.windowText = src.window; w.source = src.colorKey;
+                string how = src.kind.ToString();
+                if (src.kind == Kind.Bays)
+                {
+                    if (src.length > 0.5f) { w.bays = Mathf.Max(1, Mathf.RoundToInt(src.bays * len / src.length)); how = $"칸 창 {src.bays}칸/{src.length:0.0} m → 이 벽 {len:0.0} m에 {w.bays}칸"; }
+                    else { w.widthRatio = dRatio; w.bayPitch = dPitch; how = $"칸 창(관측 구역 길이 미확보 → 칸 {dPitch} m, 폭 비율 {dRatio} 기본값)"; }
+                }
+                else if (src.kind == Kind.Ribbon) how = "층마다 띠창";
+                else if (src.kind == Kind.Curtain) how = "커튼월";
+                else if (src.kind == Kind.Staggered) how = "세로 엇갈림 창(반 칸)";
+                w.why = $"추정(같은 건물 관측 패턴 적용: {src.colorKey} {how}){tail}";
             }
         }
 

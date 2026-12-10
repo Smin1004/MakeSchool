@@ -90,6 +90,20 @@ namespace MakeSchool.Tests
             Assert.IsEmpty(PlanWithPlaceholder(Zone("main", 3, "격자 창", ""), "hidden").walls.Where(w => w.face == "N"));
         }
 
+        /// <summary>관측 면인데 색만 남은 구역(22단계): 메모에 유리 → 커튼월(추정), 정보 없음 → 같은 건물 패턴(추정), 패널 → 그대로 색만.</summary>
+        [Test]
+        public void ColourOnlyObservedZonesGetEstimatedWindowsUnlessPanel()
+        {
+            string Z(string material, string bands) => "{\"zone_id\":\"main\",\"bays\":-1,\"window_type\":\"\",\"curtain_wall\":\"\",\"material\":\"" + material + "\",\"edges\":[" + South + "],\"bands\":[" + bands + "]}";
+            var g = Plan(Z("금속 프레임 격자 + 유리", "")).walls.Single(w => w.face == "S");
+            Assert.AreEqual(FacadePlan.Kind.Curtain, g.kind); Assert.IsTrue(g.estimated); StringAssert.StartsWith("추정(관측 메모에 유리", g.why);
+            Assert.AreEqual(FacadePlan.Kind.Curtain, Plan(Z("", Band(-1, -1, "", "맨 아래층 유리 로비"))).walls.Single(w => w.face == "S").kind, "층 미확보 띠의 유리");
+            var n = Plan(Z("", "")).walls.Single(w => w.face == "S");
+            Assert.AreEqual(FacadePlan.Kind.Bays, n.kind); Assert.IsTrue(n.estimated); StringAssert.Contains("강의동 기본값", n.why);
+            var p = Plan(Z("금속 패널", "")).walls.Single(w => w.face == "S");
+            Assert.AreEqual(FacadePlan.Kind.None, p.kind); Assert.IsFalse(p.estimated);
+        }
+
         [Test]
         public void UnknownBaysBecomeOneRibbonPerFloor()
         {
@@ -110,7 +124,9 @@ namespace MakeSchool.Tests
         [Test]
         public void NothingIsInventedWhenPositionIsUnknown()
         {
-            Assert.IsNull(Make(Plan(Zone("main", -1, "", "저층 유리"))), "위치를 모르는 커튼월만 있으면 창 없음");
+            // 22단계(브레인 결정): 위치를 모르는 유리 메모만 있으면 관측으로 만들지 않고 "추정" 커튼월로 표시해 채운다
+            var est = Plan(Zone("main", -1, "", "저층 유리")).walls.Single();
+            Assert.IsTrue(est.estimated); StringAssert.StartsWith("추정(관측 메모에 유리", est.why);
             var amb = Plan(Zone("left", 2, "창", ""), Zone("right", 2, "창", ""));
             Assert.IsEmpty(amb.walls);
             Assert.IsTrue(amb.rows.All(r => r.result.Contains("위치를 모르는 구역 2개")));
