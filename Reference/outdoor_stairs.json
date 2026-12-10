@@ -5,12 +5,11 @@
   "units": "m",
   "sources": "a. OSM raw/osm_map_20261202.osm 재검토: highway=steps 1개(way/1416050581), ramp·incline 태그 0개. b·c. 공식 사진·항공사진·로드뷰 화면 대조(보기만, 저장 안 함). d. VWorld 지형으로 계산한 후보",
   "calc_rule": "OSM footway/path를 1 m마다 지형 Y로 읽어 3 m 구간 기울기가 0.12 이상인 연속 구간 중 오르내림이 0.5 m 이상인 것. 기울기 0.25 이상은 stairs, 그 아래는 stairs_or_ramp. 건물 외곽선 안과 캠퍼스 밖은 뺌. 이미 있는 항목에서 4 m 안이면 뺌. 출입구 후보: 출입구 점 지형과 가장 가까운 층 바닥의 차가 0.5~3 m",
-  "fields": "points = 중심선(아래 끝 → 위 끝), y = 그 점의 높이. width_m·handrail·material은 관측이 없으면 비움(-1, \"\"). type: stairs, ramp, stairs_or_ramp(구분 못 함), entrance_steps_or_ramp, deck_stairs. pass_no: 1 = OSM·계산, 2 = 화면 대조",
+  "fields": "points = 중심선(아래 끝 → 위 끝), y = 그 점의 높이. width_m·handrail·material은 관측이 없으면 비움(-1, \"\"). type: stairs, ramp, stairs_or_ramp(구분 못 함), entrance_steps_or_ramp, deck_stairs. pass_no: 1 = OSM·계산, 2 = 화면 대조. conf_class: 관측(사진·항공·로드뷰·OSM에서 계단이 보임, 위치는 따로 적음) / 추정 / 추정(높이차 계산). located=false는 좌표가 없어 생성 불가",
   "counts": {
-   "관측 (OSM)": 1,
-   "관측 (위치는 추정 ±3 m)": 1,
-   "관측 (위치 미확보)": 1,
-   "추정(높이차 계산)": 22
+   "관측": 7,
+   "추정": 1,
+   "추정(높이차 계산)": 21
   }
  },
  "items": [
@@ -48,7 +47,8 @@
    "source": "OSM way/1416050581 (highway=steps)",
    "conf": "관측 (OSM)",
    "note": "OSM 태그: highway=steps. 높이는 지형 양 끝 값이라 계단 자체 높이와 다를 수 있음",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "관측"
   },
   {
    "id": "stairs/grand",
@@ -72,8 +72,8 @@
      "z": 81.5
     }
    ],
-   "width_m": -1,
-   "width_conf": "미확보",
+   "width_m": 7.0,
+   "width_conf": "추정 (로드뷰 A2 시야각 약 20도, 거리 21 m 가정)",
    "low_y": 0.3,
    "high_y": 4.3,
    "y_conf": "관측 (VWorld 지형, 점 위치에서 읽음)",
@@ -86,15 +86,201 @@
    "handrail_conf": "관측 (공식 사진: 낮은 난간벽)",
    "material": "화강석",
    "material_conf": "관측 (공식 사진, 화면 인상)",
-   "source": "environment.json stairs/grand",
+   "source": "environment.json stairs/grand, 로드뷰 A2·G1(comparison.md 5-2)",
    "conf": "관측 (위치는 추정 ±3 m)",
    "note": "공식 사진에서 여러 단으로 나뉜 넓은 화강석 계단과 낮은 난간벽이 보임. 위치: 추정 (로드뷰 2시점 교차, ±3 m). 모양은 OSM 보도 way/1416050580 앞부분을 평행 이동",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "관측"
   },
   {
    "id": "ramp/jideok_front",
    "name": "지덕관 현관 앞 경사로 또는 계단",
    "type": "stairs_or_ramp",
+   "located": true,
+   "points": [
+    {
+     "x": -27.0,
+     "y": 12.4,
+     "z": -23.0
+    },
+    {
+     "x": -27.0,
+     "y": 14.0,
+     "z": -26.5
+    }
+   ],
+   "width_m": -1,
+   "width_conf": "미확보",
+   "low_y": 12.4,
+   "high_y": 14.0,
+   "y_conf": "아래 = 벽 앞 지면(comparison.md), 위 = 1층 바닥(campus_local)",
+   "rise_m": 1.6,
+   "length_m": 3.5,
+   "slope": 0.46,
+   "step_count": -1,
+   "step_count_conf": "미확보",
+   "handrail": "난간벽",
+   "handrail_conf": "관측 (공식 사진: 흰 난간벽)",
+   "material": "흰 도장 난간벽",
+   "material_conf": "관측 (화면 인상)",
+   "source": "environment.json structure/jideok_ramp, 공식 사진 https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206128899100.jpg, comparison.md 출입구 표(지덕관 북측)",
+   "conf": "관측 (공식 사진), 위치 추정 ±3 m",
+   "note": "공식 사진: 흰 난간벽. 문(1층 Y 14.0)이 앞 지면(12.3~12.5)보다 높음. 아래 점 = OSM 출입구 노드 근처 벽 앞 지면(comparison.md 12.3~12.5, OSM 노드 자리 지형은 10.7), 위 점 = N벽 쪽으로 3.5 m(추정). 경사로인지 계단인지 미확인",
+   "pass_no": 2,
+   "conf_class": "관측"
+  },
+  {
+   "id": "obs/seoil_porch",
+   "name": "서일관 북쪽 현관 포치 앞 계단",
+   "type": "stairs",
+   "located": true,
+   "points": [
+    {
+     "x": 14.4,
+     "y": 12.9,
+     "z": -31.0
+    },
+    {
+     "x": 14.4,
+     "y": 14.2,
+     "z": -33.5
+    }
+   ],
+   "width_m": 8.0,
+   "width_conf": "추정 (포치 폭 x 9~20 m 중 사진에서 계단이 덮는 폭)",
+   "low_y": 12.9,
+   "high_y": 14.2,
+   "y_conf": "아래 = 지형, 위 = 포치 바닥(VWorld 3D)",
+   "rise_m": 1.3,
+   "length_m": 2.5,
+   "slope": 0.52,
+   "step_count": 8,
+   "step_count_conf": "추정 (오름 약 1.2 m, 단 높이 0.15 m 가정)",
+   "handrail": "",
+   "handrail_conf": "미확보",
+   "material": "석재",
+   "material_conf": "관측 (화면 인상)",
+   "source": "공식 사진 https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206085339100.jpg, comparison.md 출입구 표(B04 포치 바닥 14.2, 앞마당 13.0)",
+   "conf": "관측 (공식 사진), 위치 추정 ±2 m",
+   "note": "포치 바닥 Y 14.2(VWorld 포치 매스), 앞마당 지형. 계단 방향은 북쪽으로 내려감(추정)",
+   "pass_no": 2,
+   "conf_class": "관측"
+  },
+  {
+   "id": "obs/jideok_south_plaza",
+   "name": "지덕관 둥근 남쪽 끝 아래 곡선 계단 광장",
+   "type": "stairs",
+   "located": true,
+   "points": [
+    {
+     "x": -33.2,
+     "y": 14.8,
+     "z": -79.2
+    },
+    {
+     "x": -31.0,
+     "y": 19.1,
+     "z": -84.0
+    }
+   ],
+   "width_m": -1,
+   "width_conf": "미확보",
+   "low_y": 14.8,
+   "high_y": 19.1,
+   "y_conf": "관측 (VWorld 지형, 점 위치에서 읽음)",
+   "rise_m": 4.3,
+   "length_m": 5.3,
+   "slope": 0.81,
+   "step_count": -1,
+   "step_count_conf": "미확보 (곡선이라 단 수를 세지 않음)",
+   "handrail": "",
+   "handrail_conf": "미확보",
+   "material": "",
+   "material_conf": "미확보",
+   "source": "항공사진(comparison.md B05 제안 8, 출입구 표 지덕관 남측), environment.json wall/jideok_south",
+   "conf": "관측 (항공사진), 위치 추정 ±3 m",
+   "note": "곡선 계단. 높이차 3.0~4.6 m(wall/jideok_south 지형 차). 위쪽이 남쪽(도서관 쪽). 중심선은 두 점으로 줄인 것",
+   "pass_no": 2,
+   "conf_class": "관측"
+  },
+  {
+   "id": "obs/hocheon_se_deck",
+   "name": "호천관 남동쪽 광장 곡선 계단(데크)",
+   "type": "deck_stairs",
+   "located": true,
+   "points": [
+    {
+     "x": 55.0,
+     "y": 4.1,
+     "z": 85.0
+    },
+    {
+     "x": 55.0,
+     "y": 4.6,
+     "z": 92.0
+    }
+   ],
+   "width_m": -1,
+   "width_conf": "미확보",
+   "low_y": 4.1,
+   "high_y": 4.6,
+   "y_conf": "관측 (VWorld 지형, 점 위치에서 읽음)",
+   "rise_m": 0.5,
+   "length_m": 7.0,
+   "slope": 0.07,
+   "step_count": -1,
+   "step_count_conf": "미확보",
+   "handrail": "",
+   "handrail_conf": "미확보",
+   "material": "",
+   "material_conf": "미확보",
+   "source": "항공사진(comparison.md 호천관 남동쪽 날개 = 건물 아님), 공식 사진 https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206164519100.jpg(동쪽 끝 외부 계단·연결 다리)",
+   "conf": "관측 (항공사진·공식 사진), 위치 추정 ±3 m",
+   "note": "OSM 남동쪽 날개(B02 #279, hold) 자리의 밝은 포장 광장과 곡선 계단. 흥학관 쪽 데크와 연결 다리(structure/hocheon_bridge)로 이어짐. 높이는 지형 값이라 데크 높이와 다를 수 있음",
+   "pass_no": 2,
+   "conf_class": "관측"
+  },
+  {
+   "id": "obs/heunghak_sw",
+   "name": "흥학관 남서쪽 도로변 줄무늬 구간(계단 후보)",
+   "type": "stairs",
+   "located": true,
+   "points": [
+    {
+     "x": 0.5,
+     "y": 0.3,
+     "z": 47.5
+    },
+    {
+     "x": 4.5,
+     "y": 0.9,
+     "z": 53.0
+    }
+   ],
+   "width_m": 1.7,
+   "width_conf": "추정 (항공사진 띠 폭)",
+   "low_y": 0.3,
+   "high_y": 0.9,
+   "y_conf": "관측 (VWorld 지형, 점 위치에서 읽음)",
+   "rise_m": 0.6,
+   "length_m": 6.8,
+   "slope": 0.09,
+   "step_count": -1,
+   "step_count_conf": "미확보",
+   "handrail": "",
+   "handrail_conf": "미확보",
+   "material": "",
+   "material_conf": "미확보",
+   "source": "카카오맵 스카이뷰 레벨 0(8 px/m), 2026-12-10 화면으로만 봄(저장 안 함)",
+   "conf": "추정 (항공사진: 도로 가장자리를 따라 가로 줄무늬가 이어짐. 계단으로 보이나 배수 덮개·포장 무늬일 수 있음)",
+   "note": "campus_local 흥학관 facade_notes의 \"서측에 운동장 레벨로 오르는 대계단\"이 이것인지는 미확인. 띠는 도로와 나란함",
+   "pass_no": 2,
+   "conf_class": "추정"
+  },
+  {
+   "id": "obs/nuri_south",
+   "name": "누리관 남쪽 1층 외부 계단",
+   "type": "stairs",
    "located": false,
    "points": [],
    "width_m": -1,
@@ -107,14 +293,15 @@
    "slope": -1,
    "step_count": -1,
    "step_count_conf": "미확보",
-   "handrail": "난간벽",
-   "handrail_conf": "관측 (공식 사진: 흰 난간벽)",
+   "handrail": "",
+   "handrail_conf": "미확보",
    "material": "",
    "material_conf": "미확보",
-   "source": "environment.json structure/jideok_ramp, 공식 사진(지덕관)",
-   "conf": "관측 (위치 미확보)",
-   "note": "공식 사진: 흰 난간벽. 위치 미확보라 생성 불가",
-   "pass_no": 1
+   "source": "로드뷰(facades.md 누리관 S면, 86길에서 북서쪽)",
+   "conf": "관측 (로드뷰), 위치 미확보",
+   "note": "다이아몬드 무늬 패널 옆 외부 계단. 누리관 S면(z 약 -74) 어딘가. 좌표 미확보라 생성 불가",
+   "pass_no": 2,
+   "conf_class": "관측"
   },
   {
    "id": "calc/01",
@@ -150,7 +337,8 @@
    "source": "OSM way/239719100 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.20 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/02",
@@ -186,7 +374,8 @@
    "source": "OSM way/1416050564 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.14 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/03",
@@ -222,7 +411,8 @@
    "source": "OSM way/1416050564 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.15 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/04",
@@ -258,7 +448,8 @@
    "source": "OSM way/1416050564 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.26 (계단으로 봄). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/05",
@@ -294,7 +485,8 @@
    "source": "OSM way/1416050564 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.20 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/06",
@@ -330,7 +522,8 @@
    "source": "OSM way/1416050564 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.30 (계단으로 봄). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/07",
@@ -366,7 +559,8 @@
    "source": "OSM way/1416050564 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.20 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/08",
@@ -402,7 +596,8 @@
    "source": "OSM way/1416050564 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.17 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/09",
@@ -438,7 +633,8 @@
    "source": "OSM way/1416050564 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.15 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/10",
@@ -474,7 +670,8 @@
    "source": "OSM way/1416050564 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.15 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/11",
@@ -510,7 +707,8 @@
    "source": "OSM way/1416050569 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.16 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/12",
@@ -546,7 +744,8 @@
    "source": "OSM way/1416050569 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.41 (계단으로 봄). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/13",
@@ -582,7 +781,8 @@
    "source": "OSM way/1416050570 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.33 (계단으로 봄). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/14",
@@ -618,7 +818,8 @@
    "source": "OSM way/1416050570 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.25 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/15",
@@ -654,7 +855,8 @@
    "source": "OSM way/1416050570 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.32 (계단으로 봄). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/16",
@@ -690,7 +892,8 @@
    "source": "OSM way/1416050572 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.23 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/17",
@@ -726,7 +929,8 @@
    "source": "OSM way/1416050572 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.13 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/18",
@@ -762,7 +966,8 @@
    "source": "OSM way/1416050575 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.21 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/19",
@@ -798,7 +1003,8 @@
    "source": "OSM way/1416050576 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.22 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "calc/20",
@@ -834,7 +1040,8 @@
    "source": "OSM way/1416050578 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.39 (계단으로 봄). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   },
   {
    "id": "entrance/02",
@@ -870,43 +1077,8 @@
    "source": "카카오 로드뷰 2026-07 (comparison.md B1) + VWorld 지형 + campus_local 층 높이",
    "conf": "추정(높이차 계산)",
    "note": "출입구 점의 지형 Y -0.5와 가장 가까운 층 바닥 Y 0.0의 차 +0.5 m. 출입구 앞에 계단이나 경사로가 있을 것으로 봄. 벽 가까이 지형 격자가 건물과 섞일 수 있어 차이가 과장될 수 있음. 출입구 메모: W면 저층부 안쪽으로 들어간 유리 출입구. OSM 출입구 노드(24.6, 105.0)는 그대로 둠. 지면 높이 없음",
-   "pass_no": 1
-  },
-  {
-   "id": "entrance/03",
-   "name": "B05_Jideok 출입구 앞 단차",
-   "type": "entrance_steps_or_ramp",
-   "located": true,
-   "points": [
-    {
-     "x": -33.2,
-     "y": 14.8,
-     "z": -79.2
-    },
-    {
-     "x": -33.2,
-     "y": 14.0,
-     "z": -79.2
-    }
-   ],
-   "width_m": -1,
-   "width_conf": "미확보",
-   "low_y": 14.0,
-   "high_y": 14.8,
-   "y_conf": "관측 계산 (아래 = 지형, 위 = 층 바닥)",
-   "rise_m": 0.8,
-   "length_m": 0.0,
-   "slope": -1,
-   "step_count": 5,
-   "step_count_conf": "추정 (단 높이 0.15 m 가정, 경사로면 해당 없음)",
-   "handrail": "",
-   "handrail_conf": "미확보",
-   "material": "",
-   "material_conf": "미확보",
-   "source": "OSM footway way/1416050570 끝점 + VWorld 지형 + campus_local 층 높이",
-   "conf": "추정(높이차 계산)",
-   "note": "출입구 점의 지형 Y 14.8와 가장 가까운 층 바닥 Y 14.0의 차 -0.8 m. 출입구 앞에 계단이나 경사로가 있을 것으로 봄. 벽 가까이 지형 격자가 건물과 섞일 수 있어 차이가 과장될 수 있음. 출입구 메모: 남측. 1F 부근",
-   "pass_no": 1
+   "pass_no": 1,
+   "conf_class": "추정(높이차 계산)"
   }
  ]
 }

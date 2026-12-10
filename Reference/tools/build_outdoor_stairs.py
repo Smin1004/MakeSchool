@@ -69,6 +69,8 @@ def P(x, z, y=None):
 
 def item(id, name, type, pts, source, conf, width=-1, width_conf='미확보', steps=-1, steps_conf='미확보', handrail='', handrail_conf='미확보',
          material='', material_conf='미확보', note='', pass_no=1, y_conf='관측 (VWorld 지형, 점 위치에서 읽음)', located=True):
+    if len(pts) > 1 and pts[0]['y'] > pts[-1]['y']:
+        pts = pts[::-1]  # low end first
     ys = [p['y'] for p in pts if p['y'] != -1]
     length = sum(math.dist((a['x'], a['z']), (b['x'], b['z'])) for a, b in zip(pts, pts[1:])) if pts else -1
     rise = round(max(ys) - min(ys), 1) if len(ys) > 1 else -1
@@ -99,16 +101,39 @@ assert len(osm_steps) == sum(1 for s in env['stairs'] if s['id'].startswith('way
 # ---- already in environment.json (not OSM) ----
 for s in env['stairs']:
     if not s['id'].startswith('way/'):
-        items.append(item(s['id'], s['name'], 'stairs', [P(p['x'], p['z'], p['y']) for p in s['points']], 'environment.json ' + s['id'], '관측 (위치는 추정 ±3 m)',
+        items.append(item(s['id'], s['name'], 'stairs', [P(p['x'], p['z'], p['y']) for p in s['points']], 'environment.json ' + s['id'] + ', 로드뷰 A2·G1(comparison.md 5-2)', '관측 (위치는 추정 ±3 m)',
+                          width=7.0, width_conf='추정 (로드뷰 A2 시야각 약 20도, 거리 21 m 가정)',
                           material='화강석', material_conf='관측 (공식 사진, 화면 인상)', handrail='난간벽', handrail_conf='관측 (공식 사진: 낮은 난간벽)',
                           note=s['note'] + '. 위치: ' + s['xz_conf']))
 for s in env['structures']:
     if s['id'] == 'structure/jideok_ramp':
-        items.append(item('ramp/jideok_front', s['name'], 'stairs_or_ramp', [], 'environment.json ' + s['id'] + ', 공식 사진(지덕관)', '관측 (위치 미확보)',
-                          handrail='난간벽', handrail_conf='관측 (공식 사진: 흰 난간벽)', note=s['note'] + ' 위치 미확보라 생성 불가', located=False))
+        items.append(item('ramp/jideok_front', s['name'], 'stairs_or_ramp', [P(-27.0, -23.0, 12.4), P(-27.0, -26.5, 14.0)],
+                          'environment.json ' + s['id'] + ', 공식 사진 ' + 'https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206128899100.jpg' + ', comparison.md 출입구 표(지덕관 북측)',
+                          '관측 (공식 사진), 위치 추정 ±3 m', handrail='난간벽', handrail_conf='관측 (공식 사진: 흰 난간벽)', material='흰 도장 난간벽', material_conf='관측 (화면 인상)',
+                          note=s['note'] + ' 문(1층 Y 14.0)이 앞 지면(12.3~12.5)보다 높음. 아래 점 = OSM 출입구 노드 근처 벽 앞 지면(comparison.md 12.3~12.5, OSM 노드 자리 지형은 10.7), 위 점 = N벽 쪽으로 3.5 m(추정). 경사로인지 계단인지 미확인', pass_no=2,
+                          y_conf='아래 = 벽 앞 지면(comparison.md), 위 = 1층 바닥(campus_local)'))
 
-# ---- c. observed on screen (official photos, aerial, road view); filled in pass 2 ----
-OBSERVED = []
+# ---- b/c. observed on screen (official photos, aerial, road view). Notes in comparison.md / facades.md, plus the 2026-12-10 aerial check ----
+PH = 'https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/'
+SKY = '카카오맵 스카이뷰 레벨 0(8 px/m), 2026-12-10 화면으로만 봄(저장 안 함)'
+OBSERVED = [
+    item('obs/seoil_porch', '서일관 북쪽 현관 포치 앞 계단', 'stairs', [P(14.4, -31.0), P(14.4, -33.5, 14.2)],
+         '공식 사진 ' + PH + 'temp_1705206085339100.jpg, comparison.md 출입구 표(B04 포치 바닥 14.2, 앞마당 13.0)', '관측 (공식 사진), 위치 추정 ±2 m',
+         width=8.0, width_conf='추정 (포치 폭 x 9~20 m 중 사진에서 계단이 덮는 폭)', steps=round(1.2 / STEP_H), steps_conf=f'추정 (오름 약 1.2 m, 단 높이 {STEP_H} m 가정)',
+         material='석재', material_conf='관측 (화면 인상)', note='포치 바닥 Y 14.2(VWorld 포치 매스), 앞마당 지형. 계단 방향은 북쪽으로 내려감(추정)', pass_no=2,
+         y_conf='아래 = 지형, 위 = 포치 바닥(VWorld 3D)'),
+    item('obs/jideok_south_plaza', '지덕관 둥근 남쪽 끝 아래 곡선 계단 광장', 'stairs', [P(-33.2, -79.2), P(-31.0, -84.0)],
+         '항공사진(comparison.md B05 제안 8, 출입구 표 지덕관 남측), environment.json wall/jideok_south', '관측 (항공사진), 위치 추정 ±3 m',
+         steps=-1, steps_conf='미확보 (곡선이라 단 수를 세지 않음)', note='곡선 계단. 높이차 3.0~4.6 m(wall/jideok_south 지형 차). 위쪽이 남쪽(도서관 쪽). 중심선은 두 점으로 줄인 것', pass_no=2),
+    item('obs/hocheon_se_deck', '호천관 남동쪽 광장 곡선 계단(데크)', 'deck_stairs', [P(55.0, 92.0), P(55.0, 85.0)],
+         '항공사진(comparison.md 호천관 남동쪽 날개 = 건물 아님), 공식 사진 ' + PH + 'temp_1705206164519100.jpg(동쪽 끝 외부 계단·연결 다리)', '관측 (항공사진·공식 사진), 위치 추정 ±3 m',
+         note='OSM 남동쪽 날개(B02 #279, hold) 자리의 밝은 포장 광장과 곡선 계단. 흥학관 쪽 데크와 연결 다리(structure/hocheon_bridge)로 이어짐. 높이는 지형 값이라 데크 높이와 다를 수 있음', pass_no=2),
+    item('obs/heunghak_sw', '흥학관 남서쪽 도로변 줄무늬 구간(계단 후보)', 'stairs', [P(0.5, 47.5), P(4.5, 53.0)],
+         SKY, '추정 (항공사진: 도로 가장자리를 따라 가로 줄무늬가 이어짐. 계단으로 보이나 배수 덮개·포장 무늬일 수 있음)',
+         width=1.7, width_conf='추정 (항공사진 띠 폭)', note='campus_local 흥학관 facade_notes의 "서측에 운동장 레벨로 오르는 대계단"이 이것인지는 미확인. 띠는 도로와 나란함', pass_no=2),
+    item('obs/nuri_south', '누리관 남쪽 1층 외부 계단', 'stairs', [], '로드뷰(facades.md 누리관 S면, 86길에서 북서쪽)', '관측 (로드뷰), 위치 미확보',
+         material='', note='다이아몬드 무늬 패널 옆 외부 계단. 누리관 S면(z 약 -74) 어딘가. 좌표 미확보라 생성 불가', pass_no=2, located=False),
+]
 items += OBSERVED
 
 # ---- d. terrain steps along OSM footways / paths inside the campus ----
@@ -194,9 +219,10 @@ for k, (code, e, y, lv, diff) in enumerate(ENT, 1):
                            f"벽 가까이 지형 격자가 건물과 섞일 수 있어 차이가 과장될 수 있음. 출입구 메모: {e.get('note', '')}",
                       y_conf='관측 계산 (아래 = 지형, 위 = 층 바닥)'))
 
-counts = {}
+counts = {'관측': 0, '추정': 0, '추정(높이차 계산)': 0}
 for it in items:
-    counts[it['conf']] = counts.get(it['conf'], 0) + 1
+    it['conf_class'] = '추정(높이차 계산)' if it['conf'] == CALC else ('관측' if it['conf'].startswith('관측') else '추정')
+    counts[it['conf_class']] += 1
 data = dict(meta=dict(updated='2026-12-10', axes='x 동, z 북, Y = 해발 - 40.0', units='m',
                       sources='a. OSM raw/osm_map_20261202.osm 재검토: highway=steps 1개(way/1416050581), ramp·incline 태그 0개. '
                               'b·c. 공식 사진·항공사진·로드뷰 화면 대조(보기만, 저장 안 함). d. VWorld 지형으로 계산한 후보',
@@ -204,7 +230,8 @@ data = dict(meta=dict(updated='2026-12-10', axes='x 동, z 북, Y = 해발 - 40.
                                 f'기울기 0.25 이상은 stairs, 그 아래는 stairs_or_ramp. 건물 외곽선 안과 캠퍼스 밖은 뺌. 이미 있는 항목에서 4 m 안이면 뺌. '
                                 f'출입구 후보: 출입구 점 지형과 가장 가까운 층 바닥의 차가 {RISE_MIN}~3 m',
                       fields='points = 중심선(아래 끝 → 위 끝), y = 그 점의 높이. width_m·handrail·material은 관측이 없으면 비움(-1, ""). '
-                             'type: stairs, ramp, stairs_or_ramp(구분 못 함), entrance_steps_or_ramp, deck_stairs. pass_no: 1 = OSM·계산, 2 = 화면 대조',
+                             'type: stairs, ramp, stairs_or_ramp(구분 못 함), entrance_steps_or_ramp, deck_stairs. pass_no: 1 = OSM·계산, 2 = 화면 대조. '
+                             'conf_class: 관측(사진·항공·로드뷰·OSM에서 계단이 보임, 위치는 따로 적음) / 추정 / 추정(높이차 계산). located=false는 좌표가 없어 생성 불가',
                       counts=counts),
             items=items)
 with open(os.path.join(OUT, 'outdoor_stairs.json'), 'w', encoding='utf-8', newline='\n') as f:
