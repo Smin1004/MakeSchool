@@ -28,6 +28,10 @@ namespace MakeSchool.EditorTools.Generation
         {
             public string building, face, zone, blockId, colorKey, why, entrance, material;
             public Vector2 a, b; public bool cylinder;
+            /// <summary>구역 안에서 이 변이 시작하는 거리와 구역(이어진 변들) 전체 길이. 이어지지 않으면 zoneLen = -1. zoneDir = 이 변의 방향(데이터 a→b).</summary>
+            public float zoneStart, zoneLen = -1; public bool eastAtStart;
+            /// <summary>구역의 창 문장(window_type).</summary>
+            public string windowText = "";
             public Kind kind; public int bays;
             public List<FloorRule> bands = new();
             /// <summary>층 f(1부터)에 적용할 처리.</summary>
@@ -115,8 +119,16 @@ namespace MakeSchool.EditorTools.Generation
                         var edges = z["edges"].ToList();
                         string full = why + (bandNotes.Count > 0 ? "; " + string.Join("; ", bandNotes) : "");
                         if (edges.Count == 0) { plan.rows.Add(new Row { building = code, face = face, zone = zid, edge = "–", result = "벽 미확보 → 적용 안 함 (" + full + ")" }); continue; }
+                        // 구역 안 변들이 이어져 있으면(앞 변 끝 = 다음 변 시작, 0.5 m 안) 구역 좌표를 둔다(면 전체에 창을 고르게 놓을 때)
+                        Vector2 EA(JToken e) => new(e["x0"].Value<float>(), e["z0"].Value<float>());
+                        Vector2 EB(JToken e) => new(e["x1"].Value<float>(), e["z1"].Value<float>());
+                        bool chained = edges.All(e => e["x0"] != null && e["x1"] != null);
+                        for (int ci = 1; chained && ci < edges.Count; ci++) chained = (EB(edges[ci - 1]) - EA(edges[ci])).magnitude < 0.5f;
+                        float zoneLen = chained ? edges.Sum(e => (EB(e) - EA(e)).magnitude) : -1, zoneAt = 0;
+                        bool eastAtStart = chained && EA(edges[0]).x > EB(edges[edges.Count - 1]).x;
                         foreach (var e in edges)
                         {
+                            float thisStart = zoneAt; if (chained) zoneAt += (EB(e) - EA(e)).magnitude;
                             string en = $"{S(e, "block_id")} 변 {I(e, "edge")}";
                             if (zid != "face" && perEdge[Key(e)] > 1)
                             {
@@ -128,7 +140,10 @@ namespace MakeSchool.EditorTools.Generation
                                 building = code, face = face, zone = zid, blockId = S(e, "block_id"), cylinder = I(e, "edge") < 0,
                                 a = new Vector2(e["x0"].Value<float>(), e["z0"].Value<float>()), b = new Vector2(e["x1"].Value<float>(), e["z1"].Value<float>()),
                                 kind = kind, bays = bays, bands = bandRules, colorKey = $"{code}/{face}/{zid}", why = full, entrance = S(z, "entrance"), material = S(z, "material"),
+                                zoneStart = thisStart, zoneLen = zoneLen, eastAtStart = eastAtStart, windowText = S(z, "window_type") ?? "",
                             };
+                            if (kind == Kind.Staggered && FacadeConfig.StaggeredLayout(w) is JObject sl)
+                                w.why = full = $"패턴 vertical_staggered — 관측 배치({(string)sl["source"]}): 층마다 {(int)sl["per_floor"]}개, 동쪽 {(int)sl["fixed_columns_east"]}열 고정, 나머지 묶음이 층마다 서쪽으로 {(float)sl["shift_windows_per_floor_down"]}칸(관측), 창 폭 합 = 면 폭 × {(float)sl["width_ratio_of_face"]}(관측), 높이 = 층 높이 × {(float)sl["height_ratio_of_floor"]}(관측, 층 연결은 추정), 묶음 간격·아래층 연장은 추정(임시)";
                             plan.walls.Add(w);
                             plan.rows.Add(new Row { building = code, face = face, zone = zid, edge = en, result = full, wall = w });
                         }
@@ -152,6 +167,14 @@ namespace MakeSchool.EditorTools.Generation
         static JObject Read(string p) => JObject.Parse(File.ReadAllText(Path.Combine(ProjectPaths.RepoRoot, p)));
         public static JObject Defaults => Read(ProjectPaths.FacadeDefaultsJson);
         public static float D(string k) => (float)Defaults[k];
+
+        /// <summary>facade_defaults staggered_layouts에서 이 면(colorKey)의 관측 배치. 창 문장에 check 글이 없거나 구역 좌표가 없으면 null.</summary>
+        public static JObject StaggeredLayout(FacadePlan.Wall w)
+        {
+            if (w.zoneLen <= 0 || Defaults["staggered_layouts"]?[w.colorKey] is not JObject sl) return null;
+            string check = (string)sl["check"] ?? "";
+            return check == "" || (w.windowText ?? "").Contains(check) ? sl : null;
+        }
 
         public static Color Hex(string s) => ColorUtility.TryParseHtmlString(s, out var c) ? c : Color.magenta;
 

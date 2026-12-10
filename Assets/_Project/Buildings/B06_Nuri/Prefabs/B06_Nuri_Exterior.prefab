@@ -700,7 +700,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6679640253958082034}
+  - {fileID: 1724352687868949056}
   m_Father: {fileID: 2622154564764702857}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &2534809574023834894
@@ -790,60 +790,6 @@ Transform:
   - {fileID: 3887732993259510236}
   m_Father: {fileID: 4354726428754824763}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &4506542941234906476
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6679640253958082034}
-  - component: {fileID: 6436323989513549426}
-  m_Layer: 0
-  m_Name: Curtain_F1_0
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &6679640253958082034
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4506542941234906476}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.5480811, z: -0, w: 0.8364252}
-  m_LocalPosition: {x: -7.609997, y: 0, z: 19.874998}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1391669306856786508}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6436323989513549426
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4506542941234906476}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: curtain
-  module: Curtain_w524_h410_c3
-  blockId: B06_Nuri#141
-  floor: 1
-  edge: 0
-  s: 0
-  width: 5.2352743
-  height: 4.1000004
-  basis: "\uAD00\uCE21 \uBA74 B06_Nuri/W/face: \uCEE4\uD2BC\uC6D4 \"\uACA9\uC790\uD615
-    \uCCAD\uB85D \uBC18\uC0AC \uC720\uB9AC \uCEE4\uD2BC\uC6D4\""
 --- !u!1 &5312246142068974106
 GameObject:
   m_ObjectHideFlags: 0
@@ -1515,6 +1461,60 @@ Transform:
   - {fileID: 4481517946386937550}
   m_Father: {fileID: 4354726428754824763}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &8450745185740335312
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1724352687868949056}
+  - component: {fileID: 9150820857189739441}
+  m_Layer: 0
+  m_Name: Curtain_F1_0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &1724352687868949056
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8450745185740335312}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.5480811, z: -0, w: 0.8364252}
+  m_LocalPosition: {x: -7.609997, y: 0, z: 19.874998}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1391669306856786508}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &9150820857189739441
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8450745185740335312}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: curtain
+  module: Curtain_w524_h410_c3
+  blockId: B06_Nuri#141
+  floor: 1
+  edge: 0
+  s: 0
+  width: 5.2352743
+  height: 4.1000004
+  basis: "\uAD00\uCE21 \uBA74 B06_Nuri/W/face: \uCEE4\uD2BC\uC6D4 \"\uACA9\uC790\uD615
+    \uCCAD\uB85D \uBC18\uC0AC \uC720\uB9AC \uCEE4\uD2BC\uC6D4\""
 --- !u!1 &8465508653790191441
 GameObject:
   m_ObjectHideFlags: 0

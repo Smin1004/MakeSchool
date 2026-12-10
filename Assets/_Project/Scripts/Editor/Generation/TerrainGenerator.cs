@@ -32,6 +32,7 @@ namespace MakeSchool.EditorTools.Generation
             var meshes = new List<Mesh>();
             var root = new GameObject("Campus_Terrain");
             var ground = GreyboxMaterials.Ground;
+            var cover = new GroundCover.Classifier(model); var coverArea = new double[GroundCover.Names.Length];
 
             Rect e = t.extent;
             float x0 = Mathf.Floor(e.xMin), z0 = Mathf.Floor(e.yMin), x1 = Mathf.Ceil(e.xMax), z1 = Mathf.Ceil(e.yMax);
@@ -47,7 +48,7 @@ namespace MakeSchool.EditorTools.Generation
                     go.transform.SetParent(root.transform, false);
                     go.transform.position = new Vector3(cx, 0, cz);
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                    go.AddComponent<MeshRenderer>().sharedMaterial = ground;
+                    go.AddComponent<MeshRenderer>().sharedMaterials = GroundCover.Split(mesh, new Vector2(cx, cz), cover, null, coverArea);
                     go.AddComponent<MeshCollider>().sharedMesh = mesh;
                     GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
                     chunks++;
@@ -65,11 +66,13 @@ namespace MakeSchool.EditorTools.Generation
                 var go = new GameObject("Platform_" + pl.id);
                 go.transform.SetParent(root.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterials = new[] { ground, GreyboxMaterials.RetainingWall };
+                go.AddComponent<MeshRenderer>().sharedMaterials = GroundCover.Split(mesh, Vector2.zero, cover, new[] { GreyboxMaterials.RetainingWall }, coverArea);
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
                 log.Add($"단 {pl.id}: Y {pl.y:0.0}(해발 {CampusGeo.YToElev(pl.y):0.0}), 옹벽 구간 약 {walls} m(위치 추정), 옹벽 최대 낙차 {maxDrop:0.0} m, 사면 구간 경계 틈 최대 {maxGap:0.00} m");
             }
+
+            log.Add($"지면 피복(ground_cover {model.groundCover.Count}개, 항공사진 판독): " + string.Join(", ", Enumerable.Range(0, coverArea.Length).Where(i => coverArea[i] > 0).Select(i => $"{GroundCover.Names[i]} {coverArea[i]:0} ㎡")));
 
             // 운동장 등 면 표시 (OSM pitch)
             foreach (var a in model.areas)

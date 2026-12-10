@@ -77,6 +77,11 @@ namespace MakeSchool.EditorTools
         public static Material Roof => Get("Roof", new Color(0.55f, 0.55f, 0.56f));
         public static Material Basement => Get("Basement", new Color(0.52f, 0.47f, 0.42f));
         public static Material Ground => Get("Ground", new Color(0.46f, 0.50f, 0.42f));
+        // 지면 피복(ground_cover)별 바닥. 텍스처 틴트는 texture_defaults real_color_srgb, 아래 색은 텍스처가 없을 때만
+        public static Material GroundGrass => Get("GroundGrass", new Color(0.36f, 0.48f, 0.34f));
+        public static Material GroundSoil => Get("GroundSoil", new Color(0.48f, 0.41f, 0.31f));
+        public static Material GroundPaved => Get("GroundPaved", new Color(0.66f, 0.60f, 0.50f));
+        public static Material GroundForest => Get("GroundForest", new Color(0.31f, 0.33f, 0.20f));
         public static Material RetainingWall => Get("RetainingWall", new Color(0.62f, 0.60f, 0.56f));
         public static Material Pitch => Get("Pitch", new Color(0.36f, 0.48f, 0.34f));
         public static Material Road => Get("Road", new Color(0.30f, 0.30f, 0.32f));

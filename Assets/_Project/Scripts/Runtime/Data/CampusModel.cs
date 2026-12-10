@@ -30,6 +30,9 @@ namespace MakeSchool.Data
         public List<SpotElevation> viewGround = new();
         public List<TreeSpec> trees = new();
         public List<ForestSpec> forests = new();
+        /// <summary>environment.json ground_cover(항공사진 판독, 목록 순서 = 칠하는 순서). ref가 있으면 그 항목의 외곽선.</summary>
+        public List<GroundCoverSpec> groundCover = new();
+        public string groundCoverRule = "";
         public List<LineFeatureSpec> retainingWalls = new();
         public List<FenceSpec> fences = new();
         public List<GatePartSpec> gateParts = new();
@@ -186,6 +189,7 @@ namespace MakeSchool.Data
 
     [Serializable] public class TreeSpec { public string id, leaf, note; public Vector2 pos; public float y, crownD; }
     [Serializable] public class ForestSpec { public string id, name; public List<Vector2> outline = new(); }
+    [Serializable] public class GroundCoverSpec { public string id, cover, name, refId, outlineFrom; public List<Vector2> outline = new(); }
     [Serializable] public class LineFeatureSpec { public string id, name, note; public List<Vector2> points = new(); public float dropMin, dropMax, heightM = -1; }
     [Serializable] public class FenceSpec { public string id, name; public List<Vector2> outline = new(); public float heightM = -1; }
     [Serializable] public class GatePartSpec { public string name; public Vector2 pos; }

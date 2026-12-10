@@ -19,6 +19,20 @@
   "staggered_window_w_m": 0.6,
   "staggered_window_h_m": 2.0,
   "staggered_pitch_m": 2.4,
+  "staggered_layouts_note": "관측된 엇갈림 배치가 있는 면(colorKey = 건물/면/구역)만. 면 전체(구역의 이어진 변들) 길이 기준으로 놓는다. 창 문장에 check 글이 없으면(데이터가 바뀌면) 쓰지 않고 위의 반 칸 엇갈림으로 돌아간다.",
+  "staggered_layouts": {
+    "B02_Hocheon/N/tower": {
+      "check": "사선",
+      "source": "facade_rules 8e582b8 B02 N tower window_type (로드뷰 N1 최대 확대, 위쪽 2개 층)",
+      "per_floor": 3, "per_floor_conf": "관측 (위쪽 2개 층, 동쪽 끝 열은 나무에 가려 미확인)",
+      "fixed_columns_east": 1, "fixed_conf": "관측 (동쪽 1열은 위아래 같은 자리)",
+      "shift_windows_per_floor_down": 1, "shift_conf": "관측 (나머지 2개 묶음이 한 층 내려갈 때마다 서쪽으로 약 1칸)",
+      "width_ratio_of_face": 0.20, "width_conf": "관측 (창 폭 합 / 면 폭, 화면에서 잰 값, 원근 보정 없음)",
+      "height_ratio_of_floor": 0.875, "height_conf": "관측 0.85~0.9의 가운데. 같은 열 창 간격을 1개 층으로 봄(층 선이 안 보여 미확인 → 추정)",
+      "pair_gap_windows": 1.0, "top_offset_windows": 1.0, "gap_conf": "추정(임시): 묶음 안 두 창 사이, 맨 위층에서 고정 열과 묶음 사이 간격(창 폭의 배수). 관측 없음",
+      "below_conf": "아래층은 나무에 가려 미관측 → 위쪽 2개 층의 규칙을 그대로 이어 감(추정). 묶음이 서쪽 끝(여백)에 닿으면 거기서 멈춤(추정)"
+    }
+  },
   "window_mullion_m": 0.05,
   "door_stile_m": 0.08,
   "door_bottom_rail_m": 0.12,

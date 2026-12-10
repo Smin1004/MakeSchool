@@ -98,10 +98,12 @@ namespace MakeSchool.EditorTools.Generation
 
             // ---------------------------------------------------------------- 숲 (구역만 관측, 나무는 임의 배치)
             var blocks = m.buildings.SelectMany(b => b.blocks.Where(k => !SupportCheck.IsElevated(b, k)).Select(k => Polygon2D.Clean(k.Outline()))).ToList();
+            // 숲 나무는 건물 외곽선(떠 있는 블록·OSM 외곽선 포함) 안에 두지 않는다(ground_cover_rule: forest/2·3·4가 세종관·서일관·배양관·도서관 일부와 겹침)
+            var forestBlocks = GroundCover.BuildingOutlines(m);
             var forests = new GameObject("Forests"); forests.transform.SetParent(root.transform, false);
             foreach (var f in m.forests)
             {
-                var pts = ForestPoints(f, c, blocks, t);
+                var pts = ForestPoints(f, c, forestBlocks, t);
                 rep.forestTrees += pts.Count;
                 var b0 = new MeshBuilder(2); var b1 = new MeshBuilder(2);
                 foreach (var (p, d) in pts)

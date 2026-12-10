@@ -216,6 +216,28 @@ namespace MakeSchool.Tests
             Assert.IsTrue(Modules().Where(m => m.kind == "window").All(m => Mathf.Abs(m.width - w) < 0.01f && m.height > m.width * 2), "세로로 긴 좁은 창");
         }
 
+        /// <summary>호천관 N면(8e582b8 관측): 층마다 3개, 동쪽 1열 고정, 나머지 묶음은 한 층 내려갈 때마다 서쪽으로 1칸, 창 폭 합 = 면 폭 20%. 면 = #286 변 4·5 전체.</summary>
+        [Test]
+        public void HocheonNorthUsesTheObservedDiagonalPair()
+        {
+            var ws = FacadePlan.Load().walls.Where(x => x.colorKey == "B02_Hocheon/N/tower").ToList();
+            Assert.AreEqual(2, ws.Count, "변 4·5");
+            Assert.IsTrue(ws.All(x => x.kind == FacadePlan.Kind.Staggered && FacadeConfig.StaggeredLayout(x) != null));
+            float W = ws.Sum(x => (x.b - x.a).magnitude);
+            Assert.AreEqual(W, ws[0].zoneLen, 0.01f); Assert.AreEqual((ws[0].b - ws[0].a).magnitude, ws[1].zoneStart, 0.01f);
+            Assert.IsTrue(ws[0].eastAtStart, "변이 동→서");
+            StringAssert.Contains("관측 배치", ws[0].why); StringAssert.Contains("추정", ws[0].why);
+            var sl = FacadeConfig.StaggeredLayout(ws[0]);
+            var (top, ww, _) = FacadeBuilder.DiagonalPair(sl, W, 10, 10, 0.6f);
+            var (below, _, _) = FacadeBuilder.DiagonalPair(sl, W, 10, 9, 0.6f);
+            Assert.AreEqual(3, top.Count);
+            Assert.AreEqual(0.2f * W, 3 * ww, 1e-3f, "창 폭 합 = 면 폭 × 0.2");
+            Assert.AreEqual(top[0], below[0], 1e-4f, "동쪽 열은 같은 자리");
+            Assert.AreEqual(ww, below[1] - top[1], 1e-4f); Assert.AreEqual(ww, below[2] - top[2], 1e-4f, "묶음은 한 층 내려가면 서쪽으로 1칸");
+            // 데이터 문장이 바뀌어 '사선'이 없으면 관측 배치를 쓰지 않음
+            Assert.IsNull(FacadeConfig.StaggeredLayout(new FacadePlan.Wall { colorKey = "B02_Hocheon/N/tower", zoneLen = W, windowText = "세로로 긴 좁은 창이 층마다 엇갈려 배치" }));
+        }
+
         /// <summary>출입구 점이 벽 법선에서 30° 넘게 옆이면 계단은 참에서 꺾어 벽을 따라 그쪽으로 내려간다(참 깊이 = 계단 폭, 계단은 벽에 붙음).</summary>
         [Test]
         public void ApproachStairsTurnAlongTheWallWhenTheEntranceIsToTheSide()

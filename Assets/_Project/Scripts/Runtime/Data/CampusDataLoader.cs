@@ -318,6 +318,19 @@ namespace MakeSchool.Data
                 m.trees.Add(new TreeSpec { id = S(t, "id"), pos = new Vector2(F(t, "x"), F(t, "z")), y = F(t, "y") + corr, crownD = F(t, "crown_d_m"), leaf = S(t, "leaf") ?? "", note = S(t, "note") ?? "" });
             foreach (JObject f in Arr(e, "forest_areas"))
                 m.forests.Add(new ForestSpec { id = S(f, "id"), name = S(f, "name"), outline = Pts(f["outline"]) });
+            // 지면 피복: ref = "pitch"(environment.json pitch.footprint) 또는 forest_areas id면 그 외곽선
+            m.groundCoverRule = S(e, "ground_cover_rule") ?? "";
+            var pitchFp = e["pitch"] is JObject pj ? Pts(pj["footprint"]) : new List<Vector2>();
+            foreach (JObject g in Arr(e, "ground_cover"))
+            {
+                var gc = new GroundCoverSpec { id = S(g, "id"), cover = S(g, "cover") ?? "", name = S(g, "name") ?? "", refId = S(g, "ref") ?? "" };
+                List<Vector2> o = null;
+                if (gc.refId == "pitch") { o = pitchFp; gc.outlineFrom = "pitch.footprint"; }
+                else if (gc.refId != "") { o = m.forests.Find(f => f.id == gc.refId)?.outline; gc.outlineFrom = gc.refId; }
+                if (o == null || o.Count < 3) { o = Pts(g["outline"]); gc.outlineFrom = "outline"; }
+                gc.outline = o;
+                if (gc.outline.Count >= 3) m.groundCover.Add(gc); else m.warnings.Add($"ground_cover {gc.id}: 외곽선 없음 → 칠하지 않음");
+            }
             foreach (JObject w in Arr(e, "walls"))
                 if ((bool?)w["located"] != false && Pts(w["points"]).Count >= 2)
                     m.retainingWalls.Add(new LineFeatureSpec { id = S(w, "id"), name = S(w, "name"), note = S(w, "note"), points = Pts(w["points"]), dropMin = F(w, "terrain_drop_min_m"), dropMax = F(w, "terrain_drop_max_m"), heightM = F(w, "height_m") });

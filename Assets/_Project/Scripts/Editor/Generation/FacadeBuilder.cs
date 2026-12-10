@@ -33,6 +33,26 @@ namespace MakeSchool.EditorTools.Generation
             off = F("glass_offset_m"); frame = F("frame_m"); mSpace = F("mullion_spacing_m"); mWidth = F("mullion_width_m"); mDepth = F("mullion_depth_m");
         }
 
+        /// <summary>
+        /// 관측 엇갈림 배치(facade_defaults staggered_layouts): 면 폭 W, 맨 위층 top, 층 f. 동쪽 끝에서 잰 창 동쪽 가장자리 목록과 창 폭.
+        /// 동쪽 고정 열 + 나머지 묶음이 맨 위층에서 한 층 내려갈 때마다 서쪽으로 shift칸. 서쪽 여백에 닿으면 멈춤(clamped).
+        /// </summary>
+        public static (List<float> east, float ww, bool clamped) DiagonalPair(Newtonsoft.Json.Linq.JObject sl, float W, int topFloor, int f, float margin)
+        {
+            int per = (int)sl["per_floor"], fixedN = (int)sl["fixed_columns_east"], pairN = Mathf.Max(0, per - fixedN);
+            float ww = (float)sl["width_ratio_of_face"] * W / Mathf.Max(1, per);
+            float gap = (float)sl["pair_gap_windows"] * ww, top = (float)sl["top_offset_windows"] * ww, shift = (float)sl["shift_windows_per_floor_down"] * ww;
+            float em = Mathf.Min(margin, W * 0.1f);
+            var es = new List<float>();
+            for (int i = 0; i < fixedN; i++) es.Add(em + i * (ww + gap));
+            float pairW = pairN * ww + Mathf.Max(0, pairN - 1) * gap;
+            float p0 = em + fixedN * ww + Mathf.Max(0, fixedN - 1) * gap + top + (topFloor - f) * shift;
+            bool clamped = p0 + pairW > W - em;
+            if (clamped) p0 = Mathf.Max(em, W - em - pairW);
+            for (int i = 0; i < pairN; i++) es.Add(p0 + i * (ww + gap));
+            return (es, ww, clamped);
+        }
+
         /// <summary>벽 하나(변 a→b, 바깥 법선 n)에 층마다 창을 붙인다. inset(y)는 물린 층에서 벽이 안으로 들어간 거리.</summary>
         public void Wall(BlockSpec k, FacadePlan.Wall w, Vector2 a, Vector2 b, System.Func<float, float> inset, List<string> notes, bool segmentOfCurve = false)
         {
@@ -61,6 +81,25 @@ namespace MakeSchool.EditorTools.Generation
                         Box(P(s - mWidth * 0.5f, y0), P(s + mWidth * 0.5f, y0), y0, y1, n, dir);
                     }
                     Box(P(0, y0), P(len, y0), y0, y0 + mWidth, n, dir);
+                    continue;
+                }
+                if (kind == FacadePlan.Kind.Staggered && FacadeConfig.StaggeredLayout(w) is Newtonsoft.Json.Linq.JObject sl)
+                {
+                    // 관측 배치(호천관 N): 면 전체 W 기준. 동쪽 끝 고정 열 + 서쪽으로 층마다 옮겨 가는 묶음(맨 위층 기준)
+                    float W = w.zoneLen, fh = y1 - y0;
+                    float h = Mathf.Min((float)sl["height_ratio_of_floor"] * fh, fh - 0.3f);
+                    var (es, sww, clamped) = DiagonalPair(sl, W, k.floorsAbove, f, margin);
+                    if (h < 0.5f || sww < 0.2f) continue;
+                    if (clamped && f == 1) notes.Add($"{w.building}/{w.face}/{w.zone} {k.id}: 엇갈린 묶음이 서쪽 끝 여백에 닿아 그 아래층은 멈춤(추정)");
+                    float sy0 = y0 + (fh - h) * 0.5f;
+                    Vector2 dd = (w.b - w.a).normalized;
+                    foreach (float e0 in es)
+                    {
+                        float u0 = w.eastAtStart ? e0 : W - e0 - sww, u1 = u0 + sww; // 구역 좌표(데이터 변 방향)
+                        Vector2 q0 = w.a + dd * (u0 - w.zoneStart), q1 = w.a + dd * (u1 - w.zoneStart);
+                        float s0 = Mathf.Clamp(Mathf.Min(Vector2.Dot(q0 - a, dir), Vector2.Dot(q1 - a, dir)), 0, len), s1 = Mathf.Clamp(Mathf.Max(Vector2.Dot(q0 - a, dir), Vector2.Dot(q1 - a, dir)), 0, len);
+                        if (s1 - s0 >= 0.2f) Window(s0, s1, sy0, sy0 + h); // 모서리에 걸친 창은 이 변 쪽 조각만
+                    }
                     continue;
                 }
                 if (kind == FacadePlan.Kind.Staggered)
