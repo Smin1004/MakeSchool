@@ -10,7 +10,13 @@ import os
 import sys
 
 SRC = {1: '사용자 제공 거리뷰 1(2026-02 촬영)', 2: '사용자 제공 거리뷰 2(2026-02 촬영)',
-       3: '사용자 제공 거리뷰 3(2026-03 촬영)', 4: '사용자 제공 거리뷰 4(2026-06 촬영)'}
+       3: '사용자 제공 거리뷰 3(2026-03 촬영)', 4: '사용자 제공 거리뷰 4(2026-06 촬영)', 7: '사용자 제공 항공 사진 7(촬영일 미확보)'}
+USER = '사용자 설명(2026-12-11, 브레인 전달: 흥학관 중간층 옥외 휴게 테라스, 호천관 4층에서 테라스로 가는 연결 통로)'
+SKY = '카카오맵 스카이뷰 레벨 0(8 px/m), 2026-12-11 화면으로만 봄(저장 안 함)'
+# view 7 is an elevated (drone-like) photo; its camera was fitted from 4 building points, so it is much looser than the street views
+AERIAL7 = dict(x=-20.0, z=110.0, heading=135, eye_y=35.0,
+               note='흥학관 북서쪽 위에서 남동쪽을 봄. 앞쪽 흥학관(N면이 넓게, 중간 열린 층), 왼쪽 대계단·유리 박스·연결 브리지, 아래 흰 매스와 정문 도로, 뒤 운동장(연두색)과 고층동, 배경 산. '
+                    '위치·방위는 흥학관 NE·NW 모서리, 흰 매스 출입구, 호천관 SW 모서리 4점에 맞춘 값인데 점 조합마다 (-15, 116) 144도 ~ (-24, 98) 124도 ~ (-72, 149) 132도로 흔들림. 망원 촬영으로 보임(가로 시야 약 30~55도)')
 FILE = 'MakeSchool_ref/streetview_user_2026-12-10/{n}.webp (저장소 밖, 사용자 제공. 복사·커밋하지 않음)'
 POS = '추정 (캡처의 미니맵 핀 위치 + 보이는 건물·도로로 판정, ±5 m)'
 HEAD = '추정 (캡처 오른쪽 나침반의 빨간 바늘 = 북쪽, ±10도)'
@@ -52,10 +58,32 @@ FEATURES = [
      dict(height_m=-1, height_conf='미확보 (옆 난간벽보다 조금 낮음)'),
      '추정 (±3 m. 계단 아래 끝 남쪽, 흰 매스 앞)', ['outdoor_stairs stairs/grand'],
      '회색 돌 1개를 낮은 받침 위에 세움. 글자는 읽을 수 없음. 옆에 작은 관목'),
-    ('feature/glass_bridge', '대계단 위 유리 연결 브리지', 'bridge', [2], True, [(44.5, 82.0), (44.5, 66.0)],
-     dict(top_y=-1, top_y_conf='미확보'),
-     '기존 값 사용 (environment.json structure/hocheon_bridge, 항공사진 ±2 m)', ['environment.json structure/hocheon_bridge'],
-     '거리뷰 2에서 대계단 위 끝 너머로 보임(시선 방위 약 103도). 호천관 저층 유리 상자에서 흥학관 쪽으로 건너는 유리 커튼월 통로. 새 위치를 재지 않았고, 기존 structure/hocheon_bridge와 같은 것으로 판단(추정)'),
+    ('feature/glass_bridge', '호천관 4층 - 흥학관 테라스 연결 브리지', 'bridge', [2, 7, USER, SKY], True, [(44.2, 85.5), (44.2, 66.9)],
+     dict(length_m=18.5, length_conf='추정 (항공사진: 다리 지붕이 호천관 S면(z 85.5)에서 흥학관 N면(z 66.9)까지. ±1.5 m)',
+          width_m=4.5, width_conf='추정 (항공사진 지붕 폭 x 42.0~46.5, ±0.5 m. environment.json의 5.0보다 좁음)',
+          landing='호천관 쪽 끝은 T자로 넓어짐(x 42~49, z 81~85.5, 항공사진). 계단·승강기 코어인지 넓은 참인지 미확인',
+          north_floor_y=10.65, north_floor_conf='추정 (호천관 4층 바닥 = 1층 0.0 + 3 x 평균 층고 3.55. 4층이라는 것은 사용자 설명)',
+          south_floor_y=11.3, south_floor_conf='추정 (흥학관 recess_bands 열린 층의 y0, ±1 m)',
+          deck_y=11.0, deck_conf='추정 (두 끝의 평균. 두 값 차 0.65 m는 추정 오차 안이라 수평 다리로 봄, ±1 m)',
+          clearance_note='아래는 계단 위 광장(지형 Y 약 6.2)이라 아래 빈 높이는 약 4 m(추정). 가운데 기둥은 항공사진으로 확인 못 함',
+          same_as_sv2='같은 것으로 판정(추정). 항공사진에서 두 건물 사이 다리는 이것 하나뿐이고, 거리뷰 2 (2.0, 87.0)에서 계산한 방위 97~116도와 보인 방위 약 106~126도가 나침반 오차(±10도) 안에서 맞음. 사진 7에서도 같은 높이의 다리가 테라스 띠 높이에서 왼쪽(호천관)으로 이어짐',
+          ref_image_note='사용자 참고 그림 6_bridge_ref.png(다른 3D 모델 화면)는 사용자 말로 부정확해 근거로 쓰지 않음'),
+     '추정 (항공사진 2026-12-11 화면, ±1.5 m)', ['environment.json structure/hocheon_bridge', 'campus_local B01_Heunghak#214 recess_bands[1]'],
+     '거리뷰 2에서는 대계단 위 끝 너머 유리 커튼월 통로로 보임. 위치는 기존 structure/hocheon_bridge(x 43~45.5, z 66~82)와 같음'),
+    ('feature/heunghak_terrace', '흥학관 중간층 옥외 휴게 테라스', 'terrace', [7, USER], True, [(52.0, 66.2), (11.8, 70.0), (4.9, 53.8)],
+     dict(floor_y=11.3, floor_conf='추정 (recess_bands[1] y0, ±1 m)', open_edges='N, W',
+          open_edges_conf='N: 관측 (사진 7), W: 관측 (로드뷰 A2·A3), S·E: 미확인', inset_m=-1, inset_conf='미확보'),
+     '모델 외곽선 N변·W변 (campus_local B01_Heunghak#214)', ['campus_local B01_Heunghak#214 recess_bands[1]', 'feature/glass_bridge'],
+     '위 매스 아래 기둥만 있는 열린 층에 난간. N변 동쪽(x 42~46.5)에 호천관 브리지가 닿음. W 끝은 운동장 높이의 낮은 루버 매스 지붕과 이어져 보임(추정). 사용자 참고 그림 5_terrace_ref.png(다른 3D 모델)는 모양 참고로만 봄'),
+    ('feature/terraced_plaza', '흥학관 북서쪽 계단식 광장(대계단 + 조경 단)', 'stepped_plaza', [7, 2, SKY], True,
+     [(13.0, 89.0), (28.0, 83.0), (28.0, 71.0), (22.0, 70.5), (22.0, 82.5), (14.0, 85.0)],
+     dict(step_note='대계단: 노란 점자블록 줄 2개(중간 참 1곳 + 아래 또는 위 끝)로 보임. 단 수는 사진 7 해상도로 셀 수 없음(거리뷰 2 기준 약 26단, outdoor_stairs stairs/grand). 대계단 남쪽 조경 단: 돌·식재 단 약 3~4단(추정)'),
+     '추정 (±3 m. 대계단 띠 + 흰 매스 동쪽 조경 단. 항공사진에서 계단 줄무늬와 밝은 광장 바닥으로 경계를 잡음)', ['outdoor_stairs stairs/grand', 'feature/motto_mass'],
+     '양옆 흰 난간벽 사이로 대계단이 동쪽으로 오르고, 계단과 흥학관 사이에는 돌과 식재로 된 낮은 단이 겹겹이 오름. 위 끝은 유리 박스 동 앞 광장(지형 Y 약 6.2)'),
+    ('feature/glass_box', '대계단 위 낮은 유리 박스 동', 'low_mass', [7, 2, SKY], True, [(27.0, 81.0), (41.0, 79.0), (41.0, 70.0), (27.0, 70.0)],
+     dict(storeys_seen=2, storeys_conf='관측 (사진 7: 유리 2개 층, 위에 난간 있는 옥상)', top_y=-1, top_y_conf='미확보'),
+     '추정 (±5 m, 신뢰 낮음. 사진 7에서 대계단 위 끝과 브리지 사이에 있음. VWorld 3D에는 이 자리에 매스가 없음)', ['feature/glass_bridge', 'feature/terraced_plaza'],
+     '짙은 틀의 유리 상자. 옥상에 난간이 있고 왼쪽(북쪽)으로 연결 브리지 쪽과 이어져 보임. VWorld 격자에 매스가 없어 바닥이 광장보다 낮을(옥상 = 광장 근처) 가능성도 있음(미확인)'),
     ('feature/vehicle_gate_north', '정문 북쪽 도로의 차량 게이트(경비 초소·차단기)', 'vehicle_gate', [2], False, [],
      dict(), '미확보 (거리뷰 2 (2.0, 87.0)에서 방위 약 48~56도, 거리 미확보)', ['environment.json gate'],
      '호천관 서쪽으로 올라가는 도로 끝에 지붕 있는 작은 초소와 차단기. 차량은 기록하지 않음'),
@@ -75,6 +103,16 @@ FEATURES = [
      dict(height_m=-1, height_conf='미확보'),
      '추정 (±5 m)', ['outdoor_stairs sv/4_nuri_side_stairs', 'signage.json B06'],
      '흰·회색 다이아몬드(마름모) 무늬 판을 붙인 낮은 벽. 바로 옆에 계단. 탑 꼭대기 "누리관" 글자는 signage.json과 같은 것'),
+    ('feature/pitch_turf', '운동장 바닥과 둘레(사진 7)', 'pitch', [7], True, [],
+     dict(fence_height_m=-1, fence_conf='미확인 (사진 해상도로 펜스가 안 보임)'),
+     '기존 environment.json pitch 외곽 사용', ['environment.json pitch'],
+     '밝은 연두색 고른 바닥(인조잔디로 보임, 색만으로 판정한 추정). 북서쪽 모서리 근처에 기둥 1개. 둘레 펜스는 확인 못 함'),
+    ('roof/motto_mass_planter', '흰 매스 지붕 화단', 'green_roof', [7, SKY], True, [(21.0, 77.5), (25.0, 71.0)],
+     dict(), '관측 (항공사진 초록 띠 x 21~25, z 71~77.5, ±1.5 m)', ['feature/motto_mass'], '긴 화단 띠(관목). 흰 매스 지붕 동쪽 가장자리'),
+    ('roof/bridge_north_green', '브리지 북쪽 끝 근처 녹화 지붕', 'green_roof', [7], False, [],
+     dict(), '미확보 (사진 7에서 유리 박스 왼쪽 뒤, 브리지 높이 근처. 항공사진에서 구분 못 함)', ['feature/glass_bridge'], '풀·관목으로 덮인 낮은 지붕'),
+    ('roof/heunghak_ne_plants', '흥학관 N면 동쪽 앞 화분·식재', 'green_roof', [SKY], True, [(47.0, 74.0), (52.0, 67.0)],
+     dict(), '추정 (항공사진, ±2 m)', ['feature/glass_bridge'], '브리지 동쪽, 낮은 지붕(또는 데크) 위에 화분·나무로 보이는 점들. 녹화 지붕인지 데크 화분인지 미확인'),
     ('paving/heunghak_nw_corner', '흥학관 북서 모서리 보도 포장', 'paving', [1], True, [(3.0, 66.0)],
      dict(), '추정 (±4 m)', [],
      '밝은 회색 사각 블록에 짙은 회색·붉은색·노란색 블록을 드문드문 섞음. 노란 점자블록 줄이 도로 쪽으로 이어짐. 둥근 모서리 연석은 빨강·노랑 도색'),
@@ -94,17 +132,17 @@ def write_features(out, ground):
     for fid, name, kind, photos, located, pts, size, xz_conf, refs, note in FEATURES:
         items.append(dict(id=fid, name=name, kind=kind, located=located,
                           points=[dict(x=x, z=z, y=ground(x, z)) for x, z in pts], y_conf=G if pts else '',
-                          xz_conf=xz_conf, **size, refs=refs, source=' + '.join(SRC[n] for n in photos),
-                          source_views=['SV%d' % n for n in photos], note=note))
+                          xz_conf=xz_conf, **size, refs=refs, source=' + '.join(SRC[n] if isinstance(n, int) else n for n in photos),
+                          source_views=['SV%d' % n for n in photos if isinstance(n, int)], note=note))
     meta = dict(created='2026-12-11', coords='campus_local.json과 같음 (+X 동, +Z 북, Y = 표고 - 40.0)',
-                source='사용자 제공 네이버 거리뷰 캡처 4장(저장소 밖, 복사·커밋하지 않음). 촬영 위치는 compare_views.json SV1~SV4',
+                source='사용자 제공 네이버 거리뷰 캡처 4장 + 항공 사진 7 + 사용자 설명(저장소 밖, 복사·커밋하지 않음). 촬영 위치는 compare_views.json SV1~SV4, SV7',
                 rule='사람·차량은 기록하지 않음. 크기를 잴 근거가 없으면 -1. 위치는 시선 방위와 모델 벽·OSM 선의 교점으로 잡은 추정값',
                 tool='Reference/tools/user_streetview.py', counts=dict(located=sum(i['located'] for i in items), not_located=sum(not i['located'] for i in items)))
     with open(os.path.join(out, 'streetview_features.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(dict(meta=meta, items=items), f, ensure_ascii=False, indent=1)
         f.write('\n')
-    md = ['# 사용자 제공 거리뷰 요소 (2026-12-11)', '',
-          '사용자가 준 네이버 거리뷰 캡처 4장(저장소 밖)에서 읽은 요소입니다. 사진은 저장소에 넣지 않았습니다. 촬영 위치·방위는 `compare_views.json`의 SV1~SV4입니다.',
+    md = ['# 사용자 제공 거리뷰·항공 사진 요소 (2026-12-11)', '',
+          '사용자가 준 네이버 거리뷰 캡처 4장, 항공 사진 1장(7), 사용자 설명(테라스·브리지)에서 읽은 요소입니다. 사진은 저장소에 넣지 않았습니다. 촬영 위치·방위는 `compare_views.json`의 SV1~SV4, SV7입니다.',
           '', '- 계단·경사로는 `outdoor_stairs.json`(id가 `sv/`로 시작), 출입구는 `campus_local.json` 각 건물 `entrances`(status=candidate)에 있습니다.',
           '- 여기에는 나머지 요소를 둡니다. 위치는 모두 추정(±3~5 m)이고, 치수는 근거가 없으면 -1입니다.',
           '- 사람·차량은 기록하지 않았습니다.', '',
@@ -116,7 +154,11 @@ def write_features(out, ground):
            '- 흥학관: 대계단 남쪽의 흰 저층 매스(`feature/motto_mass`)가 모델 외곽선 밖에 있어 모델에 없습니다. 그 아래 유리 출입구는 흥학관 출입구 후보로 넣었습니다.',
            '- 흥학관 OSM 출입구(8.7, 59.0)는 사진상 지하주차장 차량 출입구 자리입니다(`use` 필드).',
            '- 누리관: 86길 끝의 "누리관" 탑과 필로티가 공식 사진 설명("창 없는 코어 아래 유리 현관, 둥근 기둥 필로티")과 닮았습니다. 출입구 후보 2개를 넣었습니다.',
-           '- 거리뷰 1의 차로 옆 보행로는 계단이 아니라 경사로입니다(1차 커밋의 sv/1_gate_stairs를 sv/1_side_ramp로 고침).', '']
+           '- 거리뷰 1의 차로 옆 보행로는 계단이 아니라 경사로입니다(1차 커밋의 sv/1_gate_stairs를 sv/1_side_ramp로 고침).',
+           '- 호천관-흥학관 브리지: 거리뷰 2의 유리 연결 브리지와 같은 것으로 판정(추정). 길이 약 18.5 m, 폭 약 4.5 m, 호천관 4층 바닥 10.65, 흥학관 테라스 바닥 11.3(둘 다 추정). environment.json structure/hocheon_bridge 폭 5.0과 조금 다름.',
+           '- 흥학관 테라스(recess_bands 두 번째 띠): 옥외 휴게 테라스, 열린 변 N·W(S·E 미확인).',
+           '- 대계단 위 유리 박스 동(`feature/glass_box`)은 VWorld 3D에 매스가 없어 높이·바닥을 정하지 못함.',
+           '- 사용자 참고 그림 5_terrace_ref.png, 6_bridge_ref.png는 다른 3D 모델 화면이라 근거로 쓰지 않음.', '']
     with open(os.path.join(out, 'streetview_features.md'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(md))
     return len(items)
@@ -151,6 +193,14 @@ def main():
                           source=SRC[n], source_file=FILE.format(n=n),
                           fov_note='캡처 화면 가로 시야 미확보(약 100~120도로 보임). 사진은 저장소에 없으므로 비교는 사용자 쪽 파일로 함',
                           note=note))
+    gy = ground(AERIAL7['x'], AERIAL7['z'])
+    views.append(dict(view_id='SV7', service='사용자 제공 항공 사진(드론 촬영으로 보임)', captured='', pano_id='', x=AERIAL7['x'], z=AERIAL7['z'],
+                      position_conf='추정 (건물 4점에 맞춘 값, ±25 m. 사진 해상도 315x250)', ground_y=gy, ground_conf='관측 (VWorld 지형)',
+                      eye_height_m=round(AERIAL7['eye_y'] - gy, 1), eye_height_conf='추정 (흥학관 지붕(26.3)보다 위, 호천관 지붕 높이쯤. ±10 m)', eye_y=AERIAL7['eye_y'],
+                      heading_deg=AERIAL7['heading'], heading_conf='추정 (±12도)', pitch_up_deg=-15, pitch_conf='추정 (내려다봄, ±10도)',
+                      codes=['B01_Heunghak', 'B02_Hocheon'], source=SRC[7],
+                      source_file='MakeSchool_ref/streetview_user_2026-12-10/7_aerial_heunghak.png (저장소 밖, 사용자 제공. 복사·커밋하지 않음)',
+                      fov_note='가로 시야 미확보(망원으로 보여 약 30~55도)', note=AERIAL7['note']))
     cv['views'] = views
     cv['meta']['updated'] = '2026-12-10'
     with open(path, 'w', encoding='utf-8', newline='\n') as f:

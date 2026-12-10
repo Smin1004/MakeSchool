@@ -220,6 +220,11 @@ def extra_shapes(code, out):
         src = '카카오 로드뷰 2026-07 (comparison.md A2, A3)'
         k['recess_bands'] = [dict(y0=a, y1=b, edges=edges, inset_m=-1, conf=c, source=src) for a, b, c in
                              ((0.0, 3.7, '모양은 관측(기둥이 드러난 유리 층), Y 경계는 추정(±1 m), 물린 깊이 미확보'), (11.3, 13.8, '모양은 관측(기둥만 보이는 열린 층), Y 경계는 추정(±1 m), 물린 깊이 미확보'))]
+        k['recess_bands'][1].update(   # 2026-12-11: user description + user aerial photo 7 (outside the repo)
+            use='옥외 휴게 테라스', use_conf='관측: 사용자 설명 (2026-12-11, 브레인 전달)',
+            open_edges='N, W', open_edges_conf='N: 관측 (사용자 제공 항공 사진 7, 보이는 구간 전체에 기둥만 있는 열린 층), W: 관측 (로드뷰 A2·A3), S·E: 미확인 (보이는 사진 없음)',
+            connects='N변 x 42~46.5 지점에 호천관 4층 연결 브리지가 닿음(streetview_features.json feature/glass_bridge). W 끝은 운동장 높이(Y 12.0)의 낮은 루버 매스 지붕과 이어져 보임(사진 7, 추정)',
+            source=src + ', 사용자 설명(2026-12-11), 사용자 제공 항공 사진 7')
     if code == 'B04_Seoil':
         m = at['B04_Seoil#79']
         slab = round(m['top_y'] - m['parapet_m'], 1)
