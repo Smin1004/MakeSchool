@@ -36,7 +36,7 @@ namespace MakeSchool.EditorTools
             var model = LoadModel();
             var terrain = LoadTerrain(model);
             var log = new List<string>();
-            FacadeModules.Begin(); EntranceApproach.Last.Clear(); SurfaceTextures.Reset(); SurfaceTextures.PrepareAll();
+            FacadeModules.Begin(); EntranceApproach.Last.Clear(); SurfaceTextures.Reset(); SurfaceTextures.PrepareAll(); SurroundingFacade.Reset();
             log.AddRange(model.warnings.ConvertAll(w => "데이터: " + w));
             log.AddRange(TerrainGenerator.GenerateTerrain(model, terrain));
             log.AddRange(TerrainGenerator.GenerateSurroundings(model, terrain));

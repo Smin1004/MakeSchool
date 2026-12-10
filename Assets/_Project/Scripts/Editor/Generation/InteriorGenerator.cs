@@ -647,7 +647,7 @@ namespace MakeSchool.EditorTools.Generation
             var facil = new Dictionary<string, List<string>>();
             foreach (var f in data?["floors"] ?? new JArray()) facil[(string)f["floor"]] = f["facilities"].Select(x => (string)x["name"]).ToList();
 
-            InteriorFurniture.Begin(code, data);
+            InteriorFurniture.Begin(code, data); CorridorProps.Begin(code);
             BuildFloors(root, L, L, c, mats, meshes, facil, "");
             foreach (var A in L.annexes) BuildFloors(root, A, L, c, mats, meshes, new Dictionary<string, List<string>>(), SafeId(A.main.id));
             if (L.round != null) BuildRound(root, L, c, mats, meshes);
@@ -694,6 +694,7 @@ namespace MakeSchool.EditorTools.Generation
                 if (ne > 0) log.Add($"  내부 {code} 창 깊이 검사: 외관 모듈 창 {ne}개, 실내 유리 면과 맞음 {nok}개, 어긋남 {nb}개");
             }
             if (InteriorFurniture.Summary(code) is string fs) log.Add("  " + fs);
+            if (CorridorProps.Summary(code) is string cps) log.Add("  " + cps);
             foreach (var A in L.annexes) foreach (var n in A.notes) log.Add($"  내부 {code} [{A.main.id}] {n}");
             foreach (var n in L.notes) log.Add($"  내부 {code} {n}");
             return log;
@@ -766,7 +767,7 @@ namespace MakeSchool.EditorTools.Generation
                 bool lobbyHere = fi == L.lobbyFloor && !L.annex;
                 bool hallHere = L.hall || L.hallFloors.Contains(fi);
                 var names = facil.TryGetValue(L.floorNames[fi], out var fl) ? new List<string>(fl) : new List<string>();
-                var rooms = new List<(int side, float u0, float u1)>(); var furn = new List<InteriorFurniture.Room>();
+                var rooms = new List<(int side, float u0, float u1)>(); var furn = new List<InteriorFurniture.Room>(); var plates = new List<CorridorProps.Plate>();
                 // 22단계: 2.5 m 넘는 실이 시설 수만큼 있으면 시설은 그 실들에만 배정(좁은 틈 실 제외), 모자라면 예전처럼 순서대로
                 int wide = hallHere ? 0 : new[] { 1, -1 }.Sum(sd => { var bb = new List<float> { L.uStart }; bb.AddRange(L.boundaries[sd]); bb.Add(L.uEnd); return Enumerable.Range(0, bb.Count - 1).Count(i => bb[i + 1] - bb[i] >= 2.5f); });
                 bool wideOnly = wide >= names.Count + 1;
@@ -789,7 +790,12 @@ namespace MakeSchool.EditorTools.Generation
                             {
                                 string nm = names[0]; names.RemoveAt(0); furn[^1].name = nm;
                                 var signPos = L.W(dc + c.doorW, vw - side * (c.partition / 2 + 0.02f));
-                                Sign(root.transform, nm, new Vector3(signPos.x, y0 + 1.6f, signPos.y), -side * L.v, $"F{L.floorNames[fi]}_{side}_{r}");
+                                var tmSign = Sign(root.transform, nm, new Vector3(signPos.x, y0 + 1.6f, signPos.y), -side * L.v, $"F{L.floorNames[fi]}_{side}_{r}");
+                                // 27단계: 이름판이 문틀에 걸리지 않게 판의 문 쪽 끝을 문 가장자리 0.12 m 밖으로(판 폭 = 글자 폭 + 여백)
+                                var pl = new CorridorProps.Plate { side = side, text = nm, tm = tmSign };
+                                float su = dc + c.doorW / 2 + 0.12f + CorridorProps.PlateW(pl) / 2 + CorridorProps.PlatePad;
+                                if (su > dc + c.doorW) { signPos = L.W(su, vw - side * (c.partition / 2 + 0.02f)); tmSign.transform.position = new Vector3(signPos.x, y0 + 1.6f, signPos.y); } else su = dc + c.doorW;
+                                pl.p = signPos; pl.u = su; plates.Add(pl);
                                 L.signs.Add($"{L.floorNames[fi]}층 {(side > 0 ? "+v" : "−v")}쪽 {r + 1}번째 실: {nm}");
                             }
                         }
@@ -887,6 +893,8 @@ namespace MakeSchool.EditorTools.Generation
                 }
                 // 22단계: 방 가구(시설 종류별, 추정)와 방 조명 1~2개
                 InteriorFurniture.Build(root.transform, L, main, c, fi, y0, ceil, furn, mb, SP, meshes, pre);
+                // 27단계: 복도 소품(추정) — 층마다 메시 1개, 충돌체 없음
+                CorridorProps.Build(root.transform, L, c, fi, y0, ceil, rooms, plates, meshes, pre);
                 if (mb.TriangleCount == 0) continue;
                 var mesh = mb.ToMesh($"{L.code}_Interior_{pre}F{L.floorNames[fi]}"); meshes.Add(mesh);
                 var go = new GameObject((tag == "" ? "Floor_" : pre + "Floor_") + L.floorNames[fi]); go.transform.SetParent(root.transform, false);
@@ -1170,13 +1178,14 @@ namespace MakeSchool.EditorTools.Generation
             return m;
         }
 
-        static void Sign(Transform parent, string text, Vector3 at, Vector2 facing, string name)
+        static TextMesh Sign(Transform parent, string text, Vector3 at, Vector2 facing, string name)
         {
             var go = new GameObject("Sign_" + name); go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(at, Quaternion.LookRotation(new Vector3(-facing.x, 0, -facing.y)));
             var lg = go.AddComponent<LODGroup>(); // 멀면 그리지 않음 (표지마다 draw call 1회)
             var tm = go.AddComponent<TextMesh>(); tm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); go.GetComponent<MeshRenderer>().sharedMaterial = SignMaterial(tm.font); tm.text = text; tm.characterSize = 0.05f; tm.fontSize = 48; tm.anchor = TextAnchor.MiddleCenter; tm.color = Color.black;
             lg.SetLODs(new[] { new LOD(SignCull, new Renderer[] { go.GetComponent<MeshRenderer>() }) }); lg.size = 1f; lg.localReferencePoint = Vector3.zero;
+            return tm;
         }
 
         /// <summary>왕복 계단: 가까운 끝 → 먼 끝 중간참(층고의 절반) → 가까운 끝 다음 층. 0번 차선은 올라가고 1번 차선은 돌아온다.</summary>
