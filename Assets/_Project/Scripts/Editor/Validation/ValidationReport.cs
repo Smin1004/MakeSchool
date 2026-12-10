@@ -29,7 +29,7 @@ namespace MakeSchool.EditorTools.Validation
             var plan = FacadePlan.Load();
             if (plan == null) { sb.AppendLine("facade_rules.json 없음."); sb.AppendLine(); return; }
             string src = Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.Data, "facade_rules_source.json");
-            sb.AppendLine($"입력: `facade_rules.json` ({plan.source}, P0 `{(File.Exists(src) ? (string)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(src))["commit"] : "?")}`). 관측 면 {plan.observedFaces}개만 적용하고 placeholder 면 {plan.placeholderFaces}개는 층 구분선만 둡니다(다른 면을 복사하지 않음).");
+            sb.AppendLine($"입력: `facade_rules.json` ({plan.source}, P0 `{(File.Exists(src) ? (string)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(src))["commit"] : "?")}`). 관측 면 {plan.observedFaces}개를 적용하고, placeholder 면 {plan.placeholderFaces}개(벽 {plan.estimatedWalls}개)에는 같은 건물 관측 패턴(없으면 강의동 기본값)을 추정으로 적용합니다(22단계, 아래 표 \"추정\" 줄).");
             sb.AppendLine();
             sb.AppendLine("창 크기·간격·창턱 높이·멀리언 간격·유리 띄움과 색은 사진에서 재지 않은 값입니다: `facade_defaults.json`, `material_palette.json`의 **추정(임시)**. 벽을 뚫지 않아 창 깊이는 없습니다.");
             sb.AppendLine();

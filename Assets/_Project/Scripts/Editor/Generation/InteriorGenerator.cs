@@ -767,7 +767,7 @@ namespace MakeSchool.EditorTools.Generation
                         }
                     if (fi < floors - 1) Flights(mb, SS, L, q, y0, y1, c);
                 }
-                // 실내 쪽 창: 외관 입면의 창 위치를 바깥벽 안쪽면에 유리 면으로 (관측 면만, placeholder 면은 없음)
+                // 실내 쪽 창: 외관 입면의 창 위치를 바깥벽 안쪽면에 유리 면으로 (관측 면 + 22단계 추정 면)
                 foreach (var w in L.windows)
                 {
                     if (w.y1 <= y0 || w.y0 >= y1) continue;
@@ -779,8 +779,20 @@ namespace MakeSchool.EditorTools.Generation
                     void Glass(float s0, float s1, float y_0, float y_1)
                     {
                         if (s1 - s0 < 0.05f || y_1 <= y_0 + 0.1f) return;
-                        Vector2 q0 = w.a + d * s0 + inN * (c.lining + 0.01f), q1 = w.a + d * s1 + inN * (c.lining + 0.01f);
-                        mb.Quad(SG, V3(q0, y_0), V3(q1, y_0), V3(q1, y_1), V3(q0, y_1), new Vector3(inN.x, 0, inN.y), Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                        // 바깥벽 안쪽면을 만들지 않는 곳(원통 계단실 안, 다른 실내 블록 안)에는 유리 면도 두지 않는다(계단에 걸림)
+                        int N = Mathf.Max(1, Mathf.CeilToInt((s1 - s0) / 0.1f)); float st = float.NaN;
+                        for (int i = 0; i <= N; i++)
+                        {
+                            float sx = s0 + (s1 - s0) * i / N;
+                            bool ok = i < N && Keep(w.a + d * (sx + (s1 - s0) / N / 2) + inN * (c.lining + 0.01f));
+                            if (ok && float.IsNaN(st)) st = sx;
+                            if (!ok && !float.IsNaN(st))
+                            {
+                                Vector2 q0 = w.a + d * st + inN * (c.lining + 0.01f), q1 = w.a + d * sx + inN * (c.lining + 0.01f);
+                                mb.Quad(SG, V3(q0, y_0), V3(q1, y_0), V3(q1, y_1), V3(q0, y_1), new Vector3(inN.x, 0, inN.y), Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                                st = float.NaN;
+                            }
+                        }
                     }
                     float cur = w.s0;
                     foreach (var g in cutsW) { Glass(cur, Mathf.Max(cur, g.a), ya, yb); Glass(Mathf.Max(cur, g.a), Mathf.Min(w.s1, g.b), Mathf.Max(ya, g.top), yb); cur = Mathf.Max(cur, Mathf.Min(w.s1, g.b)); }

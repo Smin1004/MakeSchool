@@ -59,6 +59,20 @@ namespace MakeSchool.EditorTools.Generation
             Tri(s, a, c, d, normal, ua, uc, ud);
         }
 
+        /// <summary>회전한 상자(가운데 center, 크기 size, 회전 rot). 윗면과 옆 4면, bottom이면 밑면도. 법선은 항상 바깥.</summary>
+        public void Box(int s, Vector3 center, Vector3 size, Quaternion rot, bool bottom = false)
+        {
+            Vector3 h = size * 0.5f;
+            Vector3 P(float x, float y, float z) => center + rot * new Vector3(x * h.x, y * h.y, z * h.z);
+            void F(Vector3 n, Vector3 a, Vector3 b, Vector3 c, Vector3 d, float su, float sv) => Quad(s, a, b, c, d, rot * n, Vector2.zero, new Vector2(su, 0), new Vector2(su, sv), new Vector2(0, sv));
+            F(Vector3.up, P(-1, 1, -1), P(1, 1, -1), P(1, 1, 1), P(-1, 1, 1), size.x, size.z);
+            F(Vector3.back, P(-1, -1, -1), P(1, -1, -1), P(1, 1, -1), P(-1, 1, -1), size.x, size.y);
+            F(Vector3.forward, P(1, -1, 1), P(-1, -1, 1), P(-1, 1, 1), P(1, 1, 1), size.x, size.y);
+            F(Vector3.left, P(-1, -1, 1), P(-1, -1, -1), P(-1, 1, -1), P(-1, 1, 1), size.z, size.y);
+            F(Vector3.right, P(1, -1, -1), P(1, -1, 1), P(1, 1, 1), P(1, 1, -1), size.z, size.y);
+            if (bottom) F(Vector3.down, P(-1, -1, 1), P(1, -1, 1), P(1, -1, -1), P(-1, -1, -1), size.x, size.z);
+        }
+
         /// <summary>외곽선 벽 띠. y0/y1은 꼭짓점별 높이가 같다고 가정. outward=false면 안쪽을 향함.</summary>
         public void Walls(int s, IList<Vector2> poly, float y0, float y1, bool outward = true)
         {

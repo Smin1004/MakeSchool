@@ -64,6 +64,32 @@ namespace MakeSchool.Tests
             Assert.AreEqual(1, Plan(Zone("main", 3, "격자 창", "")).placeholderFaces);
         }
 
+        static FacadePlan PlanWithPlaceholder(string zone, string exposure = "outer", string neighbor = "") => FacadePlan.Parse("{\"meta\":{\"version\":\"시험\"},\"buildings\":[{\"code\":\"" + Code
+            + "\",\"faces\":[" + (zone == null ? "" : "{\"face\":\"S\",\"status\":\"observed\",\"zones\":[" + zone + "]},")
+            + "{\"face\":\"N\",\"status\":\"placeholder\",\"zones\":[],\"walls\":[{\"block_id\":\"M\",\"edge\":2,\"x0\":20,\"z0\":10,\"x1\":0,\"z1\":10,\"exposure\":\"" + exposure + "\",\"neighbor_block_id\":\"" + neighbor + "\"}]}]}]}");
+
+        [Test]
+        public void PlaceholderWallsUseTheBuildingsObservedPatternScaledToLength()
+        {
+            // 관측 S: 3칸 / 20 m → N 20 m에도 3칸, 추정 표시
+            var plan = PlanWithPlaceholder(Zone("main", 3, "격자 창", ""));
+            var n = plan.walls.Single(w => w.face == "N");
+            Assert.IsTrue(n.estimated); Assert.AreEqual(FacadePlan.Kind.Bays, n.kind); Assert.AreEqual(3, n.bays);
+            StringAssert.StartsWith("추정(같은 건물 관측 패턴 적용", n.why);
+            Make(plan);
+            Assert.AreEqual(18, _res.windows, "S 3층×3 + N 3층×3");
+            Assert.IsTrue(Modules().Where(m => m.edge == 2).All(m => m.basis.StartsWith("추정 면")));
+
+            // 관측 패턴이 없으면 강의동 기본값(칸 3.6 m, 폭 비율 0.45)
+            var d = PlanWithPlaceholder(null).walls.Single();
+            Assert.AreEqual(0.45f, d.widthRatio, 1e-5f); StringAssert.Contains("강의동 기본값", d.why);
+            Make(PlanWithPlaceholder(null));
+            Assert.AreEqual(3 * 5, _res.windows, "(20 − 2×여백) / 3.6 m ≈ 5칸 × 3층");
+
+            // 가려진 벽은 창 없음
+            Assert.IsEmpty(PlanWithPlaceholder(Zone("main", 3, "격자 창", ""), "hidden").walls.Where(w => w.face == "N"));
+        }
+
         [Test]
         public void UnknownBaysBecomeOneRibbonPerFloor()
         {
@@ -253,19 +279,24 @@ namespace MakeSchool.Tests
             Assert.AreEqual(9, ap.steps);
         }
 
-        /// <summary>문·캐노피는 데이터 문장에 있을 때만: "유리" → 유리문, "캐노피" → 문 위 캐노피. 종류가 없으면 문 없음.</summary>
+        /// <summary>문·캐노피: 데이터 문장의 "유리"/"캐노피"를 따르고, 자료가 없는 출입구에도 유리문·캐노피를 추정으로 둔다(22단계).</summary>
         [Test]
-        public void DoorsAndCanopiesOnlyFromTheData()
+        public void DoorsAndCanopiesFromTheDataOrEstimated()
         {
             string e1 = "{\"x\":5,\"z\":-0.5,\"ground_y\":0,\"note\":\"유리 출입구 + 캐노피\"}", e2 = "{\"x\":15,\"z\":-0.5,\"ground_y\":0,\"note\":\"출입구\"}";
             Make(Plan(Zone("main", -1, "", "")), Main, e1 + "," + e2);
             var ms = Modules();
-            var door = ms.Single(m => m.kind.StartsWith("door"));
+            var doors = ms.Where(m => m.kind.StartsWith("door")).OrderBy(m => m.s).ToArray();
+            Assert.AreEqual(2, doors.Length); var door = doors[0];
             Assert.AreEqual("door_glass", door.kind); Assert.AreEqual("1", door.floor);
+            StringAssert.DoesNotContain("추정(문 종류", door.basis);
             var c = (door.GetComponent<MeshFilter>()?.sharedMesh ?? Shared(door)).bounds; var mid = door.transform.TransformPoint(c.center);
             Assert.AreEqual(5f, mid.x, 0.01f, "출입구 위치에 문 가운데"); Assert.AreEqual(0f, door.transform.position.y, 0.01f, "문 바닥 = 1층 바닥");
-            var canopy = ms.Single(m => m.kind == "canopy");
-            Assert.Greater(canopy.transform.position.y, door.height, "캐노피는 문 위");
+            Assert.AreEqual("door_glass", doors[1].kind); StringAssert.Contains("추정(문 종류 자료 없음", doors[1].basis);
+            var canopies = ms.Where(m => m.kind == "canopy").ToArray();
+            Assert.AreEqual(2, canopies.Length);
+            Assert.IsTrue(canopies.All(cn => cn.transform.position.y > door.height), "캐노피는 문 위");
+            Assert.AreEqual(1, canopies.Count(cn => cn.basis.Contains("추정(캐노피 자료 없음")));
             Assert.IsTrue(_res.notes.Any(n => n.Contains("(15.0, -0.5)") && n.Contains("문 종류 자료 없음")));
         }
 
