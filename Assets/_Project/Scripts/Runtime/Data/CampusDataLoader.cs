@@ -309,7 +309,7 @@ namespace MakeSchool.Data
                     var ps = new PathSpec
                     {
                         id = S(l, "osm_id", "id"), group = group, kind = S(l, "kind") ?? group, name = S(l, "name"), zone = S(l, "zone"), note = S(l, "note"),
-                        crossing = (bool?)l["crossing"] ?? false, widthM = F(l, "width_m"), riseM = F(l, "rise_m"), stepCount = l["step_count"] != null ? I(l, "step_count") : -1,
+                        crossing = (bool?)l["crossing"] ?? false, oneway = (bool?)l["oneway"] ?? false, widthM = F(l, "width_m"), riseM = F(l, "rise_m"), stepCount = l["step_count"] != null ? I(l, "step_count") : -1,
                     };
                     foreach (JObject p in Arr(l, "points")) ps.points.Add(new Vector3(F(p, "x"), F(p, "y") + corr, F(p, "z")));
                     if (ps.points.Count >= 2) m.paths.Add(ps);

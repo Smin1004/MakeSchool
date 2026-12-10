@@ -182,7 +182,7 @@ namespace MakeSchool.Data
     {
         public string id, group, kind, name, zone, note;   // group: roads | paths | stairs
         public List<Vector3> points = new();
-        public bool crossing;
+        public bool crossing, oneway;
         public float widthM = -1, riseM = float.NaN; public int stepCount = -1; // -1 = 미확보
         public Vector2 P(int i) => new(points[i].x, points[i].z);
     }
