@@ -13,6 +13,9 @@ import os
 import sys
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from user_streetview import SRC as SV  # noqa: E402
+
 GRID, OUT = sys.argv[1], sys.argv[2]
 d = json.load(open(os.path.join(OUT, 'campus_local.json'), encoding='utf-8'))
 env = json.load(open(os.path.join(OUT, 'environment.json'), encoding='utf-8'))
@@ -69,7 +72,7 @@ def P(x, z, y=None):
 
 def item(id, name, type, pts, source, conf, width=-1, width_conf='미확보', steps=-1, steps_conf='미확보', handrail='', handrail_conf='미확보',
          material='', material_conf='미확보', note='', pass_no=1, y_conf='관측 (VWorld 지형, 점 위치에서 읽음)', located=True):
-    if len(pts) > 1 and pts[0]['y'] > pts[-1]['y']:
+    if len(pts) > 1 and -1 not in (pts[0]['y'], pts[-1]['y']) and pts[0]['y'] > pts[-1]['y']:
         pts = pts[::-1]  # low end first
     ys = [p['y'] for p in pts if p['y'] != -1]
     length = sum(math.dist((a['x'], a['z']), (b['x'], b['z'])) for a, b in zip(pts, pts[1:])) if pts else -1
@@ -101,9 +104,10 @@ assert len(osm_steps) == sum(1 for s in env['stairs'] if s['id'].startswith('way
 # ---- already in environment.json (not OSM) ----
 for s in env['stairs']:
     if not s['id'].startswith('way/'):
-        items.append(item(s['id'], s['name'], 'stairs', [P(p['x'], p['z'], p['y']) for p in s['points']], 'environment.json ' + s['id'] + ', 로드뷰 A2·G1(comparison.md 5-2)', '관측 (위치는 추정 ±3 m)',
-                          width=7.0, width_conf='추정 (로드뷰 A2 시야각 약 20도, 거리 21 m 가정)',
-                          material='화강석', material_conf='관측 (공식 사진, 화면 인상)', handrail='난간벽', handrail_conf='관측 (공식 사진: 낮은 난간벽)',
+        items.append(item(s['id'], s['name'], 'stairs', [P(p['x'], p['z'], p['y']) for p in s['points']], 'environment.json ' + s['id'] + ', 로드뷰 A2·G1(comparison.md 5-2), ' + SV[2], '관측 (위치는 추정 ±3 m)',
+                          width=7.0, width_conf='추정 (로드뷰 A2 시야각 약 20도, 거리 21 m 가정. 거리뷰 2에서도 5~7 m로 보임)',
+                          steps=26, steps_conf='추정 (거리뷰 2에서 한 줄로 약 25단 보임 ±3, 오름 4.0 m / 0.15 = 27)',
+                          material='화강석', material_conf='관측 (공식 사진, 거리뷰 2, 화면 인상)', handrail='난간벽 + 금속 손잡이', handrail_conf='관측 (거리뷰 2: 양쪽 흰 석재 난간벽, 왼쪽 벽 위 금속 손잡이)',
                           note=s['note'] + '. 위치: ' + s['xz_conf']))
 for s in env['structures']:
     if s['id'] == 'structure/jideok_ramp':
@@ -128,11 +132,26 @@ OBSERVED = [
     item('obs/hocheon_se_deck', '호천관 남동쪽 광장 곡선 계단(데크)', 'deck_stairs', [P(55.0, 92.0), P(55.0, 85.0)],
          '항공사진(comparison.md 호천관 남동쪽 날개 = 건물 아님), 공식 사진 ' + PH + 'temp_1705206164519100.jpg(동쪽 끝 외부 계단·연결 다리)', '관측 (항공사진·공식 사진), 위치 추정 ±3 m',
          note='OSM 남동쪽 날개(B02 #279, hold) 자리의 밝은 포장 광장과 곡선 계단. 흥학관 쪽 데크와 연결 다리(structure/hocheon_bridge)로 이어짐. 높이는 지형 값이라 데크 높이와 다를 수 있음', pass_no=2),
-    item('obs/heunghak_sw', '흥학관 남서쪽 도로변 줄무늬 구간(계단 후보)', 'stairs', [P(0.5, 47.5), P(4.5, 53.0)],
-         SKY, '추정 (항공사진: 도로 가장자리를 따라 가로 줄무늬가 이어짐. 계단으로 보이나 배수 덮개·포장 무늬일 수 있음)',
-         width=1.7, width_conf='추정 (항공사진 띠 폭)', note='campus_local 흥학관 facade_notes의 "서측에 운동장 레벨로 오르는 대계단"이 이것인지는 미확인. 띠는 도로와 나란함', pass_no=2),
-    item('obs/nuri_south', '누리관 남쪽 1층 외부 계단', 'stairs', [], '로드뷰(facades.md 누리관 S면, 86길에서 북서쪽)', '관측 (로드뷰), 위치 미확보',
-         material='', note='다이아몬드 무늬 패널 옆 외부 계단. 누리관 S면(z 약 -74) 어딘가. 좌표 미확보라 생성 불가', pass_no=2, located=False),
+    item('sv/1_gate_stairs', '정문 남쪽 차로 동쪽 보행 계단(흰 난간벽)', 'stairs', [P(1.0, 48.0, 0.3), P(-3.0, 33.0, -1)],
+         SV[1] + ', ' + SKY, '관측 (거리뷰 1, 항공사진 줄무늬), 위치 추정 ±5 m', handrail='난간벽', handrail_conf='관측 (흰 석재 난간벽이 양쪽에 있음)',
+         material='석재 난간벽, 디딤판 미확인', material_conf='관측 (화면 인상)',
+         note='차단기 너머 남쪽으로 오르는 차로의 왼쪽(동쪽)에 나란히 놓인 계단. 아래 끝은 도로 높이(0.3). 위 끝 높이는 미확보: 지형 격자가 운동장 서쪽 단차(0.3 -> 12)와 섞여 읽을 수 없음. '
+              '항공사진의 도로변 줄무늬(0.5~4.5, 47.5~53)가 이 계단 아래쪽으로 보임', pass_no=1),
+    item('sv/1_driveway', '정문 남쪽 차량 경사 진입로(차단기 뒤)', 'ramp', [P(-2.1, 42.8), P(-11.6, 22.0), P(-24.1, 14.7)],
+         SV[1] + ', OSM way/1416050578 선(태그는 footway)', '관측 (거리뷰 1), 위치 OSM ±3 m', width=6.0, width_conf='추정 (거리뷰 1: 차로 1개 + 보도 폭)',
+         material='아스팔트·보도블록', material_conf='관측 (화면 인상)',
+         note='차단기(노랑·검정 바) 뒤에서 남쪽으로 오르는 차로. 차로 접근 경로. 지형 격자로는 z 23 근처까지 거의 평탄하게 나오므로 실제 기울기는 사진보다 작게 읽힘', pass_no=1),
+    item('sv/3_pilotis_stairs', '누리관 필로티 통로 동쪽 계단', 'stairs', [P(-62.5, -74.0), P(-57.0, -69.0, round(ground(-62.5, -74.0) + 2.1, 1))],
+         SV[3], '관측 (거리뷰 3), 위치 추정 ±5 m', width=3.0, width_conf='추정 (사진: 2~3명이 나란히 오름)', steps=14, steps_conf='추정 (사진에서 보이는 단 약 14, ±3)',
+         handrail='금속 손잡이', handrail_conf='관측 (가운데·양옆 금속 손잡이)', material='석재 디딤판', material_conf='관측 (화면 인상)',
+         note='필로티 통로 입구 오른쪽(동쪽)에서 북동쪽으로 오름. 위 끝 높이 = 아래 지형 + 14단 x 0.15 m(추정). 거리뷰 4의 누리관 옆 계단과 같은 계단일 수 있음', pass_no=1,
+         y_conf='아래 = 지형, 위 = 단 수로 추정'),
+    item('sv/4_nuri_side_stairs', '누리관 남쪽 길가 계단(다이아몬드 무늬 석판 옆)', 'stairs', [P(-67.5, -75.5), P(-67.0, -72.5, round(ground(-67.5, -75.5) + 1.2, 1))],
+         SV[4] + ', facades.md 누리관 S면(로드뷰)', '관측 (거리뷰 4, 이전 로드뷰), 위치 추정 ±5 m', width=3.0, width_conf='추정 (사진)',
+         steps=8, steps_conf='추정 (사진에서 보이는 단 약 8, ±2)', handrail='금속 손잡이', handrail_conf='관측 (계단 오른쪽 금속 손잡이)',
+         material='석재', material_conf='관측 (화면 인상)',
+         note='86길 끝 북쪽 길가에서 누리관 탑 아래(필로티 통로 입구) 쪽으로 오르는 계단. 옆에 다이아몬드 무늬 석판(사인 벽). 이전 obs/nuri_south(좌표 없음)를 대신함', pass_no=1,
+         y_conf='아래 = 지형, 위 = 단 수로 추정'),
 ]
 items += OBSERVED
 

@@ -7,9 +7,9 @@
   "calc_rule": "OSM footway/path를 1 m마다 지형 Y로 읽어 3 m 구간 기울기가 0.12 이상인 연속 구간 중 오르내림이 0.5 m 이상인 것. 기울기 0.25 이상은 stairs, 그 아래는 stairs_or_ramp. 건물 외곽선 안과 캠퍼스 밖은 뺌. 이미 있는 항목에서 4 m 안이면 뺌. 출입구 후보: 출입구 점 지형과 가장 가까운 층 바닥의 차가 0.5~3 m",
   "fields": "points = 중심선(아래 끝 → 위 끝), y = 그 점의 높이. width_m·handrail·material은 관측이 없으면 비움(-1, \"\"). type: stairs, ramp, stairs_or_ramp(구분 못 함), entrance_steps_or_ramp, deck_stairs. pass_no: 1 = OSM·계산, 2 = 화면 대조. conf_class: 관측(사진·항공·로드뷰·OSM에서 계단이 보임, 위치는 따로 적음) / 추정 / 추정(높이차 계산). located=false는 좌표가 없어 생성 불가",
   "counts": {
-   "관측": 7,
-   "추정": 1,
-   "추정(높이차 계산)": 21
+   "관측": 10,
+   "추정": 0,
+   "추정(높이차 계산)": 19
   }
  },
  "items": [
@@ -73,20 +73,20 @@
     }
    ],
    "width_m": 7.0,
-   "width_conf": "추정 (로드뷰 A2 시야각 약 20도, 거리 21 m 가정)",
+   "width_conf": "추정 (로드뷰 A2 시야각 약 20도, 거리 21 m 가정. 거리뷰 2에서도 5~7 m로 보임)",
    "low_y": 0.3,
    "high_y": 4.3,
    "y_conf": "관측 (VWorld 지형, 점 위치에서 읽음)",
    "rise_m": 4.0,
    "length_m": 14.2,
    "slope": 0.28,
-   "step_count": -1,
-   "step_count_conf": "미확보",
-   "handrail": "난간벽",
-   "handrail_conf": "관측 (공식 사진: 낮은 난간벽)",
+   "step_count": 26,
+   "step_count_conf": "추정 (거리뷰 2에서 한 줄로 약 25단 보임 ±3, 오름 4.0 m / 0.15 = 27)",
+   "handrail": "난간벽 + 금속 손잡이",
+   "handrail_conf": "관측 (거리뷰 2: 양쪽 흰 석재 난간벽, 왼쪽 벽 위 금속 손잡이)",
    "material": "화강석",
-   "material_conf": "관측 (공식 사진, 화면 인상)",
-   "source": "environment.json stairs/grand, 로드뷰 A2·G1(comparison.md 5-2)",
+   "material_conf": "관측 (공식 사진, 거리뷰 2, 화면 인상)",
+   "source": "environment.json stairs/grand, 로드뷰 A2·G1(comparison.md 5-2), 사용자 제공 거리뷰 2(2026-02 촬영)",
    "conf": "관측 (위치는 추정 ±3 m)",
    "note": "공식 사진에서 여러 단으로 나뉜 넓은 화강석 계단과 낮은 난간벽이 보임. 위치: 추정 (로드뷰 2시점 교차, ±3 m). 모양은 OSM 보도 way/1416050580 앞부분을 평행 이동",
    "pass_no": 1,
@@ -241,66 +241,156 @@
    "conf_class": "관측"
   },
   {
-   "id": "obs/heunghak_sw",
-   "name": "흥학관 남서쪽 도로변 줄무늬 구간(계단 후보)",
+   "id": "sv/1_gate_stairs",
+   "name": "정문 남쪽 차로 동쪽 보행 계단(흰 난간벽)",
    "type": "stairs",
    "located": true,
    "points": [
     {
-     "x": 0.5,
+     "x": 1.0,
      "y": 0.3,
-     "z": 47.5
+     "z": 48.0
     },
     {
-     "x": 4.5,
-     "y": 0.9,
-     "z": 53.0
+     "x": -3.0,
+     "y": -1,
+     "z": 33.0
     }
    ],
-   "width_m": 1.7,
-   "width_conf": "추정 (항공사진 띠 폭)",
-   "low_y": 0.3,
-   "high_y": 0.9,
-   "y_conf": "관측 (VWorld 지형, 점 위치에서 읽음)",
-   "rise_m": 0.6,
-   "length_m": 6.8,
-   "slope": 0.09,
-   "step_count": -1,
-   "step_count_conf": "미확보",
-   "handrail": "",
-   "handrail_conf": "미확보",
-   "material": "",
-   "material_conf": "미확보",
-   "source": "카카오맵 스카이뷰 레벨 0(8 px/m), 2026-12-10 화면으로만 봄(저장 안 함)",
-   "conf": "추정 (항공사진: 도로 가장자리를 따라 가로 줄무늬가 이어짐. 계단으로 보이나 배수 덮개·포장 무늬일 수 있음)",
-   "note": "campus_local 흥학관 facade_notes의 \"서측에 운동장 레벨로 오르는 대계단\"이 이것인지는 미확인. 띠는 도로와 나란함",
-   "pass_no": 2,
-   "conf_class": "추정"
-  },
-  {
-   "id": "obs/nuri_south",
-   "name": "누리관 남쪽 1층 외부 계단",
-   "type": "stairs",
-   "located": false,
-   "points": [],
    "width_m": -1,
    "width_conf": "미확보",
-   "low_y": -1,
-   "high_y": -1,
+   "low_y": 0.3,
+   "high_y": 0.3,
    "y_conf": "관측 (VWorld 지형, 점 위치에서 읽음)",
    "rise_m": -1,
-   "length_m": -1,
+   "length_m": 15.5,
    "slope": -1,
    "step_count": -1,
    "step_count_conf": "미확보",
+   "handrail": "난간벽",
+   "handrail_conf": "관측 (흰 석재 난간벽이 양쪽에 있음)",
+   "material": "석재 난간벽, 디딤판 미확인",
+   "material_conf": "관측 (화면 인상)",
+   "source": "사용자 제공 거리뷰 1(2026-02 촬영), 카카오맵 스카이뷰 레벨 0(8 px/m), 2026-12-10 화면으로만 봄(저장 안 함)",
+   "conf": "관측 (거리뷰 1, 항공사진 줄무늬), 위치 추정 ±5 m",
+   "note": "차단기 너머 남쪽으로 오르는 차로의 왼쪽(동쪽)에 나란히 놓인 계단. 아래 끝은 도로 높이(0.3). 위 끝 높이는 미확보: 지형 격자가 운동장 서쪽 단차(0.3 -> 12)와 섞여 읽을 수 없음. 항공사진의 도로변 줄무늬(0.5~4.5, 47.5~53)가 이 계단 아래쪽으로 보임",
+   "pass_no": 1,
+   "conf_class": "관측"
+  },
+  {
+   "id": "sv/1_driveway",
+   "name": "정문 남쪽 차량 경사 진입로(차단기 뒤)",
+   "type": "ramp",
+   "located": true,
+   "points": [
+    {
+     "x": -2.1,
+     "y": 0.3,
+     "z": 42.8
+    },
+    {
+     "x": -11.6,
+     "y": 2.2,
+     "z": 22.0
+    },
+    {
+     "x": -24.1,
+     "y": 4.8,
+     "z": 14.7
+    }
+   ],
+   "width_m": 6.0,
+   "width_conf": "추정 (거리뷰 1: 차로 1개 + 보도 폭)",
+   "low_y": 0.3,
+   "high_y": 4.8,
+   "y_conf": "관측 (VWorld 지형, 점 위치에서 읽음)",
+   "rise_m": 4.5,
+   "length_m": 37.3,
+   "slope": 0.12,
+   "step_count": -1,
+   "step_count_conf": "미확보",
    "handrail": "",
    "handrail_conf": "미확보",
-   "material": "",
-   "material_conf": "미확보",
-   "source": "로드뷰(facades.md 누리관 S면, 86길에서 북서쪽)",
-   "conf": "관측 (로드뷰), 위치 미확보",
-   "note": "다이아몬드 무늬 패널 옆 외부 계단. 누리관 S면(z 약 -74) 어딘가. 좌표 미확보라 생성 불가",
-   "pass_no": 2,
+   "material": "아스팔트·보도블록",
+   "material_conf": "관측 (화면 인상)",
+   "source": "사용자 제공 거리뷰 1(2026-02 촬영), OSM way/1416050578 선(태그는 footway)",
+   "conf": "관측 (거리뷰 1), 위치 OSM ±3 m",
+   "note": "차단기(노랑·검정 바) 뒤에서 남쪽으로 오르는 차로. 차로 접근 경로. 지형 격자로는 z 23 근처까지 거의 평탄하게 나오므로 실제 기울기는 사진보다 작게 읽힘",
+   "pass_no": 1,
+   "conf_class": "관측"
+  },
+  {
+   "id": "sv/3_pilotis_stairs",
+   "name": "누리관 필로티 통로 동쪽 계단",
+   "type": "stairs",
+   "located": true,
+   "points": [
+    {
+     "x": -62.5,
+     "y": 10.2,
+     "z": -74.0
+    },
+    {
+     "x": -57.0,
+     "y": 12.3,
+     "z": -69.0
+    }
+   ],
+   "width_m": 3.0,
+   "width_conf": "추정 (사진: 2~3명이 나란히 오름)",
+   "low_y": 10.2,
+   "high_y": 12.3,
+   "y_conf": "아래 = 지형, 위 = 단 수로 추정",
+   "rise_m": 2.1,
+   "length_m": 7.4,
+   "slope": 0.28,
+   "step_count": 14,
+   "step_count_conf": "추정 (사진에서 보이는 단 약 14, ±3)",
+   "handrail": "금속 손잡이",
+   "handrail_conf": "관측 (가운데·양옆 금속 손잡이)",
+   "material": "석재 디딤판",
+   "material_conf": "관측 (화면 인상)",
+   "source": "사용자 제공 거리뷰 3(2026-03 촬영)",
+   "conf": "관측 (거리뷰 3), 위치 추정 ±5 m",
+   "note": "필로티 통로 입구 오른쪽(동쪽)에서 북동쪽으로 오름. 위 끝 높이 = 아래 지형 + 14단 x 0.15 m(추정). 거리뷰 4의 누리관 옆 계단과 같은 계단일 수 있음",
+   "pass_no": 1,
+   "conf_class": "관측"
+  },
+  {
+   "id": "sv/4_nuri_side_stairs",
+   "name": "누리관 남쪽 길가 계단(다이아몬드 무늬 석판 옆)",
+   "type": "stairs",
+   "located": true,
+   "points": [
+    {
+     "x": -67.5,
+     "y": 10.1,
+     "z": -75.5
+    },
+    {
+     "x": -67.0,
+     "y": 11.3,
+     "z": -72.5
+    }
+   ],
+   "width_m": 3.0,
+   "width_conf": "추정 (사진)",
+   "low_y": 10.1,
+   "high_y": 11.3,
+   "y_conf": "아래 = 지형, 위 = 단 수로 추정",
+   "rise_m": 1.2,
+   "length_m": 3.0,
+   "slope": 0.39,
+   "step_count": 8,
+   "step_count_conf": "추정 (사진에서 보이는 단 약 8, ±2)",
+   "handrail": "금속 손잡이",
+   "handrail_conf": "관측 (계단 오른쪽 금속 손잡이)",
+   "material": "석재",
+   "material_conf": "관측 (화면 인상)",
+   "source": "사용자 제공 거리뷰 4(2026-06 촬영), facades.md 누리관 S면(로드뷰)",
+   "conf": "관측 (거리뷰 4, 이전 로드뷰), 위치 추정 ±5 m",
+   "note": "86길 끝 북쪽 길가에서 누리관 탑 아래(필로티 통로 입구) 쪽으로 오르는 계단. 옆에 다이아몬드 무늬 석판(사인 벽). 이전 obs/nuri_south(좌표 없음)를 대신함",
+   "pass_no": 1,
    "conf_class": "관측"
   },
   {
@@ -569,43 +659,6 @@
    "located": true,
    "points": [
     {
-     "x": -24.1,
-     "y": 4.8,
-     "z": 14.7
-    },
-    {
-     "x": -29.6,
-     "y": 7.0,
-     "z": 2.9
-    }
-   ],
-   "width_m": -1,
-   "width_conf": "미확보",
-   "low_y": 4.8,
-   "high_y": 7.0,
-   "y_conf": "관측 계산 (VWorld 지형)",
-   "rise_m": 2.2,
-   "length_m": 13.0,
-   "slope": 0.17,
-   "step_count": -1,
-   "step_count_conf": "미확보 (경사로일 수 있음)",
-   "handrail": "",
-   "handrail_conf": "미확보",
-   "material": "",
-   "material_conf": "미확보",
-   "source": "OSM way/1416050564 선 + VWorld 지형",
-   "conf": "추정(높이차 계산)",
-   "note": "평균 기울기 0.17 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1,
-   "conf_class": "추정(높이차 계산)"
-  },
-  {
-   "id": "calc/09",
-   "name": "way/1416050564 footway 위 높이차 구간",
-   "type": "stairs_or_ramp",
-   "located": true,
-   "points": [
-    {
      "x": -18.3,
      "y": 3.4,
      "z": 27.4
@@ -637,7 +690,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/10",
+   "id": "calc/09",
    "name": "way/1416050564 footway 위 높이차 구간",
    "type": "stairs_or_ramp",
    "located": true,
@@ -674,7 +727,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/11",
+   "id": "calc/10",
    "name": "way/1416050569 footway 위 높이차 구간",
    "type": "stairs_or_ramp",
    "located": true,
@@ -711,7 +764,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/12",
+   "id": "calc/11",
    "name": "way/1416050569 footway 위 높이차 구간",
    "type": "stairs",
    "located": true,
@@ -748,7 +801,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/13",
+   "id": "calc/12",
    "name": "way/1416050570 footway 위 높이차 구간",
    "type": "stairs",
    "located": true,
@@ -785,7 +838,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/14",
+   "id": "calc/13",
    "name": "way/1416050570 footway 위 높이차 구간",
    "type": "stairs_or_ramp",
    "located": true,
@@ -822,7 +875,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/15",
+   "id": "calc/14",
    "name": "way/1416050570 footway 위 높이차 구간",
    "type": "stairs",
    "located": true,
@@ -859,7 +912,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/16",
+   "id": "calc/15",
    "name": "way/1416050572 footway 위 높이차 구간",
    "type": "stairs_or_ramp",
    "located": true,
@@ -896,7 +949,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/17",
+   "id": "calc/16",
    "name": "way/1416050572 footway 위 높이차 구간",
    "type": "stairs_or_ramp",
    "located": true,
@@ -933,7 +986,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/18",
+   "id": "calc/17",
    "name": "way/1416050575 footway 위 높이차 구간",
    "type": "stairs_or_ramp",
    "located": true,
@@ -970,7 +1023,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/19",
+   "id": "calc/18",
    "name": "way/1416050576 footway 위 높이차 구간",
    "type": "stairs_or_ramp",
    "located": true,
@@ -1003,43 +1056,6 @@
    "source": "OSM way/1416050576 선 + VWorld 지형",
    "conf": "추정(높이차 계산)",
    "note": "평균 기울기 0.22 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1,
-   "conf_class": "추정(높이차 계산)"
-  },
-  {
-   "id": "calc/20",
-   "name": "way/1416050578 footway 위 높이차 구간",
-   "type": "stairs",
-   "located": true,
-   "points": [
-    {
-     "x": -9.1,
-     "y": 0.4,
-     "z": 27.4
-    },
-    {
-     "x": -11.2,
-     "y": 2.4,
-     "z": 22.9
-    }
-   ],
-   "width_m": -1,
-   "width_conf": "미확보",
-   "low_y": 0.4,
-   "high_y": 2.4,
-   "y_conf": "관측 계산 (VWorld 지형)",
-   "rise_m": 2.0,
-   "length_m": 5.0,
-   "slope": 0.4,
-   "step_count": 13,
-   "step_count_conf": "추정 (단 높이 0.15 m 가정)",
-   "handrail": "",
-   "handrail_conf": "미확보",
-   "material": "",
-   "material_conf": "미확보",
-   "source": "OSM way/1416050578 선 + VWorld 지형",
-   "conf": "추정(높이차 계산)",
-   "note": "평균 기울기 0.39 (계단으로 봄). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
    "pass_no": 1,
    "conf_class": "추정(높이차 계산)"
   },
