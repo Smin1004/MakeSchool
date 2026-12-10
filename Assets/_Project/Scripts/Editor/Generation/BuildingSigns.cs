@@ -26,6 +26,8 @@ namespace MakeSchool.EditorTools.Generation
         public class Glyph { public char ch; public int x, y, w, h; public float minX, maxX, minY, maxY, advance; }
         public class Placed { public string code, text, face, block, basis; public Vector3 center; public Vector3 normal; public float width, height; public Color color; }
         public static readonly Dictionary<string, Placed> Last = new();
+        /// <summary>생성 중인 건물의 (블록, 변) → 관측 벽 색(팔레트). 원통 = 변 −2. 간판 대비 검사용.</summary>
+        public static readonly Dictionary<(string, int), Color> WallColors = new();
 
         static JObject _cfg;
         static JObject Cfg => _cfg ??= JObject.Parse(File.ReadAllText(Path.Combine(ProjectPaths.RepoRoot, DefaultsJson)));
@@ -56,7 +58,7 @@ namespace MakeSchool.EditorTools.Generation
 
             // 벽 면: 원통이면 그 방향의 원호, 아니면 그 방향을 가장 잘 향하는 가장 긴 변
             Vector2 F = FaceDir(face);
-            System.Func<float, (Vector2 p, Vector2 n)> Surf; float halfLen; string where;
+            System.Func<float, (Vector2 p, Vector2 n)> Surf; float halfLen; string where; int edgeKey = -2;
             float off = D("standoff_m");
             if (k.shape == "cylinder" || k.shape == "ring")
             {
@@ -82,7 +84,7 @@ namespace MakeSchool.EditorTools.Generation
                 if (best < 0) { notes.Add($"간판: {k.id}에 {face}쪽을 향한 벽 없음 → 간판 없음"); return; }
                 Vector2 e0 = o[best], e1 = o[(best + 1) % o.Count], mid = (e0 + e1) / 2;
                 var right = Right(bn); var nn = bn;
-                Surf = x => (mid + right * x, nn); halfLen = bestLen / 2; where = $"{k.id} 변 {best}({bestLen:0.0} m)";
+                Surf = x => (mid + right * x, nn); halfLen = bestLen / 2; where = $"{k.id} 변 {best}({bestLen:0.0} m)"; edgeKey = best;
             }
             if (width > 2 * halfLen - 0.4f) { notes.Add($"간판: 글자 폭 {width:0.0} m가 벽({2 * halfLen:0.0} m)보다 넓음 → 간판 없음"); return; }
 
@@ -100,6 +102,18 @@ namespace MakeSchool.EditorTools.Generation
             }
 
             var col = ColorOf((string)s["color"], out string colWhy);
+            // 23단계: 글자와 그 벽(관측 팔레트 색)의 명도 대비가 낮으면 밝은 금속 톤(추정)으로
+            if (WallColors.TryGetValue((k.id, edgeKey), out var wc))
+            {
+                float ratio = Contrast(col, wc);
+                if (ratio < D("min_contrast_ratio"))
+                {
+                    var lm = FacadeConfig.Hex((string)Cfg["low_contrast_color"]);
+                    colWhy += $" → 벽 #{ColorUtility.ToHtmlStringRGB(wc)}과 대비 {ratio:0.0}:1 < {D("min_contrast_ratio")}:1이라 밝은 금속 톤 {(string)Cfg["low_contrast_color"]}(추정, 대비 {Contrast(lm, wc):0.0}:1)";
+                    col = lm;
+                }
+            }
+            if (s["color_note"] != null || ((string)s["color"] ?? "").Contains("사진에서는")) colWhy += " / 사진마다 글자·띠 색 기록이 다름: \"" + (string)s["color"] + "\"";
             var mesh = new Mesh { name = $"{b.code}_Sign" }; var V = new List<Vector3>(); var N = new List<Vector3>(); var UV = new List<Vector2>(); var T = new List<int>();
             int layers = Mathf.Max(1, (int)D("layers")); float thick = D("thickness_m");
             float pen = cx - width / 2;
@@ -164,6 +178,13 @@ namespace MakeSchool.EditorTools.Generation
             foreach (var cw in Cfg["color_words"])
                 if (seg.Contains((string)cw[0])) { why = $"\"{seg.Trim()}\" → '{(string)cw[0]}' {(string)cw[1]}(추정)"; return FacadeConfig.Hex((string)cw[1]); }
             why = $"\"{text}\"에서 글자 색 낱말 없음 → 기본 {(string)Cfg["default_color"]}(추정)"; return FacadeConfig.Hex((string)Cfg["default_color"]);
+        }
+
+        /// <summary>WCAG 상대 명도 대비(1~21).</summary>
+        public static float Contrast(Color a, Color b)
+        {
+            float L(Color c) => 0.2126f * c.linear.r + 0.7152f * c.linear.g + 0.0722f * c.linear.b;
+            float x = L(a), y = L(b); return (Mathf.Max(x, y) + 0.05f) / (Mathf.Min(x, y) + 0.05f);
         }
 
         static Material Material(Color c, Texture2D tex)

@@ -103,7 +103,7 @@ namespace MakeSchool.EditorTools.Generation
             return mb.ToMesh(name);
         }
 
-        /// <summary>건물 프리팹 아래에 계단(충돌체 포함)과, 오르는 높이가 1 m 넘으면 양옆 난간(공용 모듈)을 둔다.</summary>
+        /// <summary>건물 프리팹 아래에 계단(충돌체 포함)과, 계단이면 양옆 난간(23단계, 이전에는 1 m 넘을 때만)(공용 모듈)을 둔다.</summary>
         public static void Place(Plan p, Transform parent, Vector3 pivot, List<Mesh> meshes, int idx)
         {
             var mesh = Build(p, pivot, $"{p.code}_Approach_{idx}"); meshes.Add(mesh);
@@ -112,7 +112,7 @@ namespace MakeSchool.EditorTools.Generation
             go.AddComponent<MeshRenderer>().sharedMaterial = GreyboxMaterials.Stairs;
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
-            if (p.doorY - p.footY <= 1f) return;
+            if (p.steps <= 0) return; // 23단계: 문 앞 계단은 모두 양옆 난간(가정, 이전에는 1 m 넘을 때만)
             var dm = FacadeModules.D; var railMat = GreyboxMaterials.Get("Railing", FacadeConfig.DefaultFrame, 0.3f);
             Vector2 sideN = new Vector2(-p.dir.y, p.dir.x);
             foreach (float s in new[] { 1f, -1f })
@@ -122,7 +122,7 @@ namespace MakeSchool.EditorTools.Generation
                 Vector2 p0 = p.foot + off, p1 = p.top + off;
                 var dir3 = new Vector3(p1.x - p0.x, 0, p1.y - p0.y).normalized;
                 FacadeModules.Place(go.transform, new Vector3(p0.x, p.footY, p0.y) - pivot, Quaternion.LookRotation(Vector3.Cross(dir3, Vector3.up), Vector3.up), FacadeModules.Railing(p.run, p.doorY - p.footY), new[] { railMat },
-                    new MakeSchool.Buildings.FacadeModule { kind = "railing", blockId = p.blockId, floor = "", edge = -1, s = 0, width = p.run, height = dm.railH, basis = $"문 앞 외부 계단(추정): 높이 {p.doorY - p.footY:0.0} m > 1 m → 양옆 난간(가정). 치수 추정(임시)" },
+                    new MakeSchool.Buildings.FacadeModule { kind = "railing", blockId = p.blockId, floor = "", edge = -1, s = 0, width = p.run, height = dm.railH, basis = $"문 앞 외부 계단(추정): 높이 {p.doorY - p.footY:0.0} m, 계단 양옆 난간(가정, 23단계). 치수 추정(임시)" },
                     $"Railing_{(s > 0 ? "L" : "R")}");
             }
         }

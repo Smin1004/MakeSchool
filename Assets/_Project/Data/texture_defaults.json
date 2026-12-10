@@ -10,7 +10,11 @@
     "forest_floor": { "asset": "Ground037",   "size_m": 6.0, "normal_strength": 0.6, "real_color_srgb": "#4E5534" },
     "urban":    { "asset": "Concrete034",     "size_m": 4.0, "normal_strength": 0.4, "real_color_srgb": "#7F7F7B" },
     "concrete": { "asset": "Concrete034",     "size_m": 3.0, "normal_strength": 0.5, "real_color_srgb": "#A09E96" },
-    "stone":    { "asset": "Tiles143",        "size_m": 2.4, "normal_strength": 0.6, "real_color_srgb": "#A8A296" }
+    "stone":    { "asset": "Tiles143",        "size_m": 2.4, "normal_strength": 0.6, "real_color_srgb": "#A8A296" },
+    "bark":     { "asset": "Bark012",         "size_m": 1.2, "normal_strength": 0.8, "real_color_srgb": "#5B4A3B" },
+    "foliage":  { "asset": "ScatteredLeaves007", "size_m": 1.6, "normal_strength": 0.7, "real_color_srgb": "#4F6B34" },
+    "foliage_conifer": { "asset": "ScatteredLeaves007", "size_m": 1.2, "normal_strength": 0.7, "real_color_srgb": "#33492B" },
+    "foliage_shrub": { "asset": "ScatteredLeaves007", "size_m": 1.0, "normal_strength": 0.7, "real_color_srgb": "#5B7640" }
   },
   "greybox": {
     "Road": "asphalt",
@@ -22,8 +26,15 @@
     "GroundPaved": "paving",
     "GroundForest": "forest_floor",
     "GroundUrban": "urban",
-    "RetainingWall": "concrete"
+    "RetainingWall": "concrete",
+    "Trunk": "bark",
+    "Stairs": "concrete",
+    "RoadCurb": "concrete",
+    "Foliage": "foliage",
+    "FoliageConifer": "foliage_conifer",
+    "FoliageShrub": "foliage_shrub"
   },
+  "tree_note": "23단계 나무: 줄기 = Bark012(참나무 수피), 잎 = ScatteredLeaves007(바닥에 흩어진 낙엽 사진이지만 밝기만 써서 잎 덩어리 질감으로 씀, 색은 real_color_srgb 녹색으로 틴트). 수종별 색은 추정(임시). ambientCG에 초록 수관 질감이 없어 이렇게 함.",
   "real_color_note": "real_color_srgb = 바닥(그레이박스 경로: Road·Footway·Pitch·Ground·RetainingWall)에 쓰는 실제 색. 항공사진 화면 대조로 평균색을 읽지 않았고, 일반적인 재료 색(아스팔트 중간 회색, 보도블록 밝은 회갈색, 잔디 녹색, 흙 갈색, 풀 섞인 땅 녹갈색, 콘크리트 회색)의 sRGB 값을 추정(임시)으로 넣었다. 그레이박스 대표색(코드의 GreyboxMaterials)은 텍스처가 없을 때만 쓰며 따로 둔다. 입면(stone·concrete 키워드)은 material_palette.json의 관측 색을 그대로 쓰고 real_color는 쓰지 않는다.",
   "greybox_note": "Road·Footway = OSM 도로·보도(재질 태그 없음, 아스팔트·보도블록은 가정). Pitch = 대운동장, environment.json pitch.surface '잔디'(관측). Ground = 지형(피복 미확보). 20단계부터 기본값을 맨흙(soil) 대신 '잔디/풀 섞인 땅'(grass_mixed = Ground037 + 녹갈색, 추정(임시))으로 둔다. P0의 지면 피복 분류(잔디·맨흙·포장·숲 폴리곤)가 오면 폴리곤별 종류로 바꾼다. GroundGrass·GroundSoil·GroundPaved·GroundForest = environment.json ground_cover(P0 항공사진 판독, 8e582b8) 잔디·관목 / 맨흙 / 포장 / 숲 구역의 지형. 포장은 material_note(밝은·짙은 회색 격자 블록, 마름모 무늬 블록)를 따라 보도블록(PavingStones152). 숲 바닥 = 풀 섞인 땅보다 어두운 녹갈색(forest_floor, 추정(임시)). GroundUrban = 캠퍼스 경계(OSM campus_boundary) 밖 지형과 그 너머 원경 고리(21단계). 아파트·도로가 섞인 시가지라 잔디 대신 콘크리트·아스팔트 중간 회색(urban, Concrete034 + #7F7F7B, 추정(임시)). OSM 도로·보도는 그 위에 그대로. RetainingWall = 옹벽(environment.json walls 중 1곳 '콘크리트', 나머지는 가정).",
   "facade_keywords": [

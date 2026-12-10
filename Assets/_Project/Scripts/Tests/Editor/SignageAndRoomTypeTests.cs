@@ -34,6 +34,8 @@ namespace MakeSchool.Tests
             Assert.AreEqual(Hex("#F1F1EE"), BuildingSigns.ColorOf("흰 글자, 파란 원통 벽 위", out _));
             Assert.AreEqual(Hex("#36475C"), BuildingSigns.ColorOf("어두운 회청색 글자, 흰 벽 위", out _), "벽 색 '흰'이 아니라 글자 색");
             Assert.AreEqual(Hex("#2F3236"), BuildingSigns.ColorOf("흰 원형 엠블럼 + 글자 한 줄. 정문 사진에서는 밝은 띠 위 어두운 글자로, 학생회관 사진(배경)에서는 짙은 띠 위 흰 글자로 보임", out _), "엠블럼 색이 아니라 정문 사진의 글자 색");
+            Assert.Less(BuildingSigns.Contrast(Hex("#2F3236"), Hex("#3B3E42")), 2f, "흥학관: 어두운 글자 + 짙은 띠 → 대비 낮음(밝은 금속 톤으로 바꿈)");
+            Assert.Greater(BuildingSigns.Contrast(Hex("#C9CDD2"), Hex("#3B3E42")), 4f);
         }
 
         [Test]

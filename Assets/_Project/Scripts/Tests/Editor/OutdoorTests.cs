@@ -29,9 +29,13 @@ namespace MakeSchool.Tests
         {
             var (a, _) = OutdoorGenerator.Tree(C, Vector3.zero, 4f, true);
             Assert.AreEqual(4f * C.heightPerCrownEvergreen, a.bounds.max.y, 1e-3f);
-            Assert.AreEqual(4f, a.bounds.size.x, 0.05f, "수관 지름 = 데이터");
-            var (b, _) = OutdoorGenerator.Tree(C, Vector3.zero, 4f, false);
-            Assert.AreEqual(4f * C.heightPerCrownOther, b.bounds.max.y, 0.05f);
+            float CrownR(Mesh m) { var tri = m.GetTriangles(1).Concat(m.GetTriangles(2)).ToArray(); return tri.Max(i => new Vector2(m.vertices[i].x, m.vertices[i].z).magnitude); }
+            Assert.AreEqual(2f, CrownR(a), 1e-3f, "수관 반지름 = 데이터 지름/2 (침엽 덩어리)");
+            var (b, b1) = OutdoorGenerator.Tree(C, Vector3.zero, 4f, false);
+            Assert.AreEqual(4f * C.heightPerCrownOther, b.bounds.max.y, 1e-3f);
+            Assert.AreEqual(2f, CrownR(b), 1e-3f, "활엽 덩어리");
+            Assert.AreEqual(TreeBuilder.Subs, b.subMeshCount); Assert.Greater(b.GetTriangles(0).Length, b1.GetTriangles(0).Length, "가까이만 가지");
+            Assert.Less(b1.triangles.Length, b.triangles.Length, "LOD1은 단순");
         }
 
         [Test]

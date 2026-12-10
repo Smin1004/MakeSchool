@@ -61,13 +61,27 @@ namespace MakeSchool.EditorTools.Generation
                 string n = "Stairs_" + g.Key.Replace('/', '_');
                 Place(n, mb.ToMesh(n), GreyboxMaterials.Stairs, true);
             }
-            // 계단 난간(공용 모듈, 가정): 전체 높이차가 1 m 넘는 계단만 양옆에. 건물 계단 기준(높이 1 m 넘는 계단은 양옆 난간)을 옥외 계단에도 적용한 가정
+            // 23단계 연석·중앙선·횡단보도(추정)
+            {
+                var cb = new MeshBuilder(1); var mk = new MeshBuilder(2);
+                var rm = RoadMarkings.Build(model, t, cb, mk, RoadMarkings.JCfg.Load());
+                if (cb.TriangleCount > 0) Place("RoadCurbs", cb.ToMesh("RoadCurbs"), GreyboxMaterials.Get("RoadCurb", new Color(0.66f, 0.65f, 0.62f), 0.1f), false);
+                if (mk.TriangleCount > 0)
+                {
+                    Place("RoadMarkings", mk.ToMesh("RoadMarkings"), null, false);
+                    root.transform.Find("RoadMarkings").GetComponent<MeshRenderer>().sharedMaterials = new[] { GreyboxMaterials.Get("MarkYellow", new Color(0.86f, 0.68f, 0.12f), 0.2f), GreyboxMaterials.Get("MarkWhite", new Color(0.90f, 0.90f, 0.88f), 0.2f) };
+                }
+                tris += cb.TriangleCount + mk.TriangleCount;
+                log.Add($"도로 부속(추정): 연석 약 {rm.curbM} m(높이 0.15 m), 중앙선 약 {rm.centerM} m(양방향·폭 5 m 이상 도로, OSM 차선 자료 없음), 횡단보도 {rm.crossings}곳(OSM crossing 위치). 주차선 없음: 지상 주차 구획 좌표 미확보(environment.json parking located=false)");
+                log.AddRange(rm.notes);
+            }
+            // 계단 난간(공용 모듈, 가정): 23단계부터 모든 옥외 계단 양옆에(브레인 지시). 이전에는 전체 높이차 1 m 넘는 계단만
             var dm = FacadeModules.D; var railMat = GreyboxMaterials.Get("Railing", FacadeConfig.DefaultFrame, 0.3f);
             Transform rails = null; int railCount = 0, railStairs = 0;
             foreach (var g in t.stairs.GroupBy(s => s.id))
             {
                 float rise = g.Max(s => Mathf.Max(s.ya, s.yb)) - g.Min(s => Mathf.Min(s.ya, s.yb));
-                if (rise <= 1f) continue;
+                if (rise <= 0.05f) continue;
                 railStairs++; int si = 0;
                 foreach (var s in g)
                 {
@@ -79,14 +93,14 @@ namespace MakeSchool.EditorTools.Generation
                         var dir3 = new Vector3(p1.x - p0.x, 0, p1.y - p0.y).normalized;
                         if (rails == null) { rails = new GameObject("Railings").transform; rails.SetParent(root.transform, false); }
                         FacadeModules.Place(rails, new Vector3(p0.x, s.ya, p0.y), Quaternion.LookRotation(Vector3.Cross(dir3, Vector3.up), Vector3.up), FacadeModules.Railing(len, s.yb - s.ya), new[] { railMat },
-                            new MakeSchool.Buildings.FacadeModule { kind = "railing", blockId = "", floor = "", edge = -1, s = 0, width = len, height = dm.railH, basis = $"계단 {s.id}: 전체 높이차 {rise:0.0} m > 1 m → 양옆 난간(가정). 치수 추정(임시)" },
+                            new MakeSchool.Buildings.FacadeModule { kind = "railing", blockId = "", floor = "", edge = -1, s = 0, width = len, height = dm.railH, basis = $"계단 {s.id}: 높이차 {rise:0.0} m, 옥외 계단 양옆 난간(가정, 23단계). 치수 추정(임시)" },
                             $"Railing_{g.Key.Replace('/', '_')}_{si}_{(e > 0 ? "L" : "R")}");
                         railCount++;
                     }
                     si++;
                 }
             }
-            log.Add($"계단 난간(가정): 높이차 1 m 넘는 계단 {railStairs}곳, 난간 {railCount}개 (공용 모듈, 치수 추정(임시))");
+            log.Add($"계단 난간(가정): 옥외 계단 {railStairs}곳, 난간 {railCount}개 (공용 모듈, 치수 추정(임시))");
 
             BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
             AssetDatabase.SaveAssets();

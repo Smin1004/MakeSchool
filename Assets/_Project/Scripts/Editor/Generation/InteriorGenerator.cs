@@ -40,7 +40,7 @@ namespace MakeSchool.EditorTools.Generation
         {
             public float lightSpacing, lightRange, lightIntensity, panelEmission, windowEmission;
             public float annexRoomMin;
-            public float lining, partition, corridor, roomW, doorW, doorH, entranceW, entranceH, lobbyW, lane, landing, riser, slab, coreDoorW, loadRadius, unloadMargin;
+            public float corridorMinSpan; public float lining, partition, corridor, roomW, doorW, doorH, entranceW, entranceH, lobbyW, lane, landing, riser, slab, coreDoorW, loadRadius, unloadMargin;
             public static Cfg Load()
             {
                 var o = JObject.Parse(File.ReadAllText(Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.Data, "interior_defaults.json")));
@@ -51,7 +51,7 @@ namespace MakeSchool.EditorTools.Generation
                     doorW = F("door_width_m"), doorH = F("door_height_m"), entranceW = F("entrance_width_m"), entranceH = F("entrance_height_m"), lobbyW = F("lobby_width_m"),
                     lane = F("stair_lane_width_m"), landing = F("stair_landing_m"), riser = F("stair_riser_max_m"), slab = F("slab_m"), coreDoorW = F("core_door_width_m"),
                     loadRadius = F("load_radius_m"), unloadMargin = F("unload_margin_m"),
-                    annexRoomMin = F("annex_min_room_depth_m"),
+                    annexRoomMin = F("annex_min_room_depth_m"), corridorMinSpan = F("corridor_min_span_m"),
                     lightSpacing = F("light_spacing_m"), lightRange = F("light_range_m"), lightIntensity = F("light_intensity"), panelEmission = F("ceiling_panel_emission"), windowEmission = F("window_emission"),
                 };
             }
@@ -62,7 +62,7 @@ namespace MakeSchool.EditorTools.Generation
         {
             public string code; public BlockSpec main; public List<Vector2> outline, inner;
             public Vector2 u, v; public float vc, uStart, uEnd;
-            public List<float> levels = new(); public List<string> floorNames = new();
+            public List<float> levels = new(); public List<string> floorNames = new(); public bool corridorFallback;
             public List<Core> cores = new();
             public Dictionary<int, List<float>> boundaries = new(); // side(+1/−1) → 실 경계 u
             public List<(int floor, Vector2 a, Vector2 b)> walls = new();   // 칸막이·계단실 벽 (평면 선분)
@@ -163,6 +163,12 @@ namespace MakeSchool.EditorTools.Generation
             foreach (var q in L.cores) q.doorV = Mathf.Clamp(L.vc, q.v0 + c.coreDoorW / 2 + 0.1f, q.v1 - c.coreDoorW / 2 - 0.1f);
             var sCore = L.cores.Where(q => q.dir < 0).ToList(); var nCore = L.cores.Where(q => q.dir > 0).ToList();
             L.uStart = sCore.Count > 0 ? sCore.Max(q => q.near) : bu0 + c.lining; L.uEnd = nCore.Count > 0 ? nCore.Min(q => q.near) : bu1 - c.lining;
+            // 23단계 대체 규칙(가정): 두 계단실 문 사이가 거꾸로이거나 최소 실 폭보다 짧으면 복도를 장축 전체로 (배양관 주 블록: −1.7 m)
+            if (L.uEnd - L.uStart < c.corridorMinSpan)
+            {
+                L.notes.Add($"**복도 대체 규칙(가정)**: 계단실 문 사이 u {L.uStart:0.0}~{L.uEnd:0.0}({L.uEnd - L.uStart:0.0} m)가 최소 {c.corridorMinSpan} m보다 짧아 복도를 장축 전체 u {bu0 + c.lining:0.0}~{bu1 - c.lining:0.0}로 잡음. 계단실 자리의 실·가구는 계단실을 피함");
+                L.uStart = bu0 + c.lining; L.uEnd = bu1 - c.lining; L.corridorFallback = true;
+            }
 
             // 출입구: 주 블록 외곽선 2.5 m 안. 데이터에 문 층(floor)이 있으면 그 층, 없으면 지면과 가장 가까운 층이 로비 층.
             // 한 단(0.35 m) 안으로 이어지는 것 > 후보가 아닌 것 > 차가 작은 것 순으로 고른다. 후보(candidate)는 문 층이 있을 때만 쓴다.

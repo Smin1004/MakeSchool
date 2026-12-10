@@ -76,6 +76,7 @@ namespace MakeSchool.EditorTools.Generation
             GameObject lod1 = null, lod2 = null;
             var wallMats = new Dictionary<(string block, int edge), (Material frame, Material glass)>();
             var lods = new[] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
+            BuildingSigns.WallColors.Clear();
             var bWalls = plan?.walls.Where(w => w.building == b.code).ToList() ?? new List<FacadePlan.Wall>();
             var mats = new[] { GreyboxMaterials.Wall, GreyboxMaterials.FloorBand, GreyboxMaterials.Roof, GreyboxMaterials.Basement };
             var renderers = new List<Renderer>();
@@ -114,7 +115,7 @@ namespace MakeSchool.EditorTools.Generation
                     string mn = "Fa_" + ColorUtility.ToHtmlStringRGB(c.Value) + (tk != null ? "_" + tk : "");
                     int si = blockMats.FindIndex(x => x.name == "Greybox_" + mn);
                     if (si < 0) { blockMats.Add(GreyboxMaterials.Get(mn, c.Value, 0.1f, tk)); si = blockMats.Count - 1; }
-                    edgeSub[kv.Key] = si;
+                    edgeSub[kv.Key] = si; BuildingSigns.WallColors[(k.id, kv.Key)] = c.Value;
                 }
                 var mb = new MeshBuilder(blockMats.Count) { origin = pivot };
                 if (edgeSub.Count > 0) mb.SubFor = (p, q, s) => s == SubWall && EdgeOf(outline, p, q, edgeSub) is int j ? edgeSub[j] : s;
@@ -151,7 +152,7 @@ namespace MakeSchool.EditorTools.Generation
                 if (found.Values.Any(w => w.kind != FacadePlan.Kind.None || w.bands.Any(r => r.kind != FacadePlan.Kind.None)))
                 {
                     var fMats = new List<Material>(); var fSub = new Dictionary<string, int>();
-                    int Sub(Color c, float smooth) { string n = "Fa_" + ColorUtility.ToHtmlStringRGB(c) + (smooth > 0.5f ? "_glass" : ""); if (!fSub.TryGetValue(n, out int i)) { fMats.Add(GreyboxMaterials.Get(n, c, smooth)); i = fSub[n] = fMats.Count - 1; } return i; }
+                    int Sub(Color c, float smooth) { string n = "Fa_" + ColorUtility.ToHtmlStringRGB(c) + (smooth > 0.5f ? "_glass" : ""); if (!fSub.TryGetValue(n, out int i)) { var gm = GreyboxMaterials.Get(n, c, smooth); if (smooth > 0.5f) Glass(gm); fMats.Add(gm); i = fSub[n] = fMats.Count - 1; } return i; }
                     float gs = FacadeConfig.D("glass_smoothness");
                     var subs = found.ToDictionary(kv => kv.Key, kv => (g: Sub(FacadeConfig.Pick(kv.Value.colorKey, "glass") ?? FacadeConfig.DefaultGlass, gs), f: Sub(FacadeConfig.Pick(kv.Value.colorKey, "frame") ?? FacadeConfig.DefaultFrame, 0.2f)));
                     var fm = new MeshBuilder(fMats.Count) { origin = pivot };
@@ -437,7 +438,7 @@ namespace MakeSchool.EditorTools.Generation
                 string text = (e.note ?? "") + " " + (e.doorBasis ?? "") + " / " + (zone?.entrance ?? "");
                 bool glass = text.Contains("유리"), steel = text.Contains("철문"), guessed = false;
                 if (!glass && !steel) { glass = true; guessed = true; res.notes.Add($"문: {tag} {k.id} 변 {ei}: 문 종류 자료 없음(메모·구역 문장에 유리/철문 없음) → 유리문(추정)"); } // 22단계
-                (Material frame, Material glass) mats = wallMats.TryGetValue((k.id, edgeKey), out var wm) ? wm : (GreyboxMaterials.Get("Fa_" + ColorUtility.ToHtmlStringRGB(FacadeConfig.DefaultFrame), FacadeConfig.DefaultFrame, 0.2f), GreyboxMaterials.Get("Fa_" + ColorUtility.ToHtmlStringRGB(FacadeConfig.DefaultGlass) + "_glass", FacadeConfig.DefaultGlass, FacadeConfig.D("glass_smoothness")));
+                (Material frame, Material glass) mats = wallMats.TryGetValue((k.id, edgeKey), out var wm) ? wm : (GreyboxMaterials.Get("Fa_" + ColorUtility.ToHtmlStringRGB(FacadeConfig.DefaultFrame), FacadeConfig.DefaultFrame, 0.2f), Glass(GreyboxMaterials.Get("Fa_" + ColorUtility.ToHtmlStringRGB(FacadeConfig.DefaultGlass) + "_glass", FacadeConfig.DefaultGlass, FacadeConfig.D("glass_smoothness"))));
                 if (parent == null) { parent = new GameObject("Doors").transform; parent.SetParent(lod0, false); }
                 string fl = FloorName(k, li), why = guessed ? $"{tag}: 추정(문 종류 자료 없음 → 유리문)" : $"{tag}: \"{(glass ? "유리" : "철문")}\" ({(text.IndexOf(glass ? "유리" : "철문") < (e.note ?? "").Length ? "출입구 메모" : text.IndexOf(glass ? "유리" : "철문") < (e.note ?? "").Length + 1 + (e.doorBasis ?? "").Length ? "문 위치 근거(door_basis)" : $"관측 구역 {zone.face}/{zone.zone} 문장")})";
                 var dm = FacadeModules.Door(w, h, glass);
@@ -577,6 +578,14 @@ namespace MakeSchool.EditorTools.Generation
         static string SafeId(string id) => string.IsNullOrEmpty(id) ? "block" : id.Replace('#', '_').Replace('/', '_').Replace(' ', '_');
 
         // ---------------------------------------------------------------- mesh bundle
+
+        /// <summary>23단계 창 유리: 금속성(glass_metallic)을 조금 줘 하늘·반사 프로브가 더 비치게(추정(임시)). 실내 투과는 투명 정렬·과다 그리기 비용으로 생략.</summary>
+        static Material Glass(Material m)
+        {
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", FacadeConfig.D("glass_metallic"));
+            m.SetFloat("_EnvironmentReflections", 1f); m.DisableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            EditorUtility.SetDirty(m); return m;
+        }
 
         public static GeneratedMeshBundle LoadOrCreateBundle(string path)
         {

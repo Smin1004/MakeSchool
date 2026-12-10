@@ -26,7 +26,7 @@ namespace MakeSchool.EditorTools.Generation
         public class Config
         {
             public float heightPerCrownEvergreen, heightPerCrownOther, trunkHeightRatio, trunkRadiusRatio;
-            public float forestSpacing, forestJitter, forestCrownMin, forestCrownMax;
+            public float forestSpacing, forestJitter, forestCrownMin, forestCrownMax, forestConifer, forestShrub, forestInner, shrubHeight;
             public float wallThickness, wallProbe, wallPathClear, fenceHeight, fencePostSpacing, islandDiameter, islandHeight;
             public float lightSpacing, lightMinPath, lightOffset, lightHeight, lightPoleD, lightHead, poleHeight, poleD;
             public float[] lod;
@@ -39,6 +39,7 @@ namespace MakeSchool.EditorTools.Generation
                     heightPerCrownEvergreen = F("tree_height_per_crown_d_evergreen"), heightPerCrownOther = F("tree_height_per_crown_d_other"),
                     trunkHeightRatio = F("tree_trunk_height_ratio"), trunkRadiusRatio = F("tree_trunk_radius_ratio"),
                     forestSpacing = F("forest_spacing_m"), forestJitter = F("forest_jitter_ratio"), forestCrownMin = F("forest_crown_d_min_m"), forestCrownMax = F("forest_crown_d_max_m"),
+                    forestConifer = F("forest_conifer_ratio"), forestShrub = F("forest_shrub_ratio"), forestInner = F("forest_inner_simplify_m"), shrubHeight = F("shrub_height_per_crown_d"),
                     wallThickness = F("wall_thickness_m"), wallProbe = F("wall_probe_m"), wallPathClear = F("wall_path_clearance_m"),
                     fenceHeight = F("fence_height_m"), fencePostSpacing = F("fence_post_spacing_m"),
                     islandDiameter = F("gate_island_diameter_m"), islandHeight = F("gate_island_height_m"),
@@ -61,6 +62,7 @@ namespace MakeSchool.EditorTools.Generation
             var meshes = new List<Mesh>();
             var root = new GameObject("Campus_Outdoor");
             var foliage = GreyboxMaterials.Foliage; var trunk = GreyboxMaterials.Trunk;
+            var treeMats = TreeMaterials();
 
             GameObject Put(string name, Transform parent, Mesh lod0, Material[] mats, Mesh lod1 = null, bool collider = false, bool occluder = false)
             {
@@ -90,10 +92,10 @@ namespace MakeSchool.EditorTools.Generation
                 bool ever = tr.leaf.StartsWith("상록");
                 float y = t.SurfaceHeight(tr.pos.x, tr.pos.y);
                 rep.treeYDiffMax = Mathf.Max(rep.treeYDiffMax, Mathf.Abs(y - tr.y));
-                var (l0, l1) = Tree(c, new Vector3(tr.pos.x, y, tr.pos.y), tr.crownD, ever);
-                Put(tr.id.Replace('/', '_'), trees.transform, l0, new[] { trunk, foliage }, l1);
+                var (l0, l1) = Tree(c, new Vector3(tr.pos.x, y, tr.pos.y), tr.crownD, ever, Seed(tr.id));
+                Put(tr.id.Replace('/', '_'), trees.transform, l0, treeMats, l1);
                 float h = tr.crownD * (ever ? c.heightPerCrownEvergreen : c.heightPerCrownOther);
-                rep.rows.Add($"| {tr.id} | 나무 ({(ever ? "상록, 원뿔" : "상록/낙엽 미확보, 둥근 수관")}) | 수관 지름 {F(tr.crownD)} m (데이터) | 높이 {F(h)} m **추정(임시)** = 지름 × {F(ever ? c.heightPerCrownEvergreen : c.heightPerCrownOther)} | {tr.note} |");
+                rep.rows.Add($"| {tr.id} | 나무 ({(ever ? "상록 → 침엽 덩어리 층" : "상록/낙엽 미확보 → 활엽 덩어리")}, 절차 생성 모양 추정) | 수관 지름 {F(tr.crownD)} m (데이터) | 높이 {F(h)} m **추정(임시)** = 지름 × {F(ever ? c.heightPerCrownEvergreen : c.heightPerCrownOther)} | {tr.note} |");
             }
 
             // ---------------------------------------------------------------- 숲 (구역만 관측, 나무는 임의 배치)
@@ -105,14 +107,22 @@ namespace MakeSchool.EditorTools.Generation
             {
                 var pts = ForestPoints(f, c, forestBlocks, t);
                 rep.forestTrees += pts.Count;
-                var b0 = new MeshBuilder(2); var b1 = new MeshBuilder(2);
+                var b0 = new TreeBuilder(); var b1 = new TreeBuilder(); var poly = Polygon2D.Clean(f.outline);
+                int nCon = 0, nShrub = 0, nInner = 0, idx = 0;
                 foreach (var (p, d) in pts)
                 {
                     var at = new Vector3(p.x, t.SurfaceHeight(p.x, p.y), p.y);
-                    TreeInto(b0, c, at, d, false, 8, 3); TreeInto(b1, c, at, d, false, 4, 1, trunkToo: false);
+                    int seed = Seed(f.id) + 7919 * idx++; var kr = new System.Random(seed); double roll = kr.NextDouble();
+                    var kind = roll < c.forestShrub ? TreeBuilder.Kind.Shrub : roll < c.forestShrub + c.forestConifer ? TreeBuilder.Kind.Conifer : TreeBuilder.Kind.Broadleaf;
+                    float dd = kind == TreeBuilder.Kind.Shrub ? d * 0.5f : d;
+                    // 숲 안쪽(가장자리에서 forest_inner_simplify_m 넘게)은 가까이서도 단순한 모양
+                    bool inner = Polygon2D.DistanceToEdges(poly, p) > c.forestInner;
+                    if (kind == TreeBuilder.Kind.Conifer) nCon++; else if (kind == TreeBuilder.Kind.Shrub) nShrub++; if (inner) nInner++;
+                    TreeInto(b0, c, at, dd, kind, seed, inner ? 1 : 0); TreeInto(b1, c, at, dd, kind, seed, 1, lowest: true);
                 }
                 if (b0.TriangleCount == 0) { log.Add($"경고: {f.id}: 구역 안에 나무를 놓을 자리가 없음"); continue; }
-                Put(f.id.Replace('/', '_'), forests.transform, b0.ToMesh(""), new[] { trunk, foliage }, b1.ToMesh(""));
+                Put(f.id.Replace('/', '_'), forests.transform, b0.ToMesh(""), treeMats, b1.ToMesh(""));
+                rep.rows.Add($"| {f.id} | 숲 나무 종류 | 활엽 {pts.Count - nCon - nShrub}, 침엽 {nCon}, 관목 {nShrub} (비율 {F(c.forestConifer)}·{F(c.forestShrub)}, 고정 난수 **추정**), 숲 안쪽 {nInner}그루는 단순 모양 | 관목 지름 = 숲 지름 × 0.5 추정 | |");
                 rep.rows.Add($"| {f.id} | 숲 | 구역 외곽선 (데이터, {f.outline.Count}점) | **나무 {pts.Count}그루는 관측이 아니라 구역 안 임의 배치**(간격 {F(c.forestSpacing)} m, 지름 {F(c.forestCrownMin)}~{F(c.forestCrownMax)} m, 고정 난수) | {f.name} |");
             }
 
@@ -230,50 +240,30 @@ namespace MakeSchool.EditorTools.Generation
 
         // ---------------------------------------------------------------- 나무 메시
 
-        public static (Mesh, Mesh) Tree(Config c, Vector3 at, float crownD, bool evergreen)
+        public static (Mesh, Mesh) Tree(Config c, Vector3 at, float crownD, bool evergreen, int seed = 1)
         {
-            var a = new MeshBuilder(2); var b = new MeshBuilder(2);
-            TreeInto(a, c, at, crownD, evergreen, 10, 4); TreeInto(b, c, at, crownD, evergreen, 5, 2);
+            var a = new TreeBuilder(); var b = new TreeBuilder(); var k = evergreen ? TreeBuilder.Kind.Conifer : TreeBuilder.Kind.Broadleaf;
+            TreeInto(a, c, at, crownD, k, seed, 0); TreeInto(b, c, at, crownD, k, seed, 1, lowest: true);
             return (a.ToMesh(""), b.ToMesh(""));
         }
 
-        /// <summary>줄기(각기둥) + 수관(상록이면 원뿔, 아니면 납작한 구). 서브메시 0 = 줄기, 1 = 수관.</summary>
-        public static void TreeInto(MeshBuilder mb, Config c, Vector3 at, float crownD, bool evergreen, int seg, int rings, bool trunkToo = true)
+        /// <summary>23단계 절차 나무: 높이 = 지름 × 비율(상록·기타, 관목은 shrub_height_per_crown_d), 줄기 높이·반지름 비율은 이전과 같음.</summary>
+        public static void TreeInto(TreeBuilder tb, Config c, Vector3 at, float crownD, TreeBuilder.Kind kind, int seed, int detail, bool lowest = false)
         {
-            float h = crownD * (evergreen ? c.heightPerCrownEvergreen : c.heightPerCrownOther), th = h * c.trunkHeightRatio, tr = Mathf.Max(0.08f, h * c.trunkRadiusRatio);
-            Vector3 P(float ang, float r, float y) => at + new Vector3(Mathf.Cos(ang) * r, y, Mathf.Sin(ang) * r);
-            if (trunkToo)
-                for (int i = 0; i < 6; i++)
-                {
-                    float a0 = i * Mathf.PI / 3, a1 = (i + 1) * Mathf.PI / 3; var n = new Vector3(Mathf.Cos((a0 + a1) / 2), 0, Mathf.Sin((a0 + a1) / 2));
-                    mb.Quad(0, P(a0, tr, -0.3f), P(a1, tr, -0.3f), P(a1, tr, th + 0.2f), P(a0, tr, th + 0.2f), n, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
-                }
-            float R = crownD * 0.5f;
-            if (evergreen)
-            {
-                for (int i = 0; i < seg; i++)
-                {
-                    float a0 = i * 2 * Mathf.PI / seg, a1 = (i + 1) * 2 * Mathf.PI / seg, am = (a0 + a1) / 2;
-                    var n = new Vector3(Mathf.Cos(am) * (h - th), R, Mathf.Sin(am) * (h - th));
-                    mb.Tri(1, P(a0, R, th), P(a1, R, th), at + Vector3.up * h, n, Vector2.zero, Vector2.right, Vector2.up);
-                    mb.Tri(1, P(a0, R, th), P(a1, R, th), at + Vector3.up * th, Vector3.down, Vector2.zero, Vector2.right, Vector2.up);
-                }
-                return;
-            }
-            float cy = th + (h - th) * 0.5f, ry = (h - th) * 0.5f;
-            for (int r = 0; r < rings; r++)
-            {
-                float t0 = Mathf.PI * r / rings - Mathf.PI / 2, t1 = Mathf.PI * (r + 1) / rings - Mathf.PI / 2;
-                for (int i = 0; i < seg; i++)
-                {
-                    float a0 = i * 2 * Mathf.PI / seg, a1 = (i + 1) * 2 * Mathf.PI / seg;
-                    Vector3 S(float a, float tt) => at + new Vector3(Mathf.Cos(a) * Mathf.Cos(tt) * R, cy + Mathf.Sin(tt) * ry, Mathf.Sin(a) * Mathf.Cos(tt) * R);
-                    Vector3 Nn(float a, float tt) => new Vector3(Mathf.Cos(a) * Mathf.Cos(tt) / R, Mathf.Sin(tt) / ry, Mathf.Sin(a) * Mathf.Cos(tt) / R);
-                    float am = (a0 + a1) / 2, tm = (t0 + t1) / 2;
-                    mb.Quad(1, S(a0, t0), S(a1, t0), S(a1, t1), S(a0, t1), Nn(am, tm), Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
-                }
-            }
+            float h = crownD * (kind == TreeBuilder.Kind.Conifer ? c.heightPerCrownEvergreen : kind == TreeBuilder.Kind.Shrub ? c.shrubHeight : c.heightPerCrownOther);
+            tb.Tree(at, kind, crownD, h, h * c.trunkHeightRatio, Mathf.Max(0.08f, h * c.trunkRadiusRatio), seed, detail);
         }
+
+        static int Seed(string id) { int s = 17; foreach (char ch in id) s = s * 31 + ch; return s; }
+
+        /// <summary>줄기(수피 Bark012)·활엽·침엽·관목 잎(ScatteredLeaves007 밝기 + 색 틴트). 텍스처 종류는 texture_defaults greybox 표.</summary>
+        public static Material[] TreeMaterials() => new[]
+        {
+            GreyboxMaterials.Get("Trunk", new Color(0.40f, 0.32f, 0.25f), 0.05f),
+            GreyboxMaterials.Get("Foliage", new Color(0.33f, 0.45f, 0.28f), 0.05f),
+            GreyboxMaterials.Get("FoliageConifer", new Color(0.22f, 0.33f, 0.22f), 0.05f),
+            GreyboxMaterials.Get("FoliageShrub", new Color(0.38f, 0.50f, 0.30f), 0.05f),
+        };
 
         /// <summary>숲 구역 안 흔들린 격자 점. 건물·운동장 단·길 위는 뺀다. 같은 id면 항상 같은 배치.</summary>
         public static List<(Vector2, float)> ForestPoints(ForestSpec f, Config c, List<List<Vector2>> blocks, TerrainModel t)
