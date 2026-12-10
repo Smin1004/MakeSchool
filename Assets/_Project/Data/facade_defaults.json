@@ -55,5 +55,17 @@
     0.08,
     0.01
   ],
-  "lod_note": "LOD0 = 매스 + 공용 모듈(창호·커튼월·문·캐노피), LOD1 = 매스 + 층 구분선 + 평면 입면(유리판), LOD2 = 매스만. 전환 높이(화면 높이 비율)도 임시값"
+  "lod_note": "LOD0 = 매스 + 공용 모듈(창호·커튼월·문·캐노피), LOD1 = 매스 + 층 구분선 + 평면 입면(유리판), LOD2 = 매스만. 전환 높이(화면 높이 비율)도 임시값",
+  "placeholder_default": { "width_ratio": 0.45, "bay_pitch_m": 3.6 },
+  "placeholder_note": "22단계(브레인 결정): 관측이 없는 placeholder 면에도 창을 낸다(모두 추정). 같은 건물 관측 구역의 대표 패턴(창 구역 → 벽 좌표가 있는 구역 → 긴 구역 순, 창 구역이 없으면 커튼월)을 벽 길이에 맞춰 쓰고, 관측 패턴이 없거나 칸 수를 길이에 맞출 수 없으면 강의동 기본값(칸 3.6 m마다 칸 폭 × 0.45 창, 추정(임시))을 쓴다. hidden 벽은 창 없음, above_neighbor 벽은 이웃 블록보다 높은 층만.",
+  "details": {
+    "coping_overhang_m": 0.05, "coping_t_m": 0.12,
+    "roof_door_w_m": 0.9, "roof_door_h_m": 2.1, "door_color": "#4A4D52",
+    "vent_w_m": 0.8, "vent_h_m": 0.6, "vent_d_m": 0.25, "vent_y_m": 1.4,
+    "equip_color": "#B9BCBF",
+    "ac_cluster_per_m2": 250, "ac_cluster_max": 4, "ac_units_per_cluster": 3, "ac_w_m": 0.9, "ac_d_m": 0.35, "ac_h_m": 0.75,
+    "tank_min_roof_m2": 300, "tank_w_m": 2.0, "tank_h_m": 1.5, "roof_edge_clear_m": 1.5,
+    "plinth_h_m": 0.5, "plinth_d_m": 0.03, "plinth_color": "#8A8680"
+  },
+  "details_note": "22단계 외관 디테일, 모두 추정(임시)이고 관측 근거 없음: 파라펫 금속 캡, 옥탑·계단실 블록의 철문·환기구, 주동 평지붕의 실외기 묶음(지붕 250 ㎡당 1묶음, 최대 4)과 물탱크(지붕 300 ㎡ 이상이면 1개), 지면에 닿는 바깥 벽 밑단의 석재 톤 걸레받이(높이 0.5 m). 자리는 고정 난수 격자. 문 종류 자료가 없는 출입구는 유리문, 캐노피 자료가 없는 출입구에도 캐노피를 둔다."
 }

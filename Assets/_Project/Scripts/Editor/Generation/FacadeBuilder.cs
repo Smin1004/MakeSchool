@@ -65,6 +65,7 @@ namespace MakeSchool.EditorTools.Generation
                 float y0 = levels[li], y1 = li + 1 < levels.Count ? levels[li + 1] : slab;
                 var (kind, bays) = w.At(f);
                 if (kind == FacadePlan.Kind.None || y1 - y0 < 1.5f) continue;
+                if (y0 < w.minY - 0.05f) continue; // above_neighbor: 이웃 블록 꼭대기보다 낮은 층은 가려짐
                 float o = off - inset((y0 + y1) * 0.5f);
                 Vector3 P(float s, float y, float extra = 0) { var q = a + dir * s + n * (o + extra); return new Vector3(q.x, y, q.y); }
                 Vector3 N3 = new(n.x, 0, n.y);
@@ -122,6 +123,14 @@ namespace MakeSchool.EditorTools.Generation
                 if (wy1 - wy0 < 0.3f) continue;
                 float m = segmentOfCurve ? 0 : Mathf.Min(margin, len * 0.25f), usable = len - 2 * m;
                 int cnt = kind == FacadePlan.Kind.Bays ? bays : 1;
+                if (kind == FacadePlan.Kind.Bays && w.widthRatio > 0)
+                {
+                    // 기본값 칸 창(추정): 칸 간격 bayPitch, 칸마다 가운데에 칸 폭 × widthRatio 창
+                    int rc = Mathf.Max(1, Mathf.RoundToInt(usable / w.bayPitch)); float bw = usable / rc, rw = bw * w.widthRatio;
+                    if (rw < minW) continue;
+                    for (int c = 0; c < rc; c++) Window(m + c * bw + (bw - rw) * 0.5f, m + c * bw + (bw + rw) * 0.5f, wy0, wy1);
+                    continue;
+                }
                 float ww = (usable - (cnt - 1) * pier) / cnt;
                 if (cnt > 1 && ww < minW)
                 {

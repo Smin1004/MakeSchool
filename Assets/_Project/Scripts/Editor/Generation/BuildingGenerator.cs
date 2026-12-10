@@ -80,6 +80,7 @@ namespace MakeSchool.EditorTools.Generation
             var mats = new[] { GreyboxMaterials.Wall, GreyboxMaterials.FloorBand, GreyboxMaterials.Roof, GreyboxMaterials.Basement };
             var renderers = new List<Renderer>();
             var meshes = new List<Mesh>();
+            var plinthSkip = new HashSet<(string, int)>(); var doorSpans = new List<(Vector2, float)>();
 
             foreach (var k in b.blocks)
             {
@@ -94,9 +95,14 @@ namespace MakeSchool.EditorTools.Generation
                 {
                     int ei = FacadePlan.Resolve(w, k, outline, out string err);
                     if (ei == -1) { res.notes.Add($"경고: 입면 {w.building}/{w.face}/{w.zone} {k.id}: 벽을 못 찾음 ({err}) → 적용 안 함"); continue; }
-                    if (!found.TryGetValue(ei, out var had) || had.zone == "face") found[ei] = w;
+                    if (w.aboveBlock != null) w.minY = b.blocks.FirstOrDefault(x => x.id == w.aboveBlock)?.TopY ?? float.NegativeInfinity;
+                    // 관측 벽이 추정(placeholder) 벽보다 우선
+                    if (!found.TryGetValue(ei, out var had) || (had.zone == "face" && !w.estimated) || (had.estimated && !w.estimated)) found[ei] = w;
                 }
                 res.facadeWalls += found.Count;
+                foreach (var kv in found) if (kv.Value.At(1).kind == FacadePlan.Kind.Curtain) plinthSkip.Add((k.id, kv.Key)); // 1층 커튼월 밑단엔 걸레받이 없음
+                foreach (var bd in BlockShapes.Bands(k, outline, levels0(k, baseY), k.RoofSlabY, new List<string>()))
+                    if (bd.inset > 0.05f && bd.y0 <= k.groundFloorY + 0.5f) foreach (int j in bd.sel) plinthSkip.Add((k.id, j)); // 물린 밑층 앞에 뜨지 않게
                 var blockMats = new List<Material>(mats);
                 var edgeSub = new Dictionary<int, int>();
                 foreach (var kv in found)
@@ -164,7 +170,7 @@ namespace MakeSchool.EditorTools.Generation
                             var go = FacadeModules.PlaceOnWall(modParent, pivot, mesh, m2, p.a, p.b, p.s0, p.s1, p.y0, p.inset, new MakeSchool.Buildings.FacadeModule
                             {
                                 kind = p.kind == FacadePlan.Kind.Curtain ? "curtain" : "window", blockId = k.id, floor = fl, edge = edgeKey, s = p.s0, width = w0, height = h0,
-                                basis = $"관측 면 {w.building}/{w.face}/{w.zone}: {w.why}",
+                                basis = w.estimated ? $"추정 면 {w.building}/{w.face}: {w.why}" : $"관측 면 {w.building}/{w.face}/{w.zone}: {w.why}",
                             }, $"{(p.kind == FacadePlan.Kind.Curtain ? "Curtain" : "Window")}_F{fl}_{idx++}");
                             int t = mesh.triangles.Length / 3; res.lod0 += t; res.triangles += t; res.modules++;
                         }
@@ -227,7 +233,24 @@ namespace MakeSchool.EditorTools.Generation
                 });
             }
 
-            Doors(b, pivot, lod0.transform, lods, wallMats, bWalls, res, terrain, meshes);
+            Doors(b, pivot, lod0.transform, lods, wallMats, bWalls, res, terrain, meshes, doorSpans);
+
+            // 22단계 외관 디테일(추정): 옥탑 문·환기구, 지붕 설비, 걸레받이 → 메시 하나(LOD0)
+            {
+                var dn = new BuildingDetails.Counts(); var dmb = new MeshBuilder(3) { origin = pivot };
+                BuildingDetails.Roof(dmb, b, dn, res.notes);
+                BuildingDetails.Plinth(dmb, b, terrain, plinthSkip, doorSpans, dn);
+                if (dmb.TriangleCount > 0)
+                {
+                    var dmesh = dmb.ToMesh($"{b.code}_Details"); meshes.Add(dmesh);
+                    var dgo = new GameObject("Details"); dgo.transform.SetParent(lod0.transform, false);
+                    dgo.AddComponent<MeshFilter>().sharedMesh = dmesh;
+                    var dr = dgo.AddComponent<MeshRenderer>(); dr.sharedMaterials = BuildingDetails.Materials();
+                    GameObjectUtility.SetStaticEditorFlags(dgo, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+                    lods[0].Add(dr); res.lod0 += dmb.TriangleCount; res.triangles += dmb.TriangleCount;
+                    res.notes.Add($"외관 디테일(추정): 파라펫 캡 {dn.coping}블록, 옥탑 문 {dn.roofDoors}, 환기구 {dn.vents}, 실외기 {dn.acUnits}대, 물탱크 {dn.tanks}, 걸레받이 약 {dn.plinthM} m");
+                }
+            }
 
             // 출입구 마커 (관측 위치·지면 레벨)
             if (b.entrances.Count > 0)
@@ -316,7 +339,7 @@ namespace MakeSchool.EditorTools.Generation
             foreach (var w in plan.walls.Where(w => w.blockId == k.id))
             {
                 int ei = FacadePlan.Resolve(w, k, outline, out _); if (ei == -1) continue;
-                if (!found.TryGetValue(ei, out var had) || had.zone == "face") found[ei] = w;
+                if (!found.TryGetValue(ei, out var had) || (had.zone == "face" && !w.estimated) || (had.estimated && !w.estimated)) found[ei] = w;
             }
             var bands = BlockShapes.Bands(k, outline, levels0(k, k.BottomY), k.RoofSlabY, new List<string>());
             foreach (var kv in found)
@@ -354,7 +377,7 @@ namespace MakeSchool.EditorTools.Generation
         /// 캐노피: 출입구 메모에 "캐노피"가 있거나, 그 벽 구역 문장에 "캐노피 출입구"가 있고 다른 문을 가리키는 말(왼쪽·오른쪽·옆)이 없을 때만.
         /// 문 폭·높이는 interior_defaults의 출입구 값(실내 개구부와 같음), 캐노피 치수는 facade_defaults(추정(임시)).
         /// </summary>
-        static void Doors(BuildingSpec b, Vector3 pivot, Transform lod0, List<Renderer>[] lods, Dictionary<(string, int), (Material frame, Material glass)> wallMats, List<FacadePlan.Wall> bWalls, Result res, TerrainModel terrain, List<Mesh> meshes)
+        static void Doors(BuildingSpec b, Vector3 pivot, Transform lod0, List<Renderer>[] lods, Dictionary<(string, int), (Material frame, Material glass)> wallMats, List<FacadePlan.Wall> bWalls, Result res, TerrainModel terrain, List<Mesh> meshes, List<(Vector2, float)> doorSpans)
         {
             var ic = InteriorGenerator.Cfg.Load(); var d = FacadeModules.D;
             Transform parent = null; int idx = 0;
@@ -409,24 +432,25 @@ namespace MakeSchool.EditorTools.Generation
                 }
                 var zone = bWalls.FirstOrDefault(w => w.blockId == k.id && FacadePlan.Resolve(w, k, o, out _) == edgeKey && !string.IsNullOrEmpty(w.entrance));
                 string text = (e.note ?? "") + " " + (e.doorBasis ?? "") + " / " + (zone?.entrance ?? "");
-                bool glass = text.Contains("유리"), steel = text.Contains("철문");
-                if (!glass && !steel) { res.notes.Add($"문: {tag} {k.id} 변 {ei}: 문 종류 자료 없음(메모·구역 문장에 유리/철문 없음) → 문 없음"); continue; }
+                bool glass = text.Contains("유리"), steel = text.Contains("철문"), guessed = false;
+                if (!glass && !steel) { glass = true; guessed = true; res.notes.Add($"문: {tag} {k.id} 변 {ei}: 문 종류 자료 없음(메모·구역 문장에 유리/철문 없음) → 유리문(추정)"); } // 22단계
                 (Material frame, Material glass) mats = wallMats.TryGetValue((k.id, edgeKey), out var wm) ? wm : (GreyboxMaterials.Get("Fa_" + ColorUtility.ToHtmlStringRGB(FacadeConfig.DefaultFrame), FacadeConfig.DefaultFrame, 0.2f), GreyboxMaterials.Get("Fa_" + ColorUtility.ToHtmlStringRGB(FacadeConfig.DefaultGlass) + "_glass", FacadeConfig.DefaultGlass, FacadeConfig.D("glass_smoothness")));
                 if (parent == null) { parent = new GameObject("Doors").transform; parent.SetParent(lod0, false); }
-                string fl = FloorName(k, li), why = $"{tag}: \"{(glass ? "유리" : "철문")}\" ({(text.IndexOf(glass ? "유리" : "철문") < (e.note ?? "").Length ? "출입구 메모" : text.IndexOf(glass ? "유리" : "철문") < (e.note ?? "").Length + 1 + (e.doorBasis ?? "").Length ? "문 위치 근거(door_basis)" : $"관측 구역 {zone.face}/{zone.zone} 문장")})";
+                string fl = FloorName(k, li), why = guessed ? $"{tag}: 추정(문 종류 자료 없음 → 유리문)" : $"{tag}: \"{(glass ? "유리" : "철문")}\" ({(text.IndexOf(glass ? "유리" : "철문") < (e.note ?? "").Length ? "출입구 메모" : text.IndexOf(glass ? "유리" : "철문") < (e.note ?? "").Length + 1 + (e.doorBasis ?? "").Length ? "문 위치 근거(door_basis)" : $"관측 구역 {zone.face}/{zone.zone} 문장")})";
                 var dm = FacadeModules.Door(w, h, glass);
                 var go = FacadeModules.PlaceOnWall(parent, pivot, dm, new[] { mats.frame, mats.glass }, a, bb, sc - w / 2, sc + w / 2, lv[li], 0,
                     new MakeSchool.Buildings.FacadeModule { kind = glass ? "door_glass" : "door_steel", blockId = k.id, floor = fl, edge = edgeKey, s = sc - w / 2, width = w, height = h, basis = why + ", 폭·높이는 실내 출입구 값(추정(임시))" }, $"Door_{i}_{idx++}");
                 lods[0].Add(go.GetComponent<MeshRenderer>()); res.doors++; res.lod0 += dm.triangles.Length / 3;
                 res.notes.Add($"문: {tag} → {k.id} 변 {ei} {fl}층 {(glass ? "유리문" : "철문")} — {why}");
+                doorSpans.Add((a + (bb - a) / len * sc, w / 2 + d.frame));
                 bool canopy = (e.note ?? "").Contains("캐노피") || (e.doorBasis ?? "").Contains("캐노피") || zone != null && zone.entrance.Contains("캐노피 출입구") && !new[] { "왼쪽", "오른쪽", "옆" }.Any(zone.entrance.Contains);
-                if (!canopy) continue;
+                string cBasis = canopy ? $"{tag}: 데이터 문장에 캐노피. 크기·높이는 추정(임시)" : $"{tag}: 추정(캐노피 자료 없음 → 모든 출입구에 둠, 22단계). 크기·높이는 추정(임시)";
                 float cw = w + 2 * d.frame + 2 * d.canopySide;
                 var cm = FacadeModules.Canopy(cw, d.canopyDepth, d.canopyThick);
                 var cgo = FacadeModules.PlaceOnWall(parent, pivot, cm, new[] { mats.frame }, a, bb, sc - cw / 2, sc + cw / 2, lv[li] + h + d.frame + d.canopyGap, 0,
-                    new MakeSchool.Buildings.FacadeModule { kind = "canopy", blockId = k.id, floor = fl, edge = edgeKey, s = sc - cw / 2, width = cw, height = d.canopyThick, basis = $"{tag}: 데이터 문장에 캐노피. 크기·높이는 추정(임시)" }, $"Canopy_{i}");
+                    new MakeSchool.Buildings.FacadeModule { kind = "canopy", blockId = k.id, floor = fl, edge = edgeKey, s = sc - cw / 2, width = cw, height = d.canopyThick, basis = cBasis }, $"Canopy_{i}");
                 lods[0].Add(cgo.GetComponent<MeshRenderer>()); res.canopies++; res.lod0 += cm.triangles.Length / 3;
-                res.notes.Add($"캐노피: {tag} → {k.id} 변 {ei} 문 위 (폭 {cw:0.00} m, 깊이 {d.canopyDepth:0.00} m, 추정(임시))");
+                res.notes.Add($"캐노피: {tag} → {k.id} 변 {ei} 문 위 (폭 {cw:0.00} m, 깊이 {d.canopyDepth:0.00} m, {(canopy ? "데이터" : "추정")})");
             }
         }
 

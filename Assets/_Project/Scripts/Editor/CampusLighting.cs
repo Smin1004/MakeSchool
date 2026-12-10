@@ -92,8 +92,9 @@ namespace MakeSchool.EditorTools
             finally { Object.DestroyImmediate(go); Object.DestroyImmediate(tex); rt.Release(); Object.DestroyImmediate(rt); }
             sum.a = 1;
             RenderSettings.fog = true;
-            RenderSettings.fogMode = (string)cfg["fog_mode"] == "Exponential" ? FogMode.Exponential : FogMode.ExponentialSquared;
+            RenderSettings.fogMode = (string)cfg["fog_mode"] switch { "Exponential" => FogMode.Exponential, "Linear" => FogMode.Linear, _ => FogMode.ExponentialSquared };
             RenderSettings.fogDensity = (float)cfg["fog_density"];
+            if (cfg["fog_start_m"] != null) { RenderSettings.fogStartDistance = (float)cfg["fog_start_m"]; RenderSettings.fogEndDistance = (float)cfg["fog_end_m"]; }
             RenderSettings.fogColor = sum.gamma; // 선형 색공간: fogColor는 감마 값으로 받아 선형으로 바꿔 씀
             return sum;
         }

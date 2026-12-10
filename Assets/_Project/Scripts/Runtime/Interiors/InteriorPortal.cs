@@ -33,12 +33,16 @@ namespace MakeSchool.Interiors
 
         void OnDisable() { foreach (var c in _cols) if (c != null) c.enabled = true; if (inside && _player != null && _player.viewCamera != null) _player.viewCamera.useOcclusionCulling = true; } // 장면을 내릴 때 Find를 부르지 않음
 
+        const float EdgeBand = 0.75f;
+
         public void Tick(Vector3 p)
         {
             bool inBox = new Bounds(entranceCenter, entranceSize).Contains(p);
             var q = new Vector2(p.x, p.z);
             bool inBuilding = p.y > bottomY - 1f && p.y < topY + 1f && (Polygon2D.Contains(inner, q) || extra.Exists(r => Polygon2D.Contains(r.pts, q)));
-            bool now = inBox || inBuilding;
+            // 이미 안이면 외곽선에서 0.75 m 안쪽 띠도 안으로 본다(블록 사이 외곽선 틈에서 밖으로 바뀌어 외관 충돌체가 켜지고 밀려나는 것 방지, 22단계)
+            bool nearEdge = inside && p.y > bottomY - 1f && p.y < topY + 1f && (Polygon2D.DistanceToEdges(inner, q) < EdgeBand || extra.Exists(r => Polygon2D.DistanceToEdges(r.pts, q) < EdgeBand));
+            bool now = inBox || inBuilding || nearEdge;
             if (now != inside)
             {
                 inside = now; SetExterior(!now);

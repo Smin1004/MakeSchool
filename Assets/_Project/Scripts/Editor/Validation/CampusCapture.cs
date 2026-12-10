@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using MakeSchool.Data;
@@ -72,9 +73,19 @@ namespace MakeSchool.EditorTools.Validation
                     Vector2 p = L.W(core.near - core.dir * 2.5f, core.doorV);
                     FirstPerson(new Vector3(p.x, y, p.y), Quaternion.LookRotation(new Vector3(L.u.x, 0, L.u.y) * core.dir).eulerAngles, $"interior_{kv.Key}_1f_stair.png", 70, occlusion: false);
                 }
+                // 22단계 가구: 강의실 1장, 도서관 서가 1장 (건물 순서대로 처음 나온 방)
+                foreach (var v in MakeSchool.EditorTools.Generation.InteriorFurniture.Views.Where(v => v.code == kv.Key && (v.type == "lecture" || v.type == "stacks")))
+                {
+                    string file = v.type == "lecture" ? "interior_lecture.png" : "interior_library_stacks.png";
+                    if (!_furnitureShots.Add(file)) continue;
+                    FirstPerson(v.eye, Quaternion.LookRotation(v.look).eulerAngles, file, 70, occlusion: false);
+                    Debug.Log($"[MakeSchool] {file}: {v.code} {v.room}");
+                }
                 UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
             }
+            _furnitureShots.Clear();
         }
+        static readonly HashSet<string> _furnitureShots = new();
 
         static Camera TempCamera()
         {

@@ -58,10 +58,10 @@ namespace MakeSchool.Tests
         {
             EditorSceneManager.OpenScene(ProjectPaths.CampusScene, OpenSceneMode.Single);
             var cfg = CampusLighting.Cfg();
-            Assert.IsTrue(RenderSettings.fog); Assert.AreEqual(FogMode.ExponentialSquared, RenderSettings.fogMode);
-            Assert.AreEqual((float)cfg["fog_density"], RenderSettings.fogDensity, 1e-6f);
-            float Fog(float m) => 1 - Mathf.Exp(-Mathf.Pow(RenderSettings.fogDensity * m, 2));
-            Assert.Less(Fog(500f), 0.05f, "캠퍼스 안(500 m)은 5% 미만");
+            Assert.IsTrue(RenderSettings.fog); Assert.AreEqual(FogMode.Linear, RenderSettings.fogMode);
+            Assert.AreEqual((float)cfg["fog_start_m"], RenderSettings.fogStartDistance, 1e-3f);
+            float Fog(float m) => Mathf.Clamp01((m - RenderSettings.fogStartDistance) / (RenderSettings.fogEndDistance - RenderSettings.fogStartDistance));
+            Assert.AreEqual(0f, Fog(1500f), 1e-6f, "캠퍼스와 가까운 도시 지면(1.5 km 안)에는 안개 없음");
             Assert.Greater(Fog((float)cfg["far_ring"]["outer_m"]), 0.99f, "원경 고리 끝은 안개에 잠김");
             var f = RenderSettings.fogColor;
             Assert.GreaterOrEqual(f.b, f.r, "안개 색 = 지평선 하늘 색(푸른 쪽)");
