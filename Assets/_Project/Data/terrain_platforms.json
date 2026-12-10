@@ -1,0 +1,98 @@
+{
+  "note": "P1 지형 생성기 입력: 평탄 단. 외곽선은 좌표를 베끼지 않고 건물 블록 외곽선과 OSM 선을 참조한다(along). edge/next_edge: wall = 수직 옹벽, slope = 바깥 관측 지형까지 사면, building = 건물 벽에 맞닿음. 옹벽 선의 평면 위치는 모두 추정이다.",
+  "platforms": [
+    {
+      "id": "C_playground",
+      "elev_m": 52.0,
+      "outline": [
+        {
+          "along": "B01_Heunghak",
+          "from": {
+            "x": 51.25,
+            "z": 49.75
+          },
+          "to": {
+            "x": 4.75,
+            "z": 54.25
+          },
+          "via": {
+            "x": 30,
+            "z": 51.2
+          },
+          "edge": "building",
+          "next_edge": "wall",
+          "conf": "추정",
+          "basis": "흥학관 남쪽 벽. 흥학관 아래 slope_edges의 high_y가 12.1~12.5라서 단이 흥학관까지 이어진다고 봄. next_edge(흥학관 남서쪽 모서리 → 동아리관 북쪽 벽 모서리 (-5.75, 19.75)) = 옹벽: 안내도(campus_map.webp)에서 두 건물 사이가 벽으로 막혀 있고, environment.json slope_edges 5점(x -4.2~4.8, z 23.3~48.2)이 low 0.3~0.6 / high 12.0으로 이 선을 따라 있음. 직선으로 이은 것과 정확한 위치는 추정(급경사점과 최대 약 2.8 m 차이. 단면 관측점 (0, 30) = 해발 51.9가 단 안쪽에 들어오도록 정함)."
+        },
+        {
+          "along": "B09_Club",
+          "from": {
+            "x": -5.75,
+            "z": 19.75
+          },
+          "to": {
+            "x": -14.75,
+            "z": -10.25
+          },
+          "via": {
+            "x": -10.25,
+            "z": 0
+          },
+          "edge": "building",
+          "next_edge": "slope",
+          "conf": "추정",
+          "basis": "동아리관 동쪽 벽. 동아리관 2층이 운동장과 이어짐(buildings.md)."
+        },
+        {
+          "point": {
+            "x": -11.4,
+            "z": -16.1
+          },
+          "next_edge": "slope",
+          "conf": "추정",
+          "basis": "slope_edges 점(low 8.2, high 12.2, 방위 225도). 옹벽·사면 구분이 미확보라 사면으로 처리."
+        },
+        {
+          "along": "way/1416050573",
+          "from": {
+            "x": 3.38,
+            "z": -19.25
+          },
+          "to": {
+            "x": 48.52,
+            "z": 29.67
+          },
+          "via": {
+            "x": 48.12,
+            "z": -3.73
+          },
+          "edge": "slope",
+          "next_edge": "slope",
+          "conf": "추정",
+          "basis": "운동장 둘레 보도(OSM). environment.json에서 이 선의 관측 지형 Y가 11.9~12.2로 평탄해 단의 남·동쪽 가장자리로 씀. 운동장 OSM 외곽선(way/1416050562)은 모두 이 안에 있음. 바깥은 관측 보도점(남동 11.4, 남 12.0~13.5)까지 사면."
+        }
+      ],
+      "basis": "해발 52.0 평탄: terrain.md 2절 C단. 범위는 terrain.md의 사각형(X -5…+75, Z -30…+35) 대신 위 관측과 건물 벽으로 다시 그림(브레인 지시 2026-12-03)."
+    }
+  ],
+  "control_points": [
+    {
+      "x": 64.6,
+      "z": 30.1,
+      "elev_m": 51.5,
+      "basis": "세종관 블록 아래 VWorld DTM p50 (P0 커밋 2745b9f, vworld_measurements.json blocks[].dtm_under_p50_m). 세 블록이 0.1 m 안에서 같아 평탄으로 보고 블록 중심에 둠"
+    },
+    {
+      "x": 68.8,
+      "z": 46.9,
+      "elev_m": 51.5,
+      "basis": "세종관 블록 아래 VWorld DTM p50 (P0 커밋 2745b9f, vworld_measurements.json blocks[].dtm_under_p50_m). 세 블록이 0.1 m 안에서 같아 평탄으로 보고 블록 중심에 둠"
+    },
+    {
+      "x": 66.4,
+      "z": 13.1,
+      "elev_m": 51.6,
+      "basis": "세종관 블록 아래 VWorld DTM p50 (P0 커밋 2745b9f, vworld_measurements.json blocks[].dtm_under_p50_m). 세 블록이 0.1 m 안에서 같아 평탄으로 보고 블록 중심에 둠"
+    }
+  ]
+}

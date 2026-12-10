@@ -1,0 +1,126 @@
+using System.Collections.Generic;
+using System.Linq;
+using MakeSchool.Data;
+using MakeSchool.EditorTools;
+using MakeSchool.EditorTools.Generation;
+using MakeSchool.Geo;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace MakeSchool.Tests
+{
+    /// <summary>지면 피복(environment.json ground_cover): 칠하는 순서, 미확인 = 기본값, 숲은 건물 안에서 빠짐, 숲 나무도 건물 밖.</summary>
+    public class GroundCoverTests
+    {
+        static List<Vector2> Sq(float x0, float z0, float x1, float z1) => new() { new(x0, z0), new(x1, z0), new(x1, z1), new(x0, z1) };
+
+        [Test]
+        public void LaterItemsWinUnknownIsDefaultAndForestSkipsBuildings()
+        {
+            var items = new[]
+            {
+                new GroundCoverSpec { id = "1", cover = "포장", outline = Sq(0, 0, 100, 100) },
+                new GroundCoverSpec { id = "2", cover = "미확인", outline = Sq(0, 0, 10, 10) },
+                new GroundCoverSpec { id = "3", cover = "숲", outline = Sq(50, 50, 100, 100) },
+                new GroundCoverSpec { id = "4", cover = "잔디·관목", outline = Sq(90, 90, 100, 100) },
+                new GroundCoverSpec { id = "5", cover = "맨흙", outline = Sq(20, 70, 30, 80) },
+            };
+            var c = new GroundCover.Classifier(items, new[] { Sq(60, 60, 70, 70) });
+            Assert.AreEqual(GroundCover.Paved, c.At(new Vector2(20, 20)));
+            Assert.AreEqual(GroundCover.Default, c.At(new Vector2(5, 5)), "미확인은 기본값(뒤 항목이라 포장을 덮음)");
+            Assert.AreEqual(GroundCover.Forest, c.At(new Vector2(80, 80)));
+            Assert.AreEqual(GroundCover.Paved, c.At(new Vector2(65, 65)), "건물 외곽선 안은 숲 바닥을 빼고 아래 항목");
+            Assert.AreEqual(GroundCover.Grass, c.At(new Vector2(95, 95)), "뒤 항목이 앞을 덮음");
+            Assert.AreEqual(GroundCover.Soil, c.At(new Vector2(25, 75)));
+            Assert.AreEqual(GroundCover.Default, c.At(new Vector2(200, 200)), "어느 항목에도 없으면 기본값");
+        }
+
+        [Test]
+        public void RealGroundCoverUsesReferencedOutlines()
+        {
+            var m = CampusMenu.LoadModel();
+            Assert.AreEqual(17, m.groundCover.Count);
+            var pitch = m.groundCover.Single(g => g.refId == "pitch");
+            Assert.AreEqual("pitch.footprint", pitch.outlineFrom); Assert.GreaterOrEqual(pitch.outline.Count, 3);
+            foreach (var g in m.groundCover.Where(g => g.refId.StartsWith("forest/")))
+                CollectionAssert.AreEqual(m.forests.Single(f => f.id == g.refId).outline, g.outline, g.id);
+            StringAssert.Contains("뒤의 항목이 앞의 항목을 덮음", m.groundCoverRule);
+        }
+
+        [Test]
+        public void ForestTreesStayOutsideEveryBuildingOutline()
+        {
+            var m = CampusMenu.LoadModel(); var t = CampusMenu.LoadTerrain(m);
+            var bl = GroundCover.BuildingOutlines(m);
+            foreach (var f in m.forests)
+                foreach (var (p, _) in OutdoorGenerator.ForestPoints(f, OutdoorGenerator.Config.Load(), bl, t))
+                    Assert.IsFalse(bl.Any(o => Polygon2D.Contains(o, p)), $"{f.id} 나무 {p}가 건물 외곽선 안");
+        }
+
+        [Test]
+        public void TerrainChunksUseGroundCoverMaterials()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TerrainGenerator.TerrainPrefab);
+            var mats = prefab.GetComponentsInChildren<MeshRenderer>().SelectMany(r => r.sharedMaterials).Select(x => x.name).Distinct().ToList();
+            foreach (var n in new[] { "Greybox_Ground", "Greybox_GroundPaved", "Greybox_GroundForest", "Greybox_GroundGrass", "Greybox_GroundSoil", "Greybox_GroundUrban" })
+                CollectionAssert.Contains(mats, n);
+        }
+
+        [Test]
+        public void OutsideCampusIsUrbanAndInsideIsDefault()
+        {
+            var items = new[] { new GroundCoverSpec { id = "1", cover = "포장", outline = Sq(40, 40, 60, 60) } };
+            var c = new GroundCover.Classifier(items, new List<Vector2>[0], Sq(0, 0, 100, 100));
+            Assert.AreEqual(GroundCover.Default, c.At(new Vector2(10, 10)));
+            Assert.AreEqual(GroundCover.Urban, c.At(new Vector2(150, 10)), "캠퍼스 경계 밖 = 도시 지면");
+            Assert.AreEqual(GroundCover.Paved, c.At(new Vector2(50, 50)));
+        }
+
+        [Test]
+        public void BoundaryTrianglesAreCutAlongTheCoverOutline()
+        {
+            var items = new[] { new GroundCoverSpec { id = "1", cover = "포장", outline = Sq(0.4f, -5, 5, 5) } };
+            var c = new GroundCover.Classifier(items, new List<Vector2>[0]);
+            var pieces = c.Pieces(new List<Vector2> { new(0, 0), new(0, 1), new(1, 0) }); // 2D 시계 방향(지형과 같음)
+            float paved = pieces.Where(q => q.code == GroundCover.Paved).Sum(q => Polygon2D.Area(q.poly));
+            float rest = pieces.Where(q => q.code == GroundCover.Default).Sum(q => Polygon2D.Area(q.poly));
+            Assert.AreEqual(0.18f, paved, 1e-4f, "x ≥ 0.4 부분 = 0.6²/2");
+            Assert.AreEqual(0.5f - 0.18f, rest, 1e-4f);
+            foreach (var q in pieces) Assert.Less(Polygon2D.SignedArea(q.poly), 0, "조각도 원래 삼각형과 같은 감기");
+
+            // 메시로: 1 m 격자 한 칸(삼각형 2개)을 x = 0.4에서 나눔
+            var mesh = new Mesh();
+            mesh.SetVertices(new List<Vector3> { new(0, 0, 0), new(1, 0, 0), new(0, 0, 1), new(1, 0, 1) });
+            mesh.SetNormals(Enumerable.Repeat(Vector3.up, 4).ToList()); mesh.SetUVs(0, new List<Vector2> { new(0, 0), new(1, 0), new(0, 1), new(1, 1) });
+            mesh.SetTriangles(new[] { 0, 2, 1, 1, 2, 3 }, 0);
+            var area = new double[GroundCover.Names.Length]; int clipped = 0;
+            var mats = GroundCover.Split(mesh, Vector2.zero, c, null, area, ref clipped);
+            Assert.AreEqual(2, mats.Length); Assert.AreEqual(2, clipped);
+            Assert.AreEqual(0.6, area[GroundCover.Paved], 1e-4); Assert.AreEqual(0.4, area[GroundCover.Default], 1e-4);
+            var n = mesh.normals; var v = mesh.vertices;
+            for (int s = 0; s < mesh.subMeshCount; s++)
+            {
+                var t = mesh.GetTriangles(s);
+                for (int i = 0; i < t.Length; i += 3) Assert.Greater(Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]).y, 0, "위를 향함");
+            }
+            Object.DestroyImmediate(mesh);
+        }
+
+        [Test]
+        public void FarRingHidesTheLowerSkyWithoutColliders()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TerrainGenerator.TerrainPrefab);
+            var ring = prefab.transform.Find("Terrain_FarRing");
+            Assert.IsNotNull(ring);
+            Assert.IsNull(ring.GetComponent<Collider>(), "원경 고리는 걷는 땅이 아님");
+            Assert.AreEqual("Greybox_GroundUrban", ring.GetComponent<MeshRenderer>().sharedMaterial.name);
+            var b = ring.GetComponent<MeshFilter>().sharedMesh.bounds;
+            float outer = (float)CampusLighting.Cfg()["far_ring"]["outer_m"];
+            Assert.Greater(b.extents.x, outer, "가장자리에서 outer_m 넘게 퍼짐");
+            Assert.Less(outer + 2000, (float)CampusLighting.Cfg()["camera_far_clip_m"], "먼 클립 안에 들어옴");
+            var mesh = ring.GetComponent<MeshFilter>().sharedMesh; var v = mesh.vertices; var t = mesh.triangles;
+            for (int i = 0; i < t.Length; i += 3) Assert.Greater(Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]).y, 0, "위를 향함");
+        }
+    }
+}

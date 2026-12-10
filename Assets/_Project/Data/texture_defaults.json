@@ -1,0 +1,34 @@
+{
+  "status": "추정(임시)",
+  "note": "CC0 표면 텍스처(ambientCG, 출처·라이선스는 Shared/Textures/LICENSES.md)를 붙일 재질. 색은 텍스처 원색을 쓰지 않는다: 받은 색 이미지에서 밝기만 남긴 무채색 이미지(<id>_1K_Luminance.png, 생성기가 만듦)를 쓰고, 그 선형 평균에 채널별 배율을 곱해 평균이 지정 색(입면은 material_palette.json, 바닥은 real_color_srgb)과 같아지게 틴트한다. size_m(텍스처 한 장이 덮는 크기)은 사진에서 잰 값이 아닌 추정(임시). 데이터에 재질이 없는 면(입면 재질 글이 비었거나 금속 패널·도장·미확인, 지붕, 실내)은 단색 그대로 둔다.",
+  "kinds": {
+    "asphalt":  { "asset": "Asphalt031",      "size_m": 2.0, "normal_strength": 0.6, "real_color_srgb": "#6E6E6C" },
+    "paving":   { "asset": "PavingStones152", "size_m": 2.0, "normal_strength": 0.8, "real_color_srgb": "#968F84" },
+    "grass":    { "asset": "Grass004",        "size_m": 2.0, "normal_strength": 0.6, "real_color_srgb": "#56703A" },
+    "soil":     { "asset": "Ground037",       "size_m": 6.0, "normal_strength": 0.6, "real_color_srgb": "#7A6850" },
+    "grass_mixed": { "asset": "Ground037",    "size_m": 6.0, "normal_strength": 0.6, "real_color_srgb": "#66704A" },
+    "forest_floor": { "asset": "Ground037",   "size_m": 6.0, "normal_strength": 0.6, "real_color_srgb": "#4E5534" },
+    "urban":    { "asset": "Concrete034",     "size_m": 4.0, "normal_strength": 0.4, "real_color_srgb": "#7F7F7B" },
+    "concrete": { "asset": "Concrete034",     "size_m": 3.0, "normal_strength": 0.5, "real_color_srgb": "#A09E96" },
+    "stone":    { "asset": "Tiles143",        "size_m": 2.4, "normal_strength": 0.6, "real_color_srgb": "#A8A296" }
+  },
+  "greybox": {
+    "Road": "asphalt",
+    "Footway": "paving",
+    "Pitch": "grass",
+    "Ground": "grass_mixed",
+    "GroundGrass": "grass",
+    "GroundSoil": "soil",
+    "GroundPaved": "paving",
+    "GroundForest": "forest_floor",
+    "GroundUrban": "urban",
+    "RetainingWall": "concrete"
+  },
+  "real_color_note": "real_color_srgb = 바닥(그레이박스 경로: Road·Footway·Pitch·Ground·RetainingWall)에 쓰는 실제 색. 항공사진 화면 대조로 평균색을 읽지 않았고, 일반적인 재료 색(아스팔트 중간 회색, 보도블록 밝은 회갈색, 잔디 녹색, 흙 갈색, 풀 섞인 땅 녹갈색, 콘크리트 회색)의 sRGB 값을 추정(임시)으로 넣었다. 그레이박스 대표색(코드의 GreyboxMaterials)은 텍스처가 없을 때만 쓰며 따로 둔다. 입면(stone·concrete 키워드)은 material_palette.json의 관측 색을 그대로 쓰고 real_color는 쓰지 않는다.",
+  "greybox_note": "Road·Footway = OSM 도로·보도(재질 태그 없음, 아스팔트·보도블록은 가정). Pitch = 대운동장, environment.json pitch.surface '잔디'(관측). Ground = 지형(피복 미확보). 20단계부터 기본값을 맨흙(soil) 대신 '잔디/풀 섞인 땅'(grass_mixed = Ground037 + 녹갈색, 추정(임시))으로 둔다. P0의 지면 피복 분류(잔디·맨흙·포장·숲 폴리곤)가 오면 폴리곤별 종류로 바꾼다. GroundGrass·GroundSoil·GroundPaved·GroundForest = environment.json ground_cover(P0 항공사진 판독, 8e582b8) 잔디·관목 / 맨흙 / 포장 / 숲 구역의 지형. 포장은 material_note(밝은·짙은 회색 격자 블록, 마름모 무늬 블록)를 따라 보도블록(PavingStones152). 숲 바닥 = 풀 섞인 땅보다 어두운 녹갈색(forest_floor, 추정(임시)). GroundUrban = 캠퍼스 경계(OSM campus_boundary) 밖 지형과 그 너머 원경 고리(21단계). 아파트·도로가 섞인 시가지라 잔디 대신 콘크리트·아스팔트 중간 회색(urban, Concrete034 + #7F7F7B, 추정(임시)). OSM 도로·보도는 그 위에 그대로. RetainingWall = 옹벽(environment.json walls 중 1곳 '콘크리트', 나머지는 가정).",
+  "facade_keywords": [
+    { "contains": "석재", "kind": "stone" },
+    { "contains": "노출콘크리트", "kind": "concrete" }
+  ],
+  "facade_note": "facade_rules.json 구역의 material 글에 키워드가 있을 때만 그 구역 벽(매스)에 붙인다. 먼저 맞는 키워드를 쓴다. '노출콘크리트 또는 시멘트 패널(미확인)'도 콘크리트로 본다."
+}

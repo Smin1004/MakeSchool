@@ -1,0 +1,292 @@
+using System.Collections.Generic;
+using System.Linq;
+using MakeSchool.Data;
+using MakeSchool.Geo;
+using UnityEditor;
+using UnityEngine;
+
+namespace MakeSchool.EditorTools.Generation
+{
+    /// <summary>
+    /// 메시 지형 + 옹벽 + 주변 블록 생성.
+    /// Unity Terrain(높이맵) 대신 메시를 쓰는 이유: 운동장 단의 11.6 m 수직 옹벽처럼 높이맵으로는 표현할 수 없는
+    /// 수직 단차를 단 경계에서 그대로 만들 수 있고, 관측 제어점(TIN)을 정확히 통과시킬 수 있다.
+    /// 40 m 청크로 나눠 이후 LOD·스트리밍을 붙일 수 있게 한다.
+    /// </summary>
+    public static class TerrainGenerator
+    {
+        public const float Cell = 1f;
+        public const float Chunk = 40f;
+        public const string TerrainDir = ProjectPaths.Environment + "/Terrain";
+        public const string TerrainPrefab = TerrainDir + "/Campus_Terrain.prefab";
+        public const string TerrainMeshes = TerrainDir + "/Campus_Terrain_Generated.asset";
+        public const string SurrDir = ProjectPaths.Environment + "/Surroundings";
+        public const string SurrPrefab = SurrDir + "/Surroundings.prefab";
+        public const string SurrMeshes = SurrDir + "/Surroundings_Generated.asset";
+
+        public static List<string> GenerateTerrain(CampusModel model, TerrainModel t)
+        {
+            var log = new List<string>(t.log);
+            ProjectPaths.EnsureFolder(TerrainDir);
+            var bundle = BuildingGenerator.LoadOrCreateBundle(TerrainMeshes);
+            var meshes = new List<Mesh>();
+            var root = new GameObject("Campus_Terrain");
+            var ground = GreyboxMaterials.Ground;
+            var cover = new GroundCover.Classifier(model); var coverArea = new double[GroundCover.Names.Length]; int clipped = 0;
+
+            Rect e = t.extent;
+            float x0 = Mathf.Floor(e.xMin), z0 = Mathf.Floor(e.yMin), x1 = Mathf.Ceil(e.xMax), z1 = Mathf.Ceil(e.yMax);
+            int chunks = 0;
+            for (float cz = z0; cz < z1; cz += Chunk)
+                for (float cx = x0; cx < x1; cx += Chunk)
+                {
+                    float ex = Mathf.Min(cx + Chunk, x1), ez = Mathf.Min(cz + Chunk, z1);
+                    var mesh = ChunkMesh(t, cx, cz, ex, ez);
+                    mesh.name = $"Terrain_{(int)cx}_{(int)cz}";
+                    meshes.Add(mesh);
+                    var go = new GameObject(mesh.name);
+                    go.transform.SetParent(root.transform, false);
+                    go.transform.position = new Vector3(cx, 0, cz);
+                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    go.AddComponent<MeshRenderer>().sharedMaterials = GroundCover.Split(mesh, new Vector2(cx, cz), cover, null, coverArea, ref clipped);
+                    go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                    GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+                    chunks++;
+                }
+            log.Add($"지형 메시: X {x0}…{x1}, Z {z0}…{z1}, 격자 {Cell} m, 청크 {chunks}개");
+            {
+                var ring = FarRing(t, x0, z0, x1, z1, out string rlog);
+                meshes.Add(ring);
+                var go = new GameObject(ring.name);
+                go.transform.SetParent(root.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = ring;
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = GreyboxMaterials.GroundUrban;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                log.Add(rlog);
+            }
+
+            // 단 덮개(전면) + 옹벽
+            foreach (var pl in t.platforms)
+            {
+                var mb = new MeshBuilder(2);
+                if (!mb.Cap(0, pl.poly, pl.y, up: true)) log.Add($"경고: 단 {pl.id} 덮개 삼각분할 면적 불일치");
+                int walls = BuildWalls(mb, t, pl, out float maxDrop, out float maxGap);
+                var mesh = mb.ToMesh("Platform_" + pl.id);
+                meshes.Add(mesh);
+                var go = new GameObject("Platform_" + pl.id);
+                go.transform.SetParent(root.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterials = GroundCover.Split(mesh, Vector2.zero, cover, new[] { GreyboxMaterials.RetainingWall }, coverArea, ref clipped);
+                go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+                log.Add($"단 {pl.id}: Y {pl.y:0.0}(해발 {CampusGeo.YToElev(pl.y):0.0}), 옹벽 구간 약 {walls} m(위치 추정), 옹벽 최대 낙차 {maxDrop:0.0} m, 사면 구간 경계 틈 최대 {maxGap:0.00} m");
+            }
+
+            log.Add($"지면 피복(ground_cover {model.groundCover.Count}개, 항공사진 판독): " + string.Join(", ", Enumerable.Range(0, coverArea.Length).Where(i => coverArea[i] > 0).Select(i => $"{GroundCover.Names[i]} {coverArea[i]:0} ㎡")) + $"; 경계에 걸친 삼각형 {clipped}개는 피복 외곽선으로 잘라 나눔");
+
+            // 운동장 등 면 표시 (OSM pitch)
+            foreach (var a in model.areas)
+            {
+                if (a.kind != "pitch" || a.footprint.Count < 3) continue;
+                var poly = Polygon2D.Clean(a.footprint);
+                var c = Polygon2D.Centroid(poly);
+                float y = t.SurfaceHeight(c.x, c.y) + 0.03f;
+                var mb = new MeshBuilder(1);
+                mb.Cap(0, poly, y, up: true);
+                var mesh = mb.ToMesh("Area_" + a.id.Replace('/', '_'));
+                meshes.Add(mesh);
+                var go = new GameObject($"Area_{a.name}_{a.id.Replace('/', '_')}");
+                go.transform.SetParent(root.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = GreyboxMaterials.Pitch;
+                log.Add($"면 {a.name}({a.id}): Y {y:0.00}");
+            }
+
+            BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
+            AssetDatabase.SaveAssets();
+            PrefabUtility.SaveAsPrefabAsset(root, TerrainPrefab);
+            Object.DestroyImmediate(root);
+            return log;
+        }
+
+        /// <summary>
+        /// 원경 고리(21단계 지평선): 지형 직사각형 가장자리(1 m 간격 꼭짓점, 지형 청크 가장자리와 같은 높이)에서 중심 반대 방향으로
+        /// lighting_defaults far_ring.distances_m 거리의 고리들을 잇는다. 높이는 가장자리 높이 → 가장자리 높이 중앙값(blend_m에 걸쳐),
+        /// 맨 바깥 고리만 rim_rise_m 올려 하늘 아래 반구를 가린다(안개에 잠김). 높이 자료 밖이라 모양은 추정(임시).
+        /// </summary>
+        public static Mesh FarRing(TerrainModel t, float x0, float z0, float x1, float z1, out string log)
+        {
+            var cfg = (Newtonsoft.Json.Linq.JObject)CampusLighting.Cfg()["far_ring"];
+            var ds = cfg["distances_m"].Select(x => (float)x).ToArray();
+            float blend = (float)cfg["blend_m"], rim = (float)cfg["rim_rise_m"];
+            var edge = new List<Vector2>();
+            for (float x = x0; x < x1; x += Cell) edge.Add(new Vector2(x, z0));
+            for (float z = z0; z < z1; z += Cell) edge.Add(new Vector2(x1, z));
+            for (float x = x1; x > x0; x -= Cell) edge.Add(new Vector2(x, z1));
+            for (float z = z1; z > z0; z -= Cell) edge.Add(new Vector2(x0, z));
+            int n = edge.Count;
+            var c = new Vector2((x0 + x1) * 0.5f, (z0 + z1) * 0.5f);
+            var h0 = edge.Select(p => t.Height(p.x, p.y)).ToArray();
+            var sorted = h0.OrderBy(h => h).ToArray(); float baseY = sorted[n / 2];
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var nrm = new List<Vector3>();
+            for (int k = 0; k < ds.Length; k++)
+                for (int i = 0; i < n; i++)
+                {
+                    var dir = (edge[i] - c).normalized; var p = edge[i] + dir * ds[k];
+                    float w = Mathf.SmoothStep(0, 1, Mathf.Clamp01(ds[k] / blend));
+                    float y = Mathf.Lerp(h0[i], baseY, w) + (k == ds.Length - 1 ? rim : 0);
+                    v.Add(new Vector3(p.x, y, p.y)); uv.Add(p);
+                    nrm.Add(k == 0 ? new Vector3(t.Height(p.x - Cell, p.y) - t.Height(p.x + Cell, p.y), 2 * Cell, t.Height(p.x, p.y - Cell) - t.Height(p.x, p.y + Cell)).normalized : Vector3.up);
+                }
+            var tri = new List<int>();
+            void T(int a, int b, int d)
+            {
+                var A = new Vector2(v[a].x, v[a].z); var B = new Vector2(v[b].x, v[b].z); var D = new Vector2(v[d].x, v[d].z);
+                if (Polygon2D.Cross(B - A, D - A) < 0) { tri.Add(a); tri.Add(b); tri.Add(d); } else { tri.Add(a); tri.Add(d); tri.Add(b); } // 위를 향함: 지형 청크처럼 2D 시계 방향
+            }
+            for (int k = 0; k + 1 < ds.Length; k++)
+                for (int i = 0; i < n; i++)
+                {
+                    int j = (i + 1) % n, a = k * n + i, b = k * n + j, a2 = (k + 1) * n + i, b2 = (k + 1) * n + j;
+                    T(a, b, b2); T(a, b2, a2);
+                }
+            var mesh = new Mesh { name = "Terrain_FarRing", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0);
+            mesh.RecalculateNormals();
+            var rn = mesh.normals; for (int i = 0; i < n; i++) rn[i] = nrm[i]; mesh.normals = rn; // 안쪽 고리는 지형 가장자리 법선
+            mesh.RecalculateBounds(); mesh.RecalculateTangents();
+            log = $"원경 고리: 지형 가장자리(꼭짓점 {n}개) → {ds[ds.Length - 1] / 1000f:0.#} km, 높이 가장자리 → 중앙값 Y {baseY:0.0}({blend} m에 걸쳐, 추정), 맨 바깥 +{rim} m(안개 속, 하늘 아래 반구 가림)";
+            return mesh;
+        }
+
+        static Mesh ChunkMesh(TerrainModel t, float cx, float cz, float ex, float ez)
+        {
+            int nx = Mathf.RoundToInt((ex - cx) / Cell) + 1, nz = Mathf.RoundToInt((ez - cz) / Cell) + 1;
+            // 법선 계산용으로 한 칸 바깥까지 샘플
+            var h = new float[(nx + 2) * (nz + 2)];
+            for (int iz = -1; iz <= nz; iz++)
+                for (int ix = -1; ix <= nx; ix++)
+                    h[(iz + 1) * (nx + 2) + ix + 1] = t.Height(cx + ix * Cell, cz + iz * Cell);
+            float H(int ix, int iz) => h[(iz + 1) * (nx + 2) + ix + 1];
+
+            var v = new Vector3[nx * nz]; var n = new Vector3[nx * nz]; var uv = new Vector2[nx * nz];
+            for (int iz = 0; iz < nz; iz++)
+                for (int ix = 0; ix < nx; ix++)
+                {
+                    int i = iz * nx + ix;
+                    v[i] = new Vector3(ix * Cell, H(ix, iz), iz * Cell);
+                    n[i] = new Vector3(H(ix - 1, iz) - H(ix + 1, iz), 2 * Cell, H(ix, iz - 1) - H(ix, iz + 1)).normalized;
+                    uv[i] = new Vector2(cx + ix * Cell, cz + iz * Cell); // UV = 월드 미터 (표면 텍스처 타일링 기준)
+                }
+            var tri = new List<int>((nx - 1) * (nz - 1) * 6);
+            var vl = new List<Vector3>(v); var nl = new List<Vector3>(n); var ul = new List<Vector2>(uv);
+            // 실내가 있는 건물 외곽선 안은 비운다: 걸치는 삼각형은 외곽선 밖 조각만 남김
+            var cutTris = t.cuts.Select(cp => (bounds: Polygon2D.Bounds(cp), tris: Polygon2D.Triangulate(cp).Select((x, i) => (x, i)).GroupBy(q => q.i / 3).Select(g => g.Select(q => cp[q.x]).ToList()).Select(tr => Polygon2D.SignedArea(tr) < 0 ? Enumerable.Reverse(tr).ToList() : tr).ToList())).ToList();
+            void Tri(int a, int b, int c)
+            {
+                Vector2 A = new(cx + v[a].x, cz + v[a].z), B = new(cx + v[b].x, cz + v[b].z), C = new(cx + v[c].x, cz + v[c].z);
+                var cell = Polygon2D.Bounds(new[] { A, B, C });
+                var hit = cutTris.Where(q => q.bounds.Overlaps(cell)).ToList();
+                if (hit.Count == 0) { tri.Add(a); tri.Add(b); tri.Add(c); return; }
+                var pieces = new List<List<Vector2>> { Polygon2D.SignedArea(new[] { A, B, C }) > 0 ? new List<Vector2> { A, B, C } : new List<Vector2> { A, C, B } };
+                foreach (var q in hit) foreach (var ct in q.tris) pieces = Polygon2D.SubtractConvex(pieces, ct);
+                float det = Polygon2D.Cross(B - A, C - A);
+                foreach (var p in pieces)
+                {
+                    int i0 = vl.Count;
+                    foreach (var s in p)
+                    {
+                        float wb = Polygon2D.Cross(s - A, C - A) / det, wc = Polygon2D.Cross(B - A, s - A) / det, wa = 1 - wb - wc;
+                        vl.Add(new Vector3(s.x - cx, wa * v[a].y + wb * v[b].y + wc * v[c].y, s.y - cz));
+                        nl.Add((wa * n[a] + wb * n[b] + wc * n[c]).normalized); ul.Add(new Vector2(s.x, s.y));
+                    }
+                    for (int j = 1; j + 1 < p.Count; j++)
+                    {
+                        // 원래 삼각형과 같은 감기(위를 향함): 2D CCW 조각 → (0, j+1, j)
+                        tri.Add(i0); tri.Add(i0 + j + 1); tri.Add(i0 + j);
+                    }
+                }
+            }
+            for (int iz = 0; iz < nz - 1; iz++)
+                for (int ix = 0; ix < nx - 1; ix++)
+                {
+                    int a = iz * nx + ix, b = a + 1, c = a + nx, d = c + 1;
+                    // 위를 향하도록: (a, c, b), (b, c, d)  → Cross(c−a, b−a)는 +Y
+                    Tri(a, c, b);
+                    Tri(b, c, d);
+                }
+            var m = new Mesh();
+            if (vl.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m.SetVertices(vl); m.SetNormals(nl); m.SetUVs(0, ul); m.SetTriangles(tri, 0);
+            m.RecalculateBounds(); m.RecalculateTangents();
+            return m;
+        }
+
+        /// <summary>단 경계의 수직면. Wall 구간은 옹벽, Slope 구간은 이어 붙인 경계의 작은 틈막이(지면 아래로 들어감)만.</summary>
+        static int BuildWalls(MeshBuilder mb, TerrainModel t, TerrainModel.Platform pl, out float maxDrop, out float maxGap)
+        {
+            maxDrop = 0; maxGap = 0; int count = 0;
+            for (int i = 0; i < pl.poly.Count; i++)
+            {
+                if (pl.edges[i] == TerrainModel.Edge.Building) continue;
+                Vector2 a = pl.poly[i], b = pl.poly[(i + 1) % pl.poly.Count];
+                Vector2 on = Polygon2D.OutwardNormal(a, b);
+                int segs = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / 1f));
+                bool wall = pl.edges[i] == TerrainModel.Edge.Wall;
+                for (int s = 0; s < segs; s++)
+                {
+                    Vector2 p0 = Vector2.Lerp(a, b, (float)s / segs), p1 = Vector2.Lerp(a, b, (float)(s + 1) / segs);
+                    float at = wall ? 0.6f : 0f; // 사면 구간은 경계선 바로 위의 지형과 비교
+                    float o0 = t.BaseHeight(p0.x + on.x * at, p0.y + on.y * at), o1 = t.BaseHeight(p1.x + on.x * at, p1.y + on.y * at);
+                    float y = pl.y, low = Mathf.Min(o0, o1);
+                    float l0 = Mathf.Min(o0, y) - 0.5f, l1 = Mathf.Min(o1, y) - 0.5f;
+                    mb.Quad(1, V(p0, l0), V(p1, l1), V(p1, y), V(p0, y), new Vector3(on.x, 0, on.y),
+                        new Vector2(0, l0), new Vector2(1, l1), new Vector2(1, y), new Vector2(0, y));
+                    if (wall) { maxDrop = Mathf.Max(maxDrop, y - low); count++; }
+                    else maxGap = Mathf.Max(maxGap, y - low);
+                }
+            }
+            return count;
+        }
+
+        static Vector3 V(Vector2 p, float y) => new Vector3(p.x, y, p.y);
+
+        // ---------------------------------------------------------------- 주변 블록
+
+        public static List<string> GenerateSurroundings(CampusModel model, TerrainModel t)
+        {
+            var log = new List<string>();
+            ProjectPaths.EnsureFolder(SurrDir);
+            var bundle = BuildingGenerator.LoadOrCreateBundle(SurrMeshes);
+            var root = new GameObject("Surroundings");
+            var meshes = new List<Mesh>();
+            int made = 0, skipped = 0;
+            foreach (var s in model.surroundings)
+            {
+                if (float.IsNaN(s.heightM) || s.heightM <= 0 || s.footprint.Count < 3) { skipped++; continue; }
+                var poly = Polygon2D.Clean(s.footprint);
+                float baseY = float.MaxValue;
+                foreach (var p in poly) baseY = Mathf.Min(baseY, t.SurfaceHeight(p.x, p.y));
+                var c = Polygon2D.Centroid(poly);
+                var mb = new MeshBuilder(1) { origin = new Vector3(c.x, baseY, c.y) };
+                mb.Walls(0, poly, baseY - 1f, baseY + s.heightM);
+                mb.Cap(0, poly, baseY + s.heightM, up: true);
+                string nm = $"{(string.IsNullOrEmpty(s.name) ? "bld" : s.name)}_{s.id.Replace('/', '_')}";
+                var mesh = mb.ToMesh(nm); meshes.Add(mesh);
+                var go = new GameObject(nm);
+                go.transform.SetParent(root.transform, false);
+                go.transform.position = new Vector3(c.x, baseY, c.y);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = GreyboxMaterials.Context;
+                GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+                made++;
+            }
+            BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
+            AssetDatabase.SaveAssets();
+            PrefabUtility.SaveAsPrefabAsset(root, SurrPrefab);
+            Object.DestroyImmediate(root);
+            log.Add($"주변 블록: OSM 높이 있는 {made}동 생성, 높이 없는 {skipped}동은 지어내지 않고 생략");
+            return log;
+        }
+    }
+}

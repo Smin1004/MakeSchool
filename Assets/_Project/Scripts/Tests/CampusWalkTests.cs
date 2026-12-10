@@ -1,0 +1,143 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using MakeSchool.Data;
+using MakeSchool.Player;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace MakeSchool.Tests
+{
+    /// <summary>
+    /// Campus_Main에서 실제 CharacterController로 정문 → 각 출입구·주요 지점을 걷는다.
+    /// 경로는 검증 도구가 만든 격자 최단 경로(walk_routes.json)이며 실제 보도가 아니다.
+    /// 결과는 Docs/P1/walk_test.md에 쓴다.
+    /// </summary>
+    public class CampusWalkTests
+    {
+        const string Scene = "Assets/_Project/Scenes/Campus_Main.unity";
+        const string Routes = "Assets/_Project/Data/walk_routes.json";
+
+        /// <summary>environment.json의 계단 2곳을 아래에서 위로 걸어 올라간다. 건물 블록 안에 있는 끝점은 블록 0.5 m 앞까지만.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator ClimbsEveryStair()
+        {
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(Scene,
+                new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+            yield return null;
+            foreach (var st in Object.FindObjectsByType<MakeSchool.Interiors.InteriorStreamer>(FindObjectsSortMode.None)) st.enabled = false; // 실내 씬을 불러와 다른 테스트에 남지 않게
+            string D(string f) => File.ReadAllText("Assets/_Project/Data/" + f);
+            var m = CampusDataLoader.Load(D("campus_local.json"), null, null, D("environment.json"));
+            var fp = Object.FindFirstObjectByType<FirstPersonController>(); fp.enabled = false;
+            var cc = fp.GetComponent<CharacterController>();
+            var stairs = m.paths.FindAll(p => p.group == "stairs");
+            Assert.AreEqual(2, stairs.Count);
+            foreach (var s in stairs)
+            {
+                // 지형이 디딤판 위로 튀어나오지 않아야 한다
+                var sc = GameObject.Find("Stairs_" + s.id.Replace('/', '_')).GetComponent<MeshCollider>();
+                int samples = 0;
+                for (float x = sc.bounds.min.x; x < sc.bounds.max.x; x += 0.2f)
+                    for (float z = sc.bounds.min.z; z < sc.bounds.max.z; z += 0.2f)
+                    {
+                        var ray = new Ray(new Vector3(x, 200, z), Vector3.down);
+                        if (!sc.Raycast(ray, out var top, 300f)) continue;
+                        samples++;
+                        foreach (var h in Physics.RaycastAll(ray, 300f))
+                            if (h.collider.name.StartsWith("Terrain_")) Assert.Less(h.point.y, top.point.y, $"{s.name}: 지형이 디딤판 위로 나옴 ({x:0.0}, {z:0.0})");
+                    }
+                Assert.Greater(samples, 50);
+
+                var pts = new System.Collections.Generic.List<Vector3>(s.points);
+                if (pts[0].y > pts[pts.Count - 1].y) pts.Reverse();
+                Vector3 d0 = pts[1] - pts[0]; d0.y = 0;
+                Vector3 start = pts[0] - d0.normalized;
+                Assert.IsTrue(Physics.Raycast(new Vector3(start.x, 200, start.z), Vector3.down, out var hit, 300f));
+                cc.enabled = false; fp.transform.position = hit.point + Vector3.up * 0.1f; cc.enabled = true;
+                Physics.SyncTransforms();
+                for (int i = 0; i + 1 < pts.Count; i++)
+                {
+                    Vector2 a = new(pts[i].x, pts[i].z), b = new(pts[i + 1].x, pts[i + 1].z);
+                    float u = 1f;
+                    for (float q = 0; q <= 1f; q += 0.02f)
+                    {
+                        var p = Vector2.Lerp(a, b, q);
+                        if (m.buildings.Exists(x => x.blocks.Exists(k => string.IsNullOrEmpty(k.supportedBy) && k.Outline().Count > 2
+                            && (MakeSchool.Geo.Polygon2D.Contains(k.Outline(), p) || MakeSchool.Geo.Polygon2D.DistanceToEdges(k.Outline(), p) < 0.5f)))) { u = q; break; }
+                    }
+                    Vector2 t = Vector2.Lerp(a, b, u);
+                    float want = Mathf.Lerp(pts[i].y, pts[i + 1].y, u), time = 0;
+                    // 계단 끝이 벽 위 문(door_*) 앞이면 문 앞 외부 계단(추정)이 OSM 계단을 덮어 문 층 바닥까지 오른다.
+                    // 데이터의 계단 양 끝 y는 지형에서 읽은 값(rise_conf: 계단 자체를 잰 값 아님)이라 문 층 바닥과 다를 수 있음
+                    var door = m.buildings.SelectMany(x => x.entrances).FirstOrDefault(e => e.HasDoor && !float.IsNaN(e.doorFloorY) && (e.doorPos - t).magnitude < 2f);
+                    if (door != null && u < 1f) want = door.doorFloorY;
+                    while (new Vector2(t.x - fp.transform.position.x, t.y - fp.transform.position.z).magnitude > 0.15f && time < 30f)
+                    {
+                        var v = new Vector3(t.x - fp.transform.position.x, 0, t.y - fp.transform.position.z);
+                        fp.transform.rotation = Quaternion.LookRotation(v);
+                        fp.Step(new Vector2(0, 1), false, false, 1f / 60f); time += 1f / 60f;
+                    }
+                    Assert.Less(time, 30f, $"{s.name} 구간 {i}에서 막힘: {fp.transform.position}");
+                    Assert.AreEqual(want, fp.transform.position.y, 0.3f, $"{s.name} 구간 {i} 끝 높이");
+                    if (u < 1f) break;
+                }
+            }
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator WalksFromGateToEveryTarget()
+        {
+            if (!File.Exists(Routes)) Assert.Ignore("walk_routes.json 없음: MakeSchool 메뉴로 먼저 생성");
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(Scene,
+                new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+            yield return null;
+            foreach (var st in Object.FindObjectsByType<MakeSchool.Interiors.InteriorStreamer>(FindObjectsSortMode.None)) st.enabled = false; // 실내 씬을 불러와 다른 테스트에 남지 않게
+            var fp = Object.FindFirstObjectByType<FirstPersonController>();
+            Assert.IsNotNull(fp, "씬에 Player 없음");
+            fp.enabled = false;
+            var cc = fp.GetComponent<CharacterController>();
+            Physics.SyncTransforms();
+            Vector3 spawn = fp.transform.position;
+
+            var data = JsonUtility.FromJson<WalkRoutes>(File.ReadAllText(Routes));
+            Assert.Greater(data.routes.Count, 0);
+            var ci = CultureInfo.InvariantCulture;
+            var sb = new StringBuilder("# P1 보행 테스트 (자동 생성)\n\n실제 CharacterController를 정문에서 각 지점까지 걷게 한 결과입니다(1.4 m/s, 1/60초). 경로는 격자 최단 경로이며 실제 보도가 아닙니다.\n\n| 목적지 | 결과 | 걸은 거리 m | 마지막 칸~목적지 m | 멈춘 곳 (x, y, z) |\n|---|---|---|---|---|\n");
+            int failed = 0;
+            foreach (var r in data.routes)
+            {
+                cc.enabled = false; fp.transform.position = spawn; cc.enabled = true;
+                Physics.SyncTransforms();
+                float dist = 0; bool ok = true;
+                foreach (var wp in r.points)
+                {
+                    Vector3 start = fp.transform.position;
+                    float need = new Vector2(wp.x - start.x, wp.y - start.z).magnitude, limit = need / 1.4f * 3f + 2f, t = 0;
+                    while (true)
+                    {
+                        Vector3 p = fp.transform.position;
+                        var d = new Vector2(wp.x - p.x, wp.y - p.z);
+                        if (d.magnitude < 0.2f) break;
+                        if (t > limit) { ok = false; break; }
+                        fp.transform.rotation = Quaternion.LookRotation(new Vector3(d.x, 0, d.y));
+                        fp.Step(new Vector2(0, 1), false, false, 1f / 60f);
+                        dist += (fp.transform.position - p).magnitude; t += 1f / 60f;
+                    }
+                    if (!ok) break;
+                }
+                if (!ok) failed++;
+                Vector3 e = fp.transform.position;
+                sb.Append($"| {r.name} | {(ok ? "도달" : "**막힘**")} | {dist.ToString("0", ci)} | {r.gapToTarget.ToString("0.0", ci)} | {(ok ? "–" : e.ToString("0.0", ci))} |\n");
+                yield return null;
+            }
+            Directory.CreateDirectory("Docs/P1");
+            File.WriteAllText("Docs/P1/walk_test.md", sb.ToString(), new UTF8Encoding(false));
+            Assert.AreEqual(0, failed, $"{data.routes.Count}개 경로 중 {failed}개 막힘 (Docs/P1/walk_test.md)");
+        }
+    }
+}
+#endif

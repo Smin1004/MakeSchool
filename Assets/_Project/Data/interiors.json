@@ -1,0 +1,2685 @@
+{
+ "meta": {
+  "updated": "2026-12-04",
+  "purpose": "P6 내부 B·C 등급 구현용. 공개 자료로 확인된 사실만",
+  "sources": [
+   "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+   "https://www.seoil.ac.kr/seoil/580/subview.do (텍스트만 기록, 사진 저장 안 함)",
+   "https://www.seoil.ac.kr/seoil/581/subview.do (텍스트만 기록, 사진 저장 안 함)",
+   "https://www.seoil.ac.kr/seoil/582/subview.do (텍스트만 기록, 사진 저장 안 함)",
+   "https://www.seoil.ac.kr/seoil/583/subview.do (텍스트만 기록, 사진 저장 안 함)",
+   "https://www.seoil.ac.kr/seoil/584/subview.do (텍스트만 기록, 사진 저장 안 함)",
+   "https://www.seoil.ac.kr/seoil/585/subview.do (텍스트만 기록, 사진 저장 안 함)",
+   "https://www.seoil.ac.kr/seoil/586/subview.do (텍스트만 기록, 사진 저장 안 함)",
+   "https://www.seoil.ac.kr/seoil/587/subview.do (텍스트만 기록, 사진 저장 안 함)",
+   "https://www.seoil.ac.kr/seoil/588/subview.do (텍스트만 기록, 사진 저장 안 함)"
+  ],
+  "unknown": "숫자 -1, 빈 문자열 = 미확보. level_y는 추정. cores는 외관 옥탑에서 본 추정",
+  "grades": "A: 평면도나 사진이 있는 층 / B: 층 구성만 아는 층(복도·계단·로비 구조, 실은 닫힌 문) / C: 1층 로비와 출입구만 (Docs/PLAN.md P6)",
+  "kind_note": "kind는 실 이름의 낱말로 나눈 분류(학과, 강의, 실습, 행정·기타 등). 학과 이름 뒤 \"(학과사무실)\"이 앞의 여러 학과에 걸리는지는 원문만으로 알 수 없어 원문 그대로 둠"
+ },
+ "buildings": [
+  {
+   "code": "B01_Heunghak",
+   "name": "흥학관",
+   "floors_above": 4,
+   "floors_below": 2,
+   "floors_known": 6,
+   "floors": [
+    {
+     "floor": "B2",
+     "level_y": 0.3,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "다목적홀",
+       "kind": "홀",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "박물관",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "택배보관함",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "주차장",
+       "kind": "주차",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "B1",
+     "level_y": 4.4,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "주차장",
+       "kind": "주차",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "1",
+     "level_y": 8.5,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "IT라운지",
+       "kind": "편의·휴게",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "진입마당",
+       "kind": "편의·휴게",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "서일스퀘어",
+       "kind": "편의·휴게",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "담소마당",
+       "kind": "편의·휴게",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "스터디룸",
+       "kind": "편의·휴게",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "주차장",
+       "kind": "주차",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "서일라운지(IT 라운지)",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "데스크탑 12대, VR부스 5대",
+       "source": "https://www.seoil.ac.kr/seoil/584/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      },
+      {
+       "name": "서일스퀘어",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "기증도서 열람 가능한 휴게 공간",
+       "source": "https://www.seoil.ac.kr/seoil/586/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": true,
+     "note": "1층 로비 확정(각 건물 1층 로비에 무인 충전기, 학교 편의시설 페이지)"
+    },
+    {
+     "floor": "2",
+     "level_y": 12.7,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "기획조정처(성과관리팀)",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "카페ING",
+       "kind": "편의·휴게",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "CAFÉ ING",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "야외 테이블과 의자",
+       "source": "https://www.seoil.ac.kr/seoil/585/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      },
+      {
+       "name": "ATM",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "",
+       "source": "https://www.seoil.ac.kr/seoil/587/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "3",
+     "level_y": 16.8,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "기획조정처(기획조정팀)",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "입학홍보처",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "사무처(총무팀)",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "교무처",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "회의실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "4",
+     "level_y": 21.0,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "총장실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "부총장실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "회의실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "처장실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "탕비실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    }
+   ],
+   "entrances": [
+    {
+     "x": 8.673,
+     "z": 59.013,
+     "ground_y": 0.5,
+     "level_note": "서측, 정문 쪽. 지면 레벨 = B2",
+     "status": "",
+     "source": "OSM node/13013239350 (entrance=yes)",
+     "conf": "OSM"
+    },
+    {
+     "x": 44.718,
+     "z": 62.919,
+     "ground_y": 7.6,
+     "level_note": "동측, 계단 way/1416050581 옆. 지면 레벨 = 1F 부근",
+     "status": "",
+     "source": "OSM node/13013239477 (entrance=yes)",
+     "conf": "OSM"
+    }
+   ],
+   "cores": [],
+   "elevators": [],
+   "elevators_conf": "미확보 (공개 자료에 승강기 위치 없음)",
+   "corridor_width_m": -1,
+   "room_size_conf": "미확보 (치수 자료 없음, 지어내지 않음)",
+   "grade": "B",
+   "grade_basis": "층별 안내로 6/6개 층 구성을 앎. 평면도·사진이 없어 A는 불가",
+   "user_requests": [
+    "각 층 피난안내도 사진(층마다 1장)",
+    "1층 로비와 주출입구 안쪽 사진",
+    "계단과 승강기 위치(피난안내도로 대신 가능)",
+    "B2 다목적홀·박물관과 서쪽 차량 출구의 관계(층 레벨)",
+    "2층과 운동장 잔디마당 연결 부분"
+   ]
+  },
+  {
+   "code": "B02_Hocheon",
+   "name": "호천관",
+   "floors_above": 11,
+   "floors_below": 1,
+   "floors_known": 12,
+   "floors": [
+    {
+     "floor": "B1",
+     "level_y": -3.6,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "지하주차장",
+       "kind": "주차",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "방재실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "1",
+     "level_y": 0.0,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "국제교류센터",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "평생교육원",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "학생지원서비스센터",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "학생지원서비스센터(DO 드림)",
+       "kind": "행정·기타",
+       "room": "",
+       "note": "상담, 데스크탑 학습공간, 태블릿 대여",
+       "source": "https://www.seoil.ac.kr/seoil/583/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      },
+      {
+       "name": "학생지원서비스센터(UP 드림)",
+       "kind": "행정·기타",
+       "room": "",
+       "note": "휴게 공간",
+       "source": "https://www.seoil.ac.kr/seoil/586/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": true,
+     "note": "1층 로비 확정(각 건물 1층 로비에 무인 충전기, 학교 편의시설 페이지)"
+    },
+    {
+     "floor": "2",
+     "level_y": 3.6,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "교육혁신본부",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "학생지원처(학생지원팀, 장애학생지원센터, 보건실)",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "사무처(구매관재팀)",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "가치공유본부",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "인권센터",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "예비군대대본부",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "인권센터",
+       "kind": "행정·기타",
+       "room": "206B호",
+       "note": "206B호. 개인상담실",
+       "source": "https://www.seoil.ac.kr/seoil/581/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      },
+      {
+       "name": "보건실",
+       "kind": "행정·기타",
+       "room": "203호",
+       "note": "203호",
+       "source": "https://www.seoil.ac.kr/seoil/582/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "3",
+     "level_y": 7.1,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "소프트웨어공학과",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "디지털트윈엘리베이터학과",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "AI융합콘텐츠학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "일학습병행공동훈련센터",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "4",
+     "level_y": 10.7,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "학생상담센터",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "컴퓨터전자공학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강사연구실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "학생상담센터",
+       "kind": "행정·기타",
+       "room": "403호",
+       "note": "403호. 개인상담실, 집단상담실",
+       "source": "https://www.seoil.ac.kr/seoil/581/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "5",
+     "level_y": 14.2,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "Creative Make Center 실습공간",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "옥외정원",
+       "kind": "편의·휴게",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "옥외정원",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "6",
+     "level_y": 17.8,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "Creative Make Center 교육공간",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "7",
+     "level_y": 21.3,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "아고라홀(하층)",
+       "kind": "홀",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "휴게 공간",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "콘센트 있는 휴식·스터디 공간",
+       "source": "https://www.seoil.ac.kr/seoil/586/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "8",
+     "level_y": 24.9,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "아고라홀(상층)",
+       "kind": "홀",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "휴게 공간",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "콘센트 있는 휴식·스터디 공간",
+       "source": "https://www.seoil.ac.kr/seoil/586/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "9",
+     "level_y": 28.4,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "패션산업학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "휴게 공간",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "콘센트 있는 휴식·스터디 공간",
+       "source": "https://www.seoil.ac.kr/seoil/586/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "10",
+     "level_y": 32.0,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "휴게 공간",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "콘센트 있는 휴식·스터디 공간",
+       "source": "https://www.seoil.ac.kr/seoil/586/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "11",
+     "level_y": 35.6,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "법인사무국",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "이사장실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "대회의실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "혁신지원사업단",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    }
+   ],
+   "entrances": [
+    {
+     "x": 24.616,
+     "z": 105.029,
+     "ground_y": 0.0,
+     "level_note": "북서측, 용마산로90길 쪽. 1F (로드뷰: 유리 출입구 + 캐노피, 왼쪽에 B1 주차장 램프)",
+     "status": "",
+     "source": "OSM node/13013239351 (entrance=yes)",
+     "conf": "OSM"
+    },
+    {
+     "x": 28.0,
+     "z": 117.0,
+     "ground_y": -1,
+     "level_note": "W면 저층부 안쪽으로 들어간 유리 출입구. OSM 출입구 노드(24.6, 105.0)는 그대로 둠. 지면 높이 없음",
+     "status": "candidate",
+     "source": "카카오 로드뷰 2026-07 (comparison.md B1)",
+     "conf": "추정 (±2 m, 화면 방향과 모델 벽의 교점)"
+    }
+   ],
+   "cores": [
+    {
+     "kind": "옥탑(계단실·승강기 기계실·설비 중 미확인)",
+     "x": 42.9,
+     "z": 109.3,
+     "conf": "추정 (외관의 옥탑 블록 B02_Hocheon#284p. 아래로 계단·승강기 코어가 이어진다는 것은 추정)",
+     "note": "옛 #284에서 분리한 안쪽 옥탑 (84.4 m, 일부 85.1 m)"
+    }
+   ],
+   "elevators": [],
+   "elevators_conf": "미확보 (공개 자료에 승강기 위치 없음)",
+   "corridor_width_m": -1,
+   "room_size_conf": "미확보 (치수 자료 없음, 지어내지 않음)",
+   "grade": "B",
+   "grade_basis": "층별 안내로 12/12개 층 구성을 앎. 평면도·사진이 없어 A는 불가",
+   "user_requests": [
+    "각 층 피난안내도 사진(층마다 1장)",
+    "1층 로비와 주출입구 안쪽 사진",
+    "계단과 승강기 위치(피난안내도로 대신 가능)",
+    "아고라홀(7~8층) 내부",
+    "B1 지하주차장 램프 쪽"
+   ]
+  },
+  {
+   "code": "B03_Sejong",
+   "name": "세종관",
+   "floors_above": 9,
+   "floors_below": 1,
+   "floors_known": 10,
+   "floors": [
+    {
+     "floor": "B1",
+     "level_y": 7.9,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "기자재실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "헬스장",
+       "kind": "체육",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "서일피트니스센터",
+       "kind": "체육",
+       "room": "",
+       "note": "운동기구, 탈의 시설",
+       "source": "https://www.seoil.ac.kr/seoil/588/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "1",
+     "level_y": 11.5,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": true,
+     "note": "1층 로비 확정(각 건물 1층 로비에 무인 충전기, 학교 편의시설 페이지)"
+    },
+    {
+     "floor": "2",
+     "level_y": 14.7,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "사회복지학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "3",
+     "level_y": 17.9,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "식품영양학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "4",
+     "level_y": 21.1,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "5",
+     "level_y": 24.3,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "6",
+     "level_y": 27.6,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "간호학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "7",
+     "level_y": 30.8,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "8",
+     "level_y": 34.0,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "9",
+     "level_y": 37.2,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    }
+   ],
+   "entrances": [
+    {
+     "x": 58.682,
+     "z": 31.143,
+     "ground_y": 11.4,
+     "level_note": "서측, 운동장 쪽. 1F",
+     "status": "",
+     "source": "OSM node/13013239478 (entrance=yes)",
+     "conf": "OSM"
+    }
+   ],
+   "cores": [
+    {
+     "kind": "옥탑(계단실·승강기 기계실·설비 중 미확인)",
+     "x": 68.8,
+     "z": 46.9,
+     "conf": "추정 (외관의 옥탑 블록 B03_Sejong#197. 아래로 계단·승강기 코어가 이어진다는 것은 추정)",
+     "note": "주 지붕(81.6) 위 옥탑·계단실, 높이 약 3.4 m"
+    },
+    {
+     "kind": "옥탑(계단실·승강기 기계실·설비 중 미확인)",
+     "x": 66.4,
+     "z": 13.1,
+     "conf": "추정 (외관의 옥탑 블록 B03_Sejong#172. 아래로 계단·승강기 코어가 이어진다는 것은 추정)",
+     "note": "주 지붕(81.6) 위 옥탑·계단실, 높이 약 3.4 m"
+    }
+   ],
+   "elevators": [],
+   "elevators_conf": "미확보 (공개 자료에 승강기 위치 없음)",
+   "corridor_width_m": -1,
+   "room_size_conf": "미확보 (치수 자료 없음, 지어내지 않음)",
+   "grade": "B",
+   "grade_basis": "층별 안내로 10/10개 층 구성을 앎. 평면도·사진이 없어 A는 불가",
+   "user_requests": [
+    "각 층 피난안내도 사진(층마다 1장)",
+    "1층 로비와 주출입구 안쪽 사진",
+    "계단과 승강기 위치(피난안내도로 대신 가능)"
+   ]
+  },
+  {
+   "code": "B04_Seoil",
+   "name": "서일관",
+   "floors_above": 6,
+   "floors_below": 0,
+   "floors_known": 6,
+   "floors": [
+    {
+     "floor": "1",
+     "level_y": 14.0,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "환경안전혁신본부",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "서일학보사",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": true,
+     "note": "1층 로비 확정(각 건물 1층 로비에 무인 충전기, 학교 편의시설 페이지)"
+    },
+    {
+     "floor": "2",
+     "level_y": 17.1,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "생명화학공학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "3",
+     "level_y": 20.2,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "커뮤니케이션디자인학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "4",
+     "level_y": 23.4,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "실내디자인학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "5",
+     "level_y": 26.5,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "건축공학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "6",
+     "level_y": 29.6,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    }
+   ],
+   "entrances": [
+    {
+     "x": 14.38,
+     "z": -38.69,
+     "ground_y": 14.2,
+     "level_note": "주 출입구. 포치 앞 마당은 Y 13.0으로 약 1.2 m 계단",
+     "status": "",
+     "source": "공식 캠퍼스맵 사진 N면(중앙 돌출 포치, 기둥 + 유리문, 앞에 계단) + VWorld 포치 매스(57.7 m)",
+     "conf": "추정 (문은 #79 N벽 가운데, 포치 안쪽으로 놓음. ±2 m)"
+    }
+   ],
+   "cores": [
+    {
+     "kind": "옥탑(계단실·승강기 기계실·설비 중 미확인)",
+     "x": 11.5,
+     "z": -73.4,
+     "conf": "추정 (외관의 옥탑 블록 B04_Seoil#73. 아래로 계단·승강기 코어가 이어진다는 것은 추정)",
+     "note": "주 지붕(73.9) 위 옥탑·계단실, 높이 약 3.1 m"
+    }
+   ],
+   "elevators": [],
+   "elevators_conf": "미확보 (공개 자료에 승강기 위치 없음)",
+   "corridor_width_m": -1,
+   "room_size_conf": "미확보 (치수 자료 없음, 지어내지 않음)",
+   "grade": "B",
+   "grade_basis": "층별 안내로 6/6개 층 구성을 앎. 평면도·사진이 없어 A는 불가",
+   "user_requests": [
+    "각 층 피난안내도 사진(층마다 1장)",
+    "1층 로비와 주출입구 안쪽 사진",
+    "계단과 승강기 위치(피난안내도로 대신 가능)"
+   ]
+  },
+  {
+   "code": "B05_Jideok",
+   "name": "지덕관",
+   "floors_above": 7,
+   "floors_below": 1,
+   "floors_known": 8,
+   "floors": [
+    {
+     "floor": "B1",
+     "level_y": 10.8,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "시청각실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "세미나실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "동아리연합회",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "1",
+     "level_y": 14.0,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "서일방송국",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "동아리실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": true,
+     "note": "1층 로비 확정(각 건물 1층 로비에 무인 충전기, 학교 편의시설 페이지)"
+    },
+    {
+     "floor": "2",
+     "level_y": 17.1,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "총학생회",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "대의원회",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "3",
+     "level_y": 20.2,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "유아교육학과",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "전기공학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "4",
+     "level_y": 23.3,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "비즈니스중국어과",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "생활가구디자인과",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "정보통신공학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "5",
+     "level_y": 26.4,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "비즈니스일본어과",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "비즈니스영어과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "6",
+     "level_y": 29.5,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "레저스포츠학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "7",
+     "level_y": 32.6,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    }
+   ],
+   "entrances": [
+    {
+     "x": -27.027,
+     "z": -22.52,
+     "ground_y": 11.5,
+     "level_note": "북측. 문은 1층, 앞 지면(Y 11.5~12.5)에서 경사로 또는 계단으로 약 1.5~2.5 m 오름(environment.json structure/jideok_ramp). B1 바닥(10.8)과의 0.7 m 차이는 문 레벨이 아님",
+     "status": "",
+     "source": "OSM footway way/1416050574 끝점",
+     "conf": "추정"
+    },
+    {
+     "x": -33.156,
+     "z": -79.202,
+     "ground_y": 14.7,
+     "level_note": "남측. 1F 부근",
+     "status": "",
+     "source": "OSM footway way/1416050570 끝점",
+     "conf": "추정"
+    }
+   ],
+   "cores": [
+    {
+     "kind": "옥탑(계단실·승강기 기계실·설비 중 미확인)",
+     "x": -21.6,
+     "z": -37.0,
+     "conf": "추정 (외관의 옥탑 블록 B05_Jideok#132. 아래로 계단·승강기 코어가 이어진다는 것은 추정)",
+     "note": "주 지붕(76.9) 위 옥탑·계단실, 높이 약 3.4 m"
+    },
+    {
+     "kind": "옥탑(계단실·승강기 기계실·설비 중 미확인)",
+     "x": -23.1,
+     "z": -41.1,
+     "conf": "추정 (외관의 옥탑 블록 B05_Jideok#121. 아래로 계단·승강기 코어가 이어진다는 것은 추정)",
+     "note": "주 지붕(76.9) 위 옥탑·계단실, 높이 약 5.3 m"
+    }
+   ],
+   "elevators": [],
+   "elevators_conf": "미확보 (공개 자료에 승강기 위치 없음)",
+   "corridor_width_m": -1,
+   "room_size_conf": "미확보 (치수 자료 없음, 지어내지 않음)",
+   "grade": "B",
+   "grade_basis": "층별 안내로 8/8개 층 구성을 앎. 평면도·사진이 없어 A는 불가",
+   "user_requests": [
+    "각 층 피난안내도 사진(층마다 1장)",
+    "1층 로비와 주출입구 안쪽 사진",
+    "계단과 승강기 위치(피난안내도로 대신 가능)"
+   ]
+  },
+  {
+   "code": "B06_Nuri",
+   "name": "누리관",
+   "floors_above": 7,
+   "floors_below": 1,
+   "floors_known": 8,
+   "floors": [
+    {
+     "floor": "B1",
+     "level_y": 5.9,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "1",
+     "level_y": 9.5,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": true,
+     "note": "1층 로비 확정(각 건물 1층 로비에 무인 충전기, 학교 편의시설 페이지)"
+    },
+    {
+     "floor": "2",
+     "level_y": 12.8,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "스마트자동차공학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "학생 테라스 ATM",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "",
+       "source": "https://www.seoil.ac.kr/seoil/587/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "3",
+     "level_y": 16.1,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "건설시스템공학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "4",
+     "level_y": 19.4,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "5",
+     "level_y": 22.7,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "6",
+     "level_y": 26.0,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "7",
+     "level_y": 29.3,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "스마트경영학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    }
+   ],
+   "entrances": [],
+   "cores": [
+    {
+     "kind": "옥탑(계단실·승강기 기계실·설비 중 미확인)",
+     "x": -63.4,
+     "z": -52.7,
+     "conf": "추정 (외관의 옥탑 블록 B06_Nuri#102. 아래로 계단·승강기 코어가 이어진다는 것은 추정)",
+     "note": "주 지붕(73.8) 위 옥탑·계단실, 높이 약 5.0 m. 받침 기준(95%)을 맞추려고 가장자리를 잘라냄(면적 -4.7%). 잘린 변은 측정값이 아님"
+    }
+   ],
+   "elevators": [],
+   "elevators_conf": "미확보 (공개 자료에 승강기 위치 없음)",
+   "corridor_width_m": -1,
+   "room_size_conf": "미확보 (치수 자료 없음, 지어내지 않음)",
+   "grade": "B",
+   "grade_basis": "층별 안내로 8/8개 층 구성을 앎. 평면도·사진이 없어 A는 불가",
+   "user_requests": [
+    "각 층 피난안내도 사진(층마다 1장)",
+    "1층 로비와 주출입구 안쪽 사진",
+    "계단과 승강기 위치(피난안내도로 대신 가능)"
+   ]
+  },
+  {
+   "code": "B07_Library",
+   "name": "도서관",
+   "floors_above": 12,
+   "floors_below": 0,
+   "floors_known": 12,
+   "floors": [
+    {
+     "floor": "1",
+     "level_y": 16.4,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "서일어울림라운지",
+       "kind": "편의·휴게",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "무인도서반납기",
+       "kind": "도서관",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "서일어울림라운지",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "비교과 강의실, 오픈 상담실, 자율 스터디 공간",
+       "source": "https://www.seoil.ac.kr/seoil/583/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      },
+      {
+       "name": "도서자동반납기",
+       "kind": "도서관",
+       "room": "",
+       "note": "1층 로비, 24시간",
+       "source": "https://www.seoil.ac.kr/seoil/580/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      },
+      {
+       "name": "프린터",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "데스크탑과 프린터",
+       "source": "https://www.seoil.ac.kr/seoil/587/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": true,
+     "note": "1층 로비 확정(각 건물 1층 로비에 무인 충전기, 학교 편의시설 페이지)"
+    },
+    {
+     "floor": "2",
+     "level_y": 20.0,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "중랑구어린이급식관리지원센터",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "서일홍보대사실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "스터디룸",
+       "kind": "편의·휴게",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "서일어울림라운지 스터디룸",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "",
+       "source": "https://www.seoil.ac.kr/seoil/583/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "3",
+     "level_y": 23.7,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "미디어출판학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "4",
+     "level_y": 27.3,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "자산법률학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "5",
+     "level_y": 31.0,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "세무회계학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "6",
+     "level_y": 34.6,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "7",
+     "level_y": 38.3,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "요양보호사교육원",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "8",
+     "level_y": 42.0,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "자유열람실",
+       "kind": "도서관",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "9",
+     "level_y": 45.6,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "자유열람실",
+       "kind": "도서관",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "정보검색실",
+       "kind": "도서관",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "자유열람실",
+       "kind": "도서관",
+       "room": "",
+       "note": "06:00~23:00, 시험기간 24시간",
+       "source": "https://www.seoil.ac.kr/seoil/580/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      },
+      {
+       "name": "정보검색실",
+       "kind": "도서관",
+       "room": "",
+       "note": "컴퓨터 검색",
+       "source": "https://www.seoil.ac.kr/seoil/580/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "10",
+     "level_y": 49.2,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "제1자료열람실(사회과학/어학/문학)",
+       "kind": "도서관",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "도서관운영팀",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "도서자동대출반납기",
+       "kind": "도서관",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "도서자동대출반납기",
+       "kind": "도서관",
+       "room": "",
+       "note": "제1자료열람실 안",
+       "source": "https://www.seoil.ac.kr/seoil/580/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "11",
+     "level_y": 52.9,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "제2자료열람실(순수과학/기술과학/예술)",
+       "kind": "도서관",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "대출·반납",
+       "kind": "도서관",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "대출반납카운터",
+       "kind": "도서관",
+       "room": "",
+       "note": "제2자료열람실 안",
+       "source": "https://www.seoil.ac.kr/seoil/580/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "12",
+     "level_y": 56.5,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "제3자료열람실(총류/철학/종교/역사)",
+       "kind": "도서관",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "도서관장실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "영상정보실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "영상정보실",
+       "kind": "행정·기타",
+       "room": "",
+       "note": "DVD·비디오 상영",
+       "source": "https://www.seoil.ac.kr/seoil/580/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    }
+   ],
+   "entrances": [
+    {
+     "x": 0.24,
+     "z": -79.0,
+     "ground_y": 16.4,
+     "level_note": "주 출입구. 원통 계단 타워의 출입구층. 서쪽 광장(Y 19.2~19.7)은 2층(약 20.1)과 이어질 것으로 보이나 출입구 위치는 미확보",
+     "status": "",
+     "source": "공식 캠퍼스맵 사진 N면(원통 아래 유리 출입구, 원통은 띠창 11단 + 출입구층)",
+     "conf": "추정 (원통 북쪽 끝으로 놓음. ±2 m)"
+    }
+   ],
+   "cores": [
+    {
+     "kind": "옥탑(계단실·승강기 기계실·설비 중 미확인)",
+     "x": -7.2,
+     "z": -93.2,
+     "conf": "추정 (외관의 옥탑 블록 B07_Library#51. 아래로 계단·승강기 코어가 이어진다는 것은 추정)",
+     "note": "주 지붕(101.4) 위 옥탑·계단실, 높이 약 2.9 m"
+    },
+    {
+     "kind": "옥탑(계단실·승강기 기계실·설비 중 미확인)",
+     "x": 12.1,
+     "z": -103.0,
+     "conf": "추정 (외관의 옥탑 블록 B07_Library#39. 아래로 계단·승강기 코어가 이어진다는 것은 추정)",
+     "note": "주 지붕(101.4) 위 옥탑·계단실, 높이 약 2.8 m"
+    },
+    {
+     "kind": "계단 타워",
+     "x": 0.24,
+     "z": -84.42,
+     "conf": "관측 (공식 사진: 청록 유리 원통형 계단 타워)",
+     "note": "지면에서 지붕까지 이어진 원통"
+    }
+   ],
+   "elevators": [],
+   "elevators_conf": "미확보 (공개 자료에 승강기 위치 없음)",
+   "corridor_width_m": -1,
+   "room_size_conf": "미확보 (치수 자료 없음, 지어내지 않음)",
+   "grade": "B",
+   "grade_basis": "층별 안내로 12/12개 층 구성을 앎. 평면도·사진이 없어 A는 불가",
+   "user_requests": [
+    "각 층 피난안내도 사진(층마다 1장)",
+    "1층 로비와 주출입구 안쪽 사진",
+    "계단과 승강기 위치(피난안내도로 대신 가능)",
+    "원통 계단 타워 안쪽",
+    "열람실 층(9~12층) 하나",
+    "북측 원통 출입구층이 1층인지, 서쪽 광장 출입구가 몇 층인지(층 안내판이나 승강기 표시)"
+   ]
+  },
+  {
+   "code": "B08_Baeyang",
+   "name": "배양관",
+   "floors_above": 7,
+   "floors_below": 3,
+   "floors_known": 10,
+   "floors": [
+    {
+     "floor": "B3",
+     "level_y": 10.3,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "예다움홀(하층)",
+       "kind": "홀",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "B2",
+     "level_y": 13.3,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "예다움홀(상층)",
+       "kind": "홀",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "편의점(이마트24)",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "층별 안내에는 B2가 예다움홀(상층)만 적혀 있음",
+       "source": "https://www.seoil.ac.kr/seoil/585/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "B1",
+     "level_y": 16.3,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "영화방송공연예술학과",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "웹툰스토리텔링학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "1",
+     "level_y": 19.3,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "산학협력처",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "산학협력단",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "SU대학일자리본부",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "교육혁신본부(교수학습지원센터, 원격교육지원센터)",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "서일대학교 일자리 카페",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "개인학습공간, 단체 테이블",
+       "source": "https://www.seoil.ac.kr/seoil/583/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      },
+      {
+       "name": "프린터",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "데스크탑과 프린터",
+       "source": "https://www.seoil.ac.kr/seoil/587/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": true,
+     "note": "1층 로비 확정(각 건물 1층 로비에 무인 충전기, 학교 편의시설 페이지)"
+    },
+    {
+     "floor": "2",
+     "level_y": 23.0,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "ICT지원실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "공용컴퓨터실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "배달존",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "전자레인지",
+       "source": "https://www.seoil.ac.kr/seoil/586/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "3",
+     "level_y": 26.6,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "공용컴퓨터실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "휴게실",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "",
+       "source": "https://www.seoil.ac.kr/seoil/586/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "4",
+     "level_y": 30.3,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "어학실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "공용컴퓨터실습실",
+       "kind": "실습",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "여학생 휴게실",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "",
+       "source": "https://www.seoil.ac.kr/seoil/586/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "5",
+     "level_y": 34.0,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "VMD&전시디자인학과(학과사무실)",
+       "kind": "학과",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "야외휴게실",
+       "kind": "편의·휴게",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "휴게실",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "",
+       "source": "https://www.seoil.ac.kr/seoil/586/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "야외휴게실",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "6",
+     "level_y": 37.6,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "디지털혁신본부",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "강의실",
+       "kind": "강의",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "휴게실",
+       "kind": "편의·휴게",
+       "room": "",
+       "note": "",
+       "source": "https://www.seoil.ac.kr/seoil/586/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "7",
+     "level_y": 41.3,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "가람실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "하늘공원",
+       "kind": "편의·휴게",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "하늘공원",
+     "lobby": false,
+     "note": ""
+    }
+   ],
+   "entrances": [
+    {
+     "x": -39.542,
+     "z": -102.465,
+     "ground_y": 19.3,
+     "level_note": "북측 보행 출입. 1F",
+     "status": "",
+     "source": "OSM footway way/1416050571 끝점",
+     "conf": "추정"
+    },
+    {
+     "x": -62.533,
+     "z": -77.847,
+     "ground_y": 10.2,
+     "level_note": "북서측 차량 진입. 지면 50.2 = B3 레벨",
+     "status": "",
+     "source": "OSM 도로 way/239719824(용마산로86길) 끝점",
+     "conf": "추정"
+    },
+    {
+     "x": -42.5,
+     "z": -107.97,
+     "ground_y": 19.4,
+     "level_note": "주 출입구. 포르티코(#33) 밑을 지나 들어감",
+     "status": "",
+     "source": "공식 캠퍼스맵 사진 N면(2개 층 높이 열주 포르티코 안 유리문) + VWorld: 벽 앞 27.6 m 매스(#33) = 포르티코",
+     "conf": "추정 (문은 파빌리온 #4 N벽 가운데로 놓음. ±2 m)"
+    }
+   ],
+   "cores": [
+    {
+     "kind": "옥탑(계단실·승강기 기계실·설비 중 미확인)",
+     "x": -16.6,
+     "z": -111.9,
+     "conf": "추정 (외관의 옥탑 블록 B08_Baeyang#21. 아래로 계단·승강기 코어가 이어진다는 것은 추정)",
+     "note": "주 지붕(82.5) 위 옥탑·계단실, 높이 약 3.9 m"
+    },
+    {
+     "kind": "옥탑(계단실·승강기 기계실·설비 중 미확인)",
+     "x": -23.9,
+     "z": -127.6,
+     "conf": "추정 (외관의 옥탑 블록 B08_Baeyang#3. 아래로 계단·승강기 코어가 이어진다는 것은 추정)",
+     "note": "주 지붕(82.5) 위 옥탑·계단실, 높이 약 2.9 m. 위에 뿔형 유리 지붕이 있는 둥근 탑(항공사진)"
+    }
+   ],
+   "elevators": [],
+   "elevators_conf": "미확보 (공개 자료에 승강기 위치 없음)",
+   "corridor_width_m": -1,
+   "room_size_conf": "미확보 (치수 자료 없음, 지어내지 않음)",
+   "grade": "B",
+   "grade_basis": "층별 안내로 10/10개 층 구성을 앎. 평면도·사진이 없어 A는 불가",
+   "user_requests": [
+    "각 층 피난안내도 사진(층마다 1장)",
+    "1층 로비와 주출입구 안쪽 사진",
+    "계단과 승강기 위치(피난안내도로 대신 가능)",
+    "예다움홀(B3~B2) 내부",
+    "중앙 파빌리온 7층 가람실·하늘공원"
+   ]
+  },
+  {
+   "code": "B09_Club",
+   "name": "학생회관",
+   "floors_above": 2,
+   "floors_below": 2,
+   "floors_known": 4,
+   "floors": [
+    {
+     "floor": "B2",
+     "level_y": 0.2,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "실내체육관",
+       "kind": "체육",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "실내체육관",
+       "kind": "체육",
+       "room": "",
+       "note": "샤워시설. 페이지 이름은 \"동아리관 B2\"",
+       "source": "https://www.seoil.ac.kr/seoil/588/subview.do",
+       "conf": "확정 (학교 공개 페이지, 2026-12-04 확인)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "B1",
+     "level_y": 4.1,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "주차장",
+       "kind": "주차",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "1",
+     "level_y": 8.0,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "동아리실",
+       "kind": "행정·기타",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      },
+      {
+       "name": "주차장",
+       "kind": "주차",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    },
+    {
+     "floor": "2",
+     "level_y": 11.9,
+     "level_conf": "추정 (관측 높이를 층수로 균등 분할)",
+     "facilities": [
+      {
+       "name": "학생식당",
+       "kind": "편의·휴게",
+       "room": "",
+       "source": "서일대학교 캠퍼스맵 층별 안내 (https://www.seoil.ac.kr/campusMap/seoil/4/view.do, official_campus_map.json)",
+       "conf": "확정 (학교 층별 안내 원문)"
+      }
+     ],
+     "outdoor": "",
+     "lobby": false,
+     "note": ""
+    }
+   ],
+   "entrances": [
+    {
+     "x": -11.597,
+     "z": 21.987,
+     "ground_y": 2.2,
+     "level_note": "북측. 보이는 시점이 없어 문 레벨은 안 보임(comparison.md 5-3, 6)",
+     "status": "",
+     "source": "OSM footway way/1416050578 끝점",
+     "conf": "추정"
+    },
+    {
+     "x": -9.35,
+     "z": 1.83,
+     "ground_y": -1,
+     "level_note": "주 출입구(2층). 정확한 위치는 미확보라 후보. 지면 높이는 넣지 않음",
+     "status": "candidate",
+     "source": "대학저널 2021(2층 주 출입구, 잔디마당 연결)",
+     "conf": "추정 (운동장을 향한 #162 E벽에 있다는 것만 앎. 위치는 벽 가운데로 놓음)"
+    }
+   ],
+   "cores": [],
+   "elevators": [],
+   "elevators_conf": "미확보 (공개 자료에 승강기 위치 없음)",
+   "corridor_width_m": -1,
+   "room_size_conf": "미확보 (치수 자료 없음, 지어내지 않음)",
+   "grade": "B",
+   "grade_basis": "층별 안내로 4/4개 층 구성을 앎. 평면도·사진이 없어 A는 불가",
+   "user_requests": [
+    "각 층 피난안내도 사진(층마다 1장)",
+    "1층 로비와 주출입구 안쪽 사진",
+    "계단과 승강기 위치(피난안내도로 대신 가능)",
+    "B2 실내체육관과 1층 주차장 출입 레벨"
+   ]
+  },
+  {
+   "code": "B11_Kindergarten",
+   "name": "부설어린이집",
+   "floors_above": 4,
+   "floors_below": 0,
+   "floors_known": 0,
+   "floors": [],
+   "entrances": [],
+   "cores": [],
+   "elevators": [],
+   "elevators_conf": "미확보 (공개 자료에 승강기 위치 없음)",
+   "corridor_width_m": -1,
+   "room_size_conf": "미확보 (치수 자료 없음, 지어내지 않음)",
+   "grade": "C",
+   "grade_basis": "층별 안내가 없음. 1층 로비와 출입구만",
+   "user_requests": [
+    "각 층 피난안내도 사진(층마다 1장)",
+    "1층 로비와 주출입구 안쪽 사진",
+    "계단과 승강기 위치(피난안내도로 대신 가능)",
+    "어린이집 외부인 출입이 제한될 수 있어 촬영 가능 여부부터 확인"
+   ]
+  }
+ ]
+}

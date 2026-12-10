@@ -1,0 +1,377 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using MakeSchool.Data;
+using MakeSchool.EditorTools.Validation;
+using MakeSchool.Geo;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace MakeSchool.EditorTools.Generation
+{
+    /// <summary>
+    /// P4 외부 환경: 수목, 숲, 옹벽·단차, 펜스, 정문 섬 (environment.json).
+    /// 위치는 데이터, 치수 중 미확보인 것은 shape_defaults.json의 outdoor 임시값. 숲 안의 나무 개수·배치는 관측이 아니라 구역 안 임의 배치.
+    /// mass_status가 hold인 구조물과 located=false 항목은 만들지 않는다.
+    /// </summary>
+    public static class OutdoorGenerator
+    {
+        public const string Dir = ProjectPaths.Environment + "/Outdoor";
+        public const string Prefab = Dir + "/Campus_Outdoor.prefab";
+        public const string Meshes = Dir + "/Campus_Outdoor_Generated.asset";
+
+        public class Config
+        {
+            public float heightPerCrownEvergreen, heightPerCrownOther, trunkHeightRatio, trunkRadiusRatio;
+            public float forestSpacing, forestJitter, forestCrownMin, forestCrownMax;
+            public float wallThickness, wallProbe, wallPathClear, fenceHeight, fencePostSpacing, islandDiameter, islandHeight;
+            public float lightSpacing, lightMinPath, lightOffset, lightHeight, lightPoleD, lightHead, poleHeight, poleD;
+            public float[] lod;
+            public static Config Load()
+            {
+                var o = (JObject)JObject.Parse(File.ReadAllText(Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.ShapeDefaultsJson)))["outdoor"];
+                float F(string k) => (float)o[k];
+                return new Config
+                {
+                    heightPerCrownEvergreen = F("tree_height_per_crown_d_evergreen"), heightPerCrownOther = F("tree_height_per_crown_d_other"),
+                    trunkHeightRatio = F("tree_trunk_height_ratio"), trunkRadiusRatio = F("tree_trunk_radius_ratio"),
+                    forestSpacing = F("forest_spacing_m"), forestJitter = F("forest_jitter_ratio"), forestCrownMin = F("forest_crown_d_min_m"), forestCrownMax = F("forest_crown_d_max_m"),
+                    wallThickness = F("wall_thickness_m"), wallProbe = F("wall_probe_m"), wallPathClear = F("wall_path_clearance_m"),
+                    fenceHeight = F("fence_height_m"), fencePostSpacing = F("fence_post_spacing_m"),
+                    islandDiameter = F("gate_island_diameter_m"), islandHeight = F("gate_island_height_m"),
+                    lightSpacing = F("street_light_spacing_m"), lightMinPath = F("street_light_min_path_len_m"), lightOffset = F("street_light_offset_m"), lightHeight = F("street_light_height_m"),
+                    lightPoleD = F("street_light_pole_d_m"), lightHead = F("street_light_head_m"), poleHeight = F("utility_pole_height_m"), poleD = F("utility_pole_d_m"),
+                    lod = o["lod_screen_heights"].Select(x => (float)x).ToArray(),
+                };
+            }
+        }
+
+        public class Report { public List<string> rows = new(); public int forestTrees, lights; public float treeYDiffMax; }
+        public static Report Last;
+
+        public static List<string> Generate(CampusModel m, TerrainModel t)
+        {
+            var log = new List<string>(); var rep = Last = new Report();
+            var c = Config.Load();
+            ProjectPaths.EnsureFolder(Dir);
+            var bundle = BuildingGenerator.LoadOrCreateBundle(Meshes);
+            var meshes = new List<Mesh>();
+            var root = new GameObject("Campus_Outdoor");
+            var foliage = GreyboxMaterials.Foliage; var trunk = GreyboxMaterials.Trunk;
+
+            GameObject Put(string name, Transform parent, Mesh lod0, Material[] mats, Mesh lod1 = null, bool collider = false, bool occluder = false)
+            {
+                var go = new GameObject(name); go.transform.SetParent(parent, false);
+                var a = Child(go, name + "_LOD0", lod0, mats, collider);
+                var lods = new List<LOD> { new(c.lod[0], new Renderer[] { a }) };
+                if (lod1 != null) { var b = Child(go, name + "_LOD1", lod1, mats, false); lods.Add(new LOD(c.lod[1], new Renderer[] { b })); }
+                else lods[0] = new LOD(c.lod[1], new Renderer[] { a });
+                var lg = go.AddComponent<LODGroup>(); lg.SetLODs(lods.ToArray()); lg.RecalculateBounds();
+                return go;
+                Renderer Child(GameObject p, string n, Mesh mesh, Material[] mm, bool col)
+                {
+                    meshes.Add(mesh); mesh.name = n;
+                    var g = new GameObject(n); g.transform.SetParent(p.transform, false);
+                    g.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = mm;
+                    if (col) g.AddComponent<MeshCollider>().sharedMesh = mesh;
+                    GameObjectUtility.SetStaticEditorFlags(g, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | (occluder ? StaticEditorFlags.OccluderStatic : 0));
+                    return r;
+                }
+            }
+
+            // ---------------------------------------------------------------- 수목 (관측 위치·수관 지름)
+            var trees = new GameObject("Trees"); trees.transform.SetParent(root.transform, false);
+            foreach (var tr in m.trees)
+            {
+                bool ever = tr.leaf.StartsWith("상록");
+                float y = t.SurfaceHeight(tr.pos.x, tr.pos.y);
+                rep.treeYDiffMax = Mathf.Max(rep.treeYDiffMax, Mathf.Abs(y - tr.y));
+                var (l0, l1) = Tree(c, new Vector3(tr.pos.x, y, tr.pos.y), tr.crownD, ever);
+                Put(tr.id.Replace('/', '_'), trees.transform, l0, new[] { trunk, foliage }, l1);
+                float h = tr.crownD * (ever ? c.heightPerCrownEvergreen : c.heightPerCrownOther);
+                rep.rows.Add($"| {tr.id} | 나무 ({(ever ? "상록, 원뿔" : "상록/낙엽 미확보, 둥근 수관")}) | 수관 지름 {F(tr.crownD)} m (데이터) | 높이 {F(h)} m **추정(임시)** = 지름 × {F(ever ? c.heightPerCrownEvergreen : c.heightPerCrownOther)} | {tr.note} |");
+            }
+
+            // ---------------------------------------------------------------- 숲 (구역만 관측, 나무는 임의 배치)
+            var blocks = m.buildings.SelectMany(b => b.blocks.Where(k => !SupportCheck.IsElevated(b, k)).Select(k => Polygon2D.Clean(k.Outline()))).ToList();
+            // 숲 나무는 건물 외곽선(떠 있는 블록·OSM 외곽선 포함) 안에 두지 않는다(ground_cover_rule: forest/2·3·4가 세종관·서일관·배양관·도서관 일부와 겹침)
+            var forestBlocks = GroundCover.BuildingOutlines(m);
+            var forests = new GameObject("Forests"); forests.transform.SetParent(root.transform, false);
+            foreach (var f in m.forests)
+            {
+                var pts = ForestPoints(f, c, forestBlocks, t);
+                rep.forestTrees += pts.Count;
+                var b0 = new MeshBuilder(2); var b1 = new MeshBuilder(2);
+                foreach (var (p, d) in pts)
+                {
+                    var at = new Vector3(p.x, t.SurfaceHeight(p.x, p.y), p.y);
+                    TreeInto(b0, c, at, d, false, 8, 3); TreeInto(b1, c, at, d, false, 4, 1, trunkToo: false);
+                }
+                if (b0.TriangleCount == 0) { log.Add($"경고: {f.id}: 구역 안에 나무를 놓을 자리가 없음"); continue; }
+                Put(f.id.Replace('/', '_'), forests.transform, b0.ToMesh(""), new[] { trunk, foliage }, b1.ToMesh(""));
+                rep.rows.Add($"| {f.id} | 숲 | 구역 외곽선 (데이터, {f.outline.Count}점) | **나무 {pts.Count}그루는 관측이 아니라 구역 안 임의 배치**(간격 {F(c.forestSpacing)} m, 지름 {F(c.forestCrownMin)}~{F(c.forestCrownMax)} m, 고정 난수) | {f.name} |");
+            }
+
+            // ---------------------------------------------------------------- 옹벽·단차 (높이는 지형 차에서만)
+            var walls = new GameObject("RetainingWalls"); walls.transform.SetParent(root.transform, false);
+            foreach (var w in m.retainingWalls)
+            {
+                var mb = new MeshBuilder(1); var notes = new List<string>();
+                float maxH = 0;
+                int made = Wall(mb, w, c, t, m, blocks, notes, ref maxH);
+                if (made == 0) { rep.rows.Add($"| {w.id} | 옹벽·단차 | 만들지 않음 | {string.Join("; ", notes)} | {w.name} |"); continue; }
+                Put(w.id.Replace('/', '_'), walls.transform, mb.ToMesh(""), new[] { GreyboxMaterials.RetainingWall }, null, collider: true, occluder: true);
+                rep.rows.Add($"| {w.id} | 옹벽·단차 | {made} m 구간, 벽 윗면 = 높은 쪽 지형, 밖으로 드러난 높이 최대 {F(maxH)} m (지형 차) | 두께 {F(c.wallThickness)} m **추정(임시)**{(notes.Count > 0 ? "; " + string.Join("; ", notes) : "")} | {w.name}. 데이터의 지형 차 {F(w.dropMin)}~{F(w.dropMax)} m |");
+            }
+
+            // ---------------------------------------------------------------- 펜스
+            var fences = new GameObject("Fences"); fences.transform.SetParent(root.transform, false);
+            foreach (var f in m.fences)
+            {
+                float h = f.heightM > 0 ? f.heightM : c.fenceHeight;
+                var mb = new MeshBuilder(1);
+                Fence(mb, f.outline, h, c, t);
+                Put(f.id.Replace('/', '_'), fences.transform, mb.ToMesh(""), new[] { GreyboxMaterials.Fence }, null, collider: true);
+                rep.rows.Add($"| {f.id} | 펜스 | 외곽선 (데이터) | 높이 {F(h)} m {(f.heightM > 0 ? "(데이터)" : "**추정(임시)**")}, 기둥 간격 {F(c.fencePostSpacing)} m **추정(임시)** | {f.name} |");
+            }
+
+            // ---------------------------------------------------------------- 길가 시설물 (위치 관측, 크기 추정)
+            foreach (var f in m.furniture.Where(f => f.kind == "utility_pole"))
+            {
+                var mb = new MeshBuilder(1); float g = t.SurfaceHeight(f.pos.x, f.pos.y);
+                Pole(mb, f.pos, g - 0.3f, g + c.poleHeight, c.poleD / 2, 8);
+                Put(f.id.Replace('/', '_'), root.transform, mb.ToMesh(""), new[] { GreyboxMaterials.Get("UtilityPole", new Color(0.62f, 0.61f, 0.58f)) }, null, collider: true);
+                rep.rows.Add($"| {f.id} | 전신주 | 위치 (데이터, ±2 m) | 높이 {F(c.poleHeight)} m, 지름 {c.poleD.ToString("0.00", CultureInfo.InvariantCulture)} m **추정(임시)** (크기 미확보), 변압기는 만들지 않음 | {f.name} |");
+            }
+            foreach (var f in m.furniture.Where(f => f.kind != "utility_pole")) rep.rows.Add($"| {f.id} | 만들지 않음 | – | 종류 {f.kind}: 모양 규칙 없음 | {f.name} |");
+
+            // ---------------------------------------------------------------- 가로등 (위치 추정: 캠퍼스 안 가로등은 미확보)
+            var lights = StreetLightPoints(m, t, c, blocks);
+            if (lights.Count > 0)
+            {
+                var mb = new MeshBuilder(1);
+                foreach (var (p, side) in lights)
+                {
+                    float g = t.SurfaceHeight(p.x, p.y);
+                    Pole(mb, p, g - 0.2f, g + c.lightHeight, c.lightPoleD / 2, 6);
+                    // 등: 기둥 위에서 길 쪽으로 내민 상자
+                    Vector2 hc = p - side * (c.lightHead * 0.5f); float hh = c.lightHead * 0.3f, hw = c.lightHead * 0.5f;
+                    var ring = new List<Vector2> { hc + new Vector2(-hw, -hw), hc + new Vector2(hw, -hw), hc + new Vector2(hw, hw), hc + new Vector2(-hw, hw) };
+                    mb.Walls(0, ring, g + c.lightHeight - hh, g + c.lightHeight); mb.Cap(0, ring, g + c.lightHeight, up: true); mb.Cap(0, ring, g + c.lightHeight - hh, up: false);
+                }
+                Put("StreetLights", root.transform, mb.ToMesh(""), new[] { GreyboxMaterials.Get("StreetLight", new Color(0.33f, 0.34f, 0.36f), 0.3f) }, null);
+            }
+            rep.lights = lights.Count;
+            rep.rows.Add($"| street_lights | 가로등 {lights.Count}개 | **위치 추정**: 캠퍼스 안 가로등은 OSM·항공사진에 없어 미확보. 주 보행로(campus 구역 OSM footway 중 {F(c.lightMinPath)} m 이상)를 따라 한쪽에 {F(c.lightSpacing)} m 간격 | 높이 {F(c.lightHeight)} m, 기둥 지름 {c.lightPoleD.ToString("0.00", CultureInfo.InvariantCulture)} m, 등 {F(c.lightHead)} m **추정(임시)**. 불빛(광원)은 없음, 충돌체 없음 | 벤치·표지판은 근거가 없어 넣지 않음 |");
+
+            // ---------------------------------------------------------------- 정문 섬
+            foreach (var p in m.gateParts)
+            {
+                var mb = new MeshBuilder(1);
+                var ring = Polygon2D.Circle(p.pos, c.islandDiameter * 0.5f, 12);
+                float g = ring.Min(q => t.SurfaceHeight(q.x, q.y));
+                mb.Walls(0, ring, g - 0.2f, ring.Max(q => t.SurfaceHeight(q.x, q.y)) + c.islandHeight);
+                mb.Cap(0, ring, ring.Max(q => t.SurfaceHeight(q.x, q.y)) + c.islandHeight, up: true);
+                Put("GateIsland", root.transform, mb.ToMesh(""), new[] { GreyboxMaterials.Curb }, null, collider: true);
+                rep.rows.Add($"| gate | {p.name} | 위치 (데이터, ±2 m) | 지름 {F(c.islandDiameter)} m, 높이 {c.islandHeight.ToString("0.00", CultureInfo.InvariantCulture)} m, 원형 **추정(임시)** (크기·방향 미확보) | 정문 |");
+            }
+
+            foreach (var s in m.skippedOutdoor) rep.rows.Add($"| {s.id} | 만들지 않음 | – | {s.why} | {s.name} |");
+
+            int wallsMade = walls.transform.childCount;
+            BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
+            AssetDatabase.SaveAssets();
+            PrefabUtility.SaveAsPrefabAsset(root, Prefab);
+            Object.DestroyImmediate(root);
+            log.Add($"외부 환경: 나무 {m.trees.Count}그루, 숲 {m.forests.Count}곳(임의 배치 {rep.forestTrees}그루), 옹벽·단차 {m.retainingWalls.Count}개 중 {wallsMade}개, 펜스 {m.fences.Count}개, 정문 섬 {m.gateParts.Count}개, 전신주 {m.furniture.Count(f => f.kind == "utility_pole")}개, 가로등 {rep.lights}개(위치 추정)");
+            return log;
+        }
+
+        static string F(float v) => v.ToString("0.0", CultureInfo.InvariantCulture);
+
+        static void Pole(MeshBuilder mb, Vector2 at, float y0, float y1, float r, int seg)
+        {
+            var ring = Polygon2D.Circle(at, r, seg);
+            mb.Walls(0, ring, y0, y1); mb.Cap(0, ring, y1, up: true);
+        }
+
+        /// <summary>가로등 자리(위치 추정): campus 구역 OSM footway 중 길이가 기준 이상인 길을 따라 왼쪽 가장자리 바깥에 간격마다.
+        /// 건물 블록 안·1 m 안, 다른 길·도로 띠 위, 이미 놓은 등과 간격의 0.6배 안이면 건너뛴다. side = 길 바깥 방향(등은 반대쪽, 길 쪽으로 내민다).</summary>
+        public static List<(Vector2 p, Vector2 side)> StreetLightPoints(CampusModel m, TerrainModel t, Config c, List<List<Vector2>> blocks)
+        {
+            var res = new List<(Vector2, Vector2)>();
+            var all = m.paths.Where(l => l.group != "stairs").ToList();
+            float Len(PathSpec l) => Enumerable.Range(0, l.points.Count - 1).Sum(i => (l.P(i + 1) - l.P(i)).magnitude);
+            foreach (var l in all.Where(l => l.group == "paths" && l.kind == "footway" && l.zone == "campus" && Len(l) >= c.lightMinPath).OrderBy(l => l.id, System.StringComparer.Ordinal))
+            {
+                float w = t.paths.Width(l), next = c.lightSpacing / 2, acc = 0;
+                for (int i = 0; i + 1 < l.points.Count; i++)
+                {
+                    Vector2 a = l.P(i), b = l.P(i + 1); float len = (b - a).magnitude; if (len < 1e-3f) continue;
+                    Vector2 d = (b - a) / len, side = new Vector2(-d.y, d.x);
+                    while (next <= acc + len)
+                    {
+                        var p = a + d * (next - acc) + side * (w / 2 + c.lightOffset);
+                        next += c.lightSpacing;
+                        if (blocks.Any(o => Polygon2D.Contains(o, p) || Polygon2D.DistanceToEdges(o, p) < 1f)) continue;
+                        if (all.Any(o => Enumerable.Range(0, o.points.Count - 1).Any(j => Polygon2D.DistanceToSegment(p, o.P(j), o.P(j + 1)) < t.paths.Width(o) / 2 + 0.3f))) continue;
+                        if (res.Any(q => (q.Item1 - p).magnitude < c.lightSpacing * 0.6f)) continue;
+                        res.Add((p, side));
+                    }
+                    acc += len;
+                }
+            }
+            return res;
+        }
+
+        // ---------------------------------------------------------------- 나무 메시
+
+        public static (Mesh, Mesh) Tree(Config c, Vector3 at, float crownD, bool evergreen)
+        {
+            var a = new MeshBuilder(2); var b = new MeshBuilder(2);
+            TreeInto(a, c, at, crownD, evergreen, 10, 4); TreeInto(b, c, at, crownD, evergreen, 5, 2);
+            return (a.ToMesh(""), b.ToMesh(""));
+        }
+
+        /// <summary>줄기(각기둥) + 수관(상록이면 원뿔, 아니면 납작한 구). 서브메시 0 = 줄기, 1 = 수관.</summary>
+        public static void TreeInto(MeshBuilder mb, Config c, Vector3 at, float crownD, bool evergreen, int seg, int rings, bool trunkToo = true)
+        {
+            float h = crownD * (evergreen ? c.heightPerCrownEvergreen : c.heightPerCrownOther), th = h * c.trunkHeightRatio, tr = Mathf.Max(0.08f, h * c.trunkRadiusRatio);
+            Vector3 P(float ang, float r, float y) => at + new Vector3(Mathf.Cos(ang) * r, y, Mathf.Sin(ang) * r);
+            if (trunkToo)
+                for (int i = 0; i < 6; i++)
+                {
+                    float a0 = i * Mathf.PI / 3, a1 = (i + 1) * Mathf.PI / 3; var n = new Vector3(Mathf.Cos((a0 + a1) / 2), 0, Mathf.Sin((a0 + a1) / 2));
+                    mb.Quad(0, P(a0, tr, -0.3f), P(a1, tr, -0.3f), P(a1, tr, th + 0.2f), P(a0, tr, th + 0.2f), n, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                }
+            float R = crownD * 0.5f;
+            if (evergreen)
+            {
+                for (int i = 0; i < seg; i++)
+                {
+                    float a0 = i * 2 * Mathf.PI / seg, a1 = (i + 1) * 2 * Mathf.PI / seg, am = (a0 + a1) / 2;
+                    var n = new Vector3(Mathf.Cos(am) * (h - th), R, Mathf.Sin(am) * (h - th));
+                    mb.Tri(1, P(a0, R, th), P(a1, R, th), at + Vector3.up * h, n, Vector2.zero, Vector2.right, Vector2.up);
+                    mb.Tri(1, P(a0, R, th), P(a1, R, th), at + Vector3.up * th, Vector3.down, Vector2.zero, Vector2.right, Vector2.up);
+                }
+                return;
+            }
+            float cy = th + (h - th) * 0.5f, ry = (h - th) * 0.5f;
+            for (int r = 0; r < rings; r++)
+            {
+                float t0 = Mathf.PI * r / rings - Mathf.PI / 2, t1 = Mathf.PI * (r + 1) / rings - Mathf.PI / 2;
+                for (int i = 0; i < seg; i++)
+                {
+                    float a0 = i * 2 * Mathf.PI / seg, a1 = (i + 1) * 2 * Mathf.PI / seg;
+                    Vector3 S(float a, float tt) => at + new Vector3(Mathf.Cos(a) * Mathf.Cos(tt) * R, cy + Mathf.Sin(tt) * ry, Mathf.Sin(a) * Mathf.Cos(tt) * R);
+                    Vector3 Nn(float a, float tt) => new Vector3(Mathf.Cos(a) * Mathf.Cos(tt) / R, Mathf.Sin(tt) / ry, Mathf.Sin(a) * Mathf.Cos(tt) / R);
+                    float am = (a0 + a1) / 2, tm = (t0 + t1) / 2;
+                    mb.Quad(1, S(a0, t0), S(a1, t0), S(a1, t1), S(a0, t1), Nn(am, tm), Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                }
+            }
+        }
+
+        /// <summary>숲 구역 안 흔들린 격자 점. 건물·운동장 단·길 위는 뺀다. 같은 id면 항상 같은 배치.</summary>
+        public static List<(Vector2, float)> ForestPoints(ForestSpec f, Config c, List<List<Vector2>> blocks, TerrainModel t)
+        {
+            int seed = 17; foreach (char ch in f.id) seed = seed * 31 + ch;
+            var rnd = new System.Random(seed); var res = new List<(Vector2, float)>();
+            var poly = Polygon2D.Clean(f.outline); Rect r = Polygon2D.Bounds(poly);
+            for (float x = r.xMin + c.forestSpacing * 0.5f; x < r.xMax; x += c.forestSpacing)
+                for (float z = r.yMin + c.forestSpacing * 0.5f; z < r.yMax; z += c.forestSpacing)
+                {
+                    var p = new Vector2(x + (float)(rnd.NextDouble() * 2 - 1) * c.forestJitter * c.forestSpacing, z + (float)(rnd.NextDouble() * 2 - 1) * c.forestJitter * c.forestSpacing);
+                    float d = c.forestCrownMin + (float)rnd.NextDouble() * (c.forestCrownMax - c.forestCrownMin);
+                    if (!Polygon2D.Contains(poly, p) || !t.extent.Contains(p) || t.TryPlatform(p, out _) || t.TryStair(p, out _)) continue;
+                    if (blocks.Any(b => Polygon2D.Contains(b, p) || Polygon2D.DistanceToEdges(b, p) < d * 0.5f)) continue;
+                    res.Add((p, d));
+                }
+            return res;
+        }
+
+        // ---------------------------------------------------------------- 옹벽
+
+        /// <summary>
+        /// 선을 따라 1 m마다: 양쪽 wall_probe_m 지점의 지형 표면 중 높은 쪽을 벽 윗면, 낮은 쪽 − 0.5 m를 밑면으로 한다(높이는 지형에서만).
+        /// 길·계단과 wall_path_clearance_m 안, 건물 안, 운동장 단 안·경계 2 m 안 구간은 만들지 않는다.
+        /// </summary>
+        public static int Wall(MeshBuilder mb, LineFeatureSpec w, Config c, TerrainModel t, CampusModel m, List<List<Vector2>> blocks, List<string> notes, ref float maxH)
+        {
+            int made = 0, path = 0, plat = 0, bld = 0;
+            for (int i = 0; i + 1 < w.points.Count; i++)
+            {
+                Vector2 a = w.points[i], b = w.points[i + 1]; float len = (b - a).magnitude; if (len < 0.1f) continue;
+                Vector2 d = (b - a) / len, n = new(-d.y, d.x), h = n * (c.wallThickness * 0.5f);
+                int segs = Mathf.CeilToInt(len);
+                for (int s = 0; s < segs; s++)
+                {
+                    Vector2 p = a + d * (len * s / segs), q = a + d * (len * (s + 1) / segs), mid = (p + q) * 0.5f;
+                    if (t.platforms.Any(pl => Polygon2D.Contains(pl.poly, mid) || Polygon2D.DistanceToEdges(pl.poly, mid) < 2f)) { plat++; continue; }
+                    if (blocks.Any(bk => Polygon2D.Contains(bk, mid))) { bld++; continue; }
+                    if (m.paths.Any(l => Enumerable.Range(0, l.points.Count - 1).Any(j => Polygon2D.DistanceToSegment(mid, l.P(j), l.P(j + 1)) < t.paths.Width(l) * 0.5f + c.wallPathClear))) { path++; continue; }
+                    float Top(Vector2 x) => Mathf.Max(t.SurfaceHeight(x.x + n.x * c.wallProbe, x.y + n.y * c.wallProbe), t.SurfaceHeight(x.x - n.x * c.wallProbe, x.y - n.y * c.wallProbe));
+                    float Low(Vector2 x) => Mathf.Min(t.SurfaceHeight(x.x + n.x * c.wallProbe, x.y + n.y * c.wallProbe), t.SurfaceHeight(x.x - n.x * c.wallProbe, x.y - n.y * c.wallProbe));
+                    float tp = Top(p), tq = Top(q), lp = Low(p) - 0.5f, lq = Low(q) - 0.5f;
+                    maxH = Mathf.Max(maxH, Mathf.Max(tp - lp, tq - lq) - 0.5f);
+                    Vector3 V(Vector2 x, float y) => new(x.x, y, x.y);
+                    Vector3 N3 = new(n.x, 0, n.y);
+                    // UV = 미터 (벽 길이 방향 거리, 높이)
+                    float sa = len * s / segs, sb = len * (s + 1) / segs;
+                    mb.Quad(0, V(p + h, lp), V(q + h, lq), V(q + h, tq), V(p + h, tp), N3, new Vector2(sa, lp), new Vector2(sb, lq), new Vector2(sb, tq), new Vector2(sa, tp));
+                    mb.Quad(0, V(p - h, lp), V(q - h, lq), V(q - h, tq), V(p - h, tp), -N3, new Vector2(-sa, lp), new Vector2(-sb, lq), new Vector2(-sb, tq), new Vector2(-sa, tp));
+                    mb.Quad(0, V(p + h, tp), V(q + h, tq), V(q - h, tq), V(p - h, tp), Vector3.up, new Vector2(sa, 0), new Vector2(sb, 0), new Vector2(sb, c.wallThickness), new Vector2(sa, c.wallThickness));
+                    made++;
+                }
+            }
+            if (path > 0) notes.Add($"길·계단과 겹치는 {path} m는 비움");
+            if (plat > 0) notes.Add($"운동장 단 안이거나 단 경계 2 m 안인 {plat} m는 단의 옹벽·사면으로 대신함");
+            if (bld > 0) notes.Add($"건물 안 {bld} m는 비움");
+            return made;
+        }
+
+        // ---------------------------------------------------------------- 펜스
+
+        public static void Fence(MeshBuilder mb, List<Vector2> ring, float h, Config c, TerrainModel t)
+        {
+            for (int i = 0; i < ring.Count; i++)
+            {
+                Vector2 a = ring[i], b = ring[(i + 1) % ring.Count]; float len = (b - a).magnitude;
+                int segs = Mathf.Max(1, Mathf.CeilToInt(len / 1f)); Vector2 d = (b - a) / len, n = new(-d.y, d.x);
+                for (int s = 0; s < segs; s++)
+                {
+                    Vector2 p = Vector2.Lerp(a, b, (float)s / segs), q = Vector2.Lerp(a, b, (float)(s + 1) / segs);
+                    float gp = t.SurfaceHeight(p.x, p.y), gq = t.SurfaceHeight(q.x, q.y);
+                    Vector3 P0 = new(p.x, gp - 0.1f, p.y), Q0 = new(q.x, gq - 0.1f, q.y), Q1 = new(q.x, gq + h, q.y), P1 = new(p.x, gp + h, p.y);
+                    mb.Quad(0, P0, Q0, Q1, P1, new Vector3(n.x, 0, n.y), Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                    mb.Quad(0, P0, Q0, Q1, P1, new Vector3(-n.x, 0, -n.y), Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                }
+                int posts = Mathf.Max(1, Mathf.RoundToInt(len / c.fencePostSpacing));
+                for (int k = 0; k < posts; k++)
+                {
+                    var p = Vector2.Lerp(a, b, (float)k / posts); float g = t.SurfaceHeight(p.x, p.y);
+                    var sq = new List<Vector2> { p + new Vector2(-0.04f, -0.04f), p + new Vector2(0.04f, -0.04f), p + new Vector2(0.04f, 0.04f), p + new Vector2(-0.04f, 0.04f) };
+                    mb.Walls(0, sq, g - 0.1f, g + h);
+                }
+            }
+        }
+
+        public static void Append(StringBuilder sb)
+        {
+            sb.AppendLine("### 수목·숲·옹벽·펜스 (P4)");
+            sb.AppendLine();
+            if (Last == null) { sb.AppendLine("이번 실행에서 생성하지 않아 표 없음(전체 재생성 때 채워짐)."); sb.AppendLine(); return; }
+            sb.AppendLine("위치는 데이터(항공사진 판독, ±2~4 m). 높이·두께 등 미확보 치수는 `shape_defaults.json`의 `outdoor` **추정(임시)** 값이며 실측이 아닙니다. 숲 안 나무의 개수와 자리는 관측이 아니라 구역 안 임의 배치입니다.");
+            sb.AppendLine();
+            sb.AppendLine("| id | 종류 | 데이터에서 온 것 | 임시값·처리 | 메모 |");
+            sb.AppendLine("|---|---|---|---|---|");
+            foreach (var r in Last.rows) sb.AppendLine(r);
+            sb.AppendLine();
+            sb.AppendLine($"나무 높이는 생성 지형 표면에 둠. 데이터의 나무 지면 Y와 생성 지형의 차 최대 {F(Last.treeYDiffMax)} m.");
+            sb.AppendLine();
+        }
+    }
+}

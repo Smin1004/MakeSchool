@@ -1,0 +1,44 @@
+{
+  "status": "추정(임시)",
+  "note": "데이터에서 치수가 미확보(-1)인 모양에 쓰는 그레이박스용 임시값. 실측이나 자료에 근거한 값이 아니다. 데이터에 0보다 큰 값이 있으면 그 값을 쓴다.",
+  "ring_thickness_m": 0.5,
+  "recess_inset_m": 0.6,
+  "outdoor": {
+    "note": "외부 환경(P4)의 미확보 치수. 그레이박스용 임시값이며 실측이 아니다. 숲 간격과 지름은 임의 배치용",
+    "tree_height_per_crown_d_evergreen": 1.4,
+    "tree_height_per_crown_d_other": 1.1,
+    "tree_trunk_height_ratio": 0.35,
+    "tree_trunk_radius_ratio": 0.03,
+    "forest_spacing_m": 6.0,
+    "forest_jitter_ratio": 0.35,
+    "forest_crown_d_min_m": 4.0,
+    "forest_crown_d_max_m": 7.0,
+    "wall_thickness_m": 0.3,
+    "wall_probe_m": 1.0,
+    "wall_path_clearance_m": 1.0,
+    "fence_height_m": 4.0,
+    "fence_post_spacing_m": 3.0,
+    "gate_island_diameter_m": 2.0,
+    "gate_island_height_m": 0.15,
+    "lod_screen_heights": [
+      0.05,
+      0.01
+    ],
+    "street_light_note": "캠퍼스 안 가로등은 OSM·항공사진 모두 미확보(environment.json street_furniture_conf). 주 보행로(campus 구역 OSM footway 중 길이 min_path_len 이상)를 따라 한쪽에 간격 배치한 **위치 추정**. 높이·지름·등 크기·간격 모두 추정(임시). 전신주 크기도 미확보라 추정(임시)",
+    "street_light_spacing_m": 25.0,
+    "street_light_min_path_len_m": 40.0,
+    "street_light_offset_m": 0.6,
+    "street_light_height_m": 4.0,
+    "street_light_pole_d_m": 0.12,
+    "street_light_head_m": 0.4,
+    "utility_pole_height_m": 12.0,
+    "utility_pole_d_m": 0.35
+  },
+  "portico": {
+    "note": "포르티코(kind portico) 기둥과 지붕판. 사진에서 재지 않은 추정(임시)값",
+    "column_spacing_m": 3.0,
+    "column_diameter_m": 0.6,
+    "column_inset_m": 0.6,
+    "roof_slab_m": 0.6
+  }
+}
