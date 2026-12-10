@@ -138,6 +138,8 @@ namespace MakeSchool.EditorTools.Generation
             }
             Vector3 N(int x, int z) => new Vector3(H(x - 1, z) - H(x + 1, z), 2f, H(x, z - 1) - H(x, z + 1)).normalized;
             float off = t.paths.Offset(l.group);
+            // 26단계: 횡단보도(crossing) 보도는 차도보다 아래에 깐다 — 차도와 겹친 곳은 아스팔트와 횡단보도 줄무늬가 보이고, 차도 밖만 포장으로 보임
+            if (l.group == "paths" && l.crossing) off = Mathf.Min(off, t.paths.Offset("roads") * 0.5f);
             var blocks = m.buildings.SelectMany(b => b.blocks.Where(k => !SupportCheck.IsElevated(b, k)).Select(k => k.Outline())).ToList();
             bool Hidden(List<Vector2> p) => blocks.Any(o => p.All(q => Polygon2D.Contains(o, q)));
 

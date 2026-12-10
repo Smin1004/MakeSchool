@@ -68,7 +68,7 @@ namespace MakeSchool.EditorTools.Generation
             // 단 덮개(전면) + 옹벽
             foreach (var pl in t.platforms)
             {
-                var mb = new MeshBuilder(2);
+                var mb = new MeshBuilder(3);
                 if (!mb.Cap(0, pl.poly, pl.y, up: true)) log.Add($"경고: 단 {pl.id} 덮개 삼각분할 면적 불일치");
                 int walls = BuildWalls(mb, t, pl, out float maxDrop, out float maxGap);
                 var mesh = mb.ToMesh("Platform_" + pl.id);
@@ -76,7 +76,7 @@ namespace MakeSchool.EditorTools.Generation
                 var go = new GameObject("Platform_" + pl.id);
                 go.transform.SetParent(root.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterials = GroundCover.Split(mesh, Vector2.zero, cover, new[] { GreyboxMaterials.RetainingWall }, coverArea, ref clipped);
+                go.AddComponent<MeshRenderer>().sharedMaterials = GroundCover.Split(mesh, Vector2.zero, cover, new[] { GreyboxMaterials.RetainingWall, GreyboxMaterials.Get("RetainingJoint", new Color(0.30f, 0.30f, 0.29f), 0.05f) }, coverArea, ref clipped);
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
                 log.Add($"단 {pl.id}: Y {pl.y:0.0}(해발 {CampusGeo.YToElev(pl.y):0.0}), 옹벽 구간 약 {walls} m(위치 추정), 옹벽 최대 낙차 {maxDrop:0.0} m, 사면 구간 경계 틈 최대 {maxGap:0.00} m");
@@ -226,6 +226,9 @@ namespace MakeSchool.EditorTools.Generation
         static int BuildWalls(MeshBuilder mb, TerrainModel t, TerrainModel.Platform pl, out float maxDrop, out float maxGap)
         {
             maxDrop = 0; maxGap = 0; int count = 0;
+            // 26단계 옹벽 마감(추정): 갓돌(서브메시 1, 벽 재질) + 수축 줄눈(서브메시 2, 짙은 회색 띠). 치수는 shape_defaults outdoor.retaining_*
+            var od = ShapeDefaultsOutdoor();
+            float cw = od("retaining_coping_width_m"), ch = od("retaining_coping_height_m"), co = od("retaining_coping_overhang_m"), js = od("retaining_joint_spacing_m"), jw = od("retaining_joint_width_m");
             for (int i = 0; i < pl.poly.Count; i++)
             {
                 if (pl.edges[i] == TerrainModel.Edge.Building) continue;
@@ -240,16 +243,39 @@ namespace MakeSchool.EditorTools.Generation
                     float o0 = t.BaseHeight(p0.x + on.x * at, p0.y + on.y * at), o1 = t.BaseHeight(p1.x + on.x * at, p1.y + on.y * at);
                     float y = pl.y, low = Mathf.Min(o0, o1);
                     float l0 = Mathf.Min(o0, y) - 0.5f, l1 = Mathf.Min(o1, y) - 0.5f;
+                    // u = 변을 따라 잰 거리(m): 1 m 조각마다 0~1로 되풀이하면 조각 길이에 따라 질감이 늘어난다
+                    float u0 = (p0 - a).magnitude, u1 = (p1 - a).magnitude;
                     mb.Quad(1, V(p0, l0), V(p1, l1), V(p1, y), V(p0, y), new Vector3(on.x, 0, on.y),
-                        new Vector2(0, l0), new Vector2(1, l1), new Vector2(1, y), new Vector2(0, y));
+                        new Vector2(u0, l0), new Vector2(u1, l1), new Vector2(u1, y), new Vector2(u0, y));
                     if (wall) { maxDrop = Mathf.Max(maxDrop, y - low); count++; }
                     else maxGap = Mathf.Max(maxGap, y - low);
+                }
+                if (!wall) continue;
+                float len = (b - a).magnitude; if (len < 0.5f) continue;
+                Vector2 d = (b - a) / len;
+                // 갓돌: 벽 선에서 바깥으로 overhang, 안쪽으로 (폭 − overhang). 윗면 = 단 높이 + 높이
+                Vector2 cm = (a + b) / 2 + on * (co - cw / 2);
+                mb.Box(1, new Vector3(cm.x, pl.y + ch / 2 - 0.01f, cm.y), new Vector3(cw, ch + 0.02f, len), Quaternion.LookRotation(new Vector3(d.x, 0, d.y), Vector3.up));
+                // 수축 줄눈: 변 끝에서 js마다(양 끝 1 m 안 제외), 벽면 0.005 m 앞
+                int nj = Mathf.FloorToInt(len / js);
+                for (int j = 1; j <= nj; j++)
+                {
+                    float sj = len * j / (nj + 1); if (sj < 1f || sj > len - 1f) continue;
+                    Vector2 c = a + d * sj + on * 0.005f, q0 = c - d * jw / 2, q1 = c + d * jw / 2;
+                    float oj = t.BaseHeight(c.x + on.x * 0.6f, c.y + on.y * 0.6f), lj = Mathf.Min(oj, pl.y) - 0.5f;
+                    mb.Quad(2, V(q0, lj), V(q1, lj), V(q1, pl.y), V(q0, pl.y), new Vector3(on.x, 0, on.y), new Vector2(0, lj), new Vector2(jw, lj), new Vector2(jw, pl.y), new Vector2(0, pl.y));
                 }
             }
             return count;
         }
 
         static Vector3 V(Vector2 p, float y) => new Vector3(p.x, y, p.y);
+
+        static System.Func<string, float> ShapeDefaultsOutdoor()
+        {
+            var o = (Newtonsoft.Json.Linq.JObject)Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.ShapeDefaultsJson)))["outdoor"];
+            return k => (float)o[k];
+        }
 
         // ---------------------------------------------------------------- 주변 블록
 

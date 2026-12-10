@@ -46,6 +46,8 @@ namespace MakeSchool.EditorTools.Generation
         public class PathConfig
         {
             public Dictionary<string, float> width = new(), offset = new(); public float riserMax;
+            /// <summary>26단계 포장면 평활: 반경(m, 상자 필터 2회), 띠 밖으로 줄어드는 거리(m). 0이면 끔.</summary>
+            public float smoothR, smoothFade, smoothMaxShift;
             public float Width(PathSpec l)
             {
                 if (l.widthM > 0) return l.widthM;
@@ -108,7 +110,7 @@ namespace MakeSchool.EditorTools.Generation
             if (!string.IsNullOrEmpty(pathsJson))
             {
                 var c = JObject.Parse(pathsJson);
-                t.paths = new PathConfig { riserMax = c["stair_riser_max_m"].Value<float>() };
+                t.paths = new PathConfig { riserMax = c["stair_riser_max_m"].Value<float>(), smoothR = c["pave_smooth_radius_m"]?.Value<float>() ?? 0, smoothFade = c["pave_smooth_fade_m"]?.Value<float>() ?? 0, smoothMaxShift = c["pave_smooth_max_shift_m"]?.Value<float>() ?? 0 };
                 foreach (var p in ((JObject)c["width_m"]).Properties()) t.paths.width[p.Name] = p.Value.Value<float>();
                 foreach (var p in ((JObject)c["surface_offset_m"]).Properties()) t.paths.offset[p.Name] = p.Value.Value<float>();
                 foreach (var l in m.paths)
@@ -222,14 +224,117 @@ namespace MakeSchool.EditorTools.Generation
             t.TiePlatformEdges();
             t.log.Add($"제어점: 관측 {observed}개 + SRTM {t.demPointsUsed}개 (캠퍼스 밖, 관측에서 {NearInHull} m 이상 또는 관측 범위 밖 {NearOutside} m 이상. 평활 {SmoothSigma} m + 가까운 관측의 편차, 추정)");
             t.log.Add($"TIN 삼각형 {t._tin.TriangleCount}개, 단 {t.platforms.Count}개");
+            t.SmoothPaved(m);
             return t;
         }
 
-        /// <summary>단을 무시한 자연 지형 (TIN, TIN 밖이면 DEM).</summary>
+        /// <summary>단을 무시한 자연 지형 (TIN, TIN 밖이면 DEM). 포장 띠 안은 평활한 값(26단계).</summary>
         public float BaseHeight(float x, float z)
+        {
+            float h = RawHeight(x, z);
+            if (_pave == null) return h;
+            float w = Bilinear(_paveW, x, z);
+            return w > 0 ? h + Mathf.Clamp(Bilinear(_pave, x, z) - h, -paths.smoothMaxShift, paths.smoothMaxShift) * w : h;
+        }
+
+        float RawHeight(float x, float z)
         {
             if (_tin.TrySample(new Vector2(x, z), controls, out float y)) return y;
             return _far != null ? FarHeight(x, z) : 0;
+        }
+
+        // ---------------------------------------------------------------- 26단계 포장면 평활
+        // TIN은 가까이 있는 관측점(지점 표고·단면·로드뷰 지면) 사이를 그대로 잇기 때문에 점마다 수십 cm씩 다르면 포장 띠가 물결친다.
+        // 도로·보도 띠(+ 바깥 smoothFade m에서 0으로) 안에서만 1 m 격자의 TIN 높이를 상자 필터(반경 smoothR, 2회)로 고른다.
+        // 단 안·계단 1.5 m 안 격자는 필터 입력에서 빼고(옹벽 단차와 계단을 흐리지 않게), 확정 출입구 3 m 안은 원래 높이를 둔다(문턱 높이 = 관측).
+        float[] _pave, _paveW; int _pnx, _pnz; float _px0, _pz0;
+        public int paveNodes; public float paveMaxShift;
+
+        float Bilinear(float[] g, float x, float z)
+        {
+            float fx = x - _px0, fz = z - _pz0;
+            if (fx < 0 || fz < 0 || fx > _pnx - 1 || fz > _pnz - 1) return g == _paveW ? 0 : RawHeight(x, z);
+            int ix = Mathf.Min((int)fx, _pnx - 2), iz = Mathf.Min((int)fz, _pnz - 2); float u = fx - ix, v = fz - iz;
+            int i = iz * _pnx + ix;
+            return Mathf.Lerp(Mathf.Lerp(g[i], g[i + 1], u), Mathf.Lerp(g[i + _pnx], g[i + _pnx + 1], u), v);
+        }
+
+        void SmoothPaved(CampusModel m)
+        {
+            if (paths == null || paths.smoothR <= 0) return;
+            var lines = m.paths.Where(l => l.group != "stairs" && l.points.Count >= 2).Select(l => (l, half: paths.Width(l) / 2)).ToList();
+            if (lines.Count == 0) return;
+            float reach = paths.smoothFade + paths.smoothR + 1;
+            // 캠퍼스 경계 + 30 m 안만(원경 도로는 고르지 않음)
+            var campus = m.areas.Find(a => a.role == "campus_boundary");
+            var pts = campus != null ? campus.footprint : lines.SelectMany(q => Enumerable.Range(0, q.l.points.Count).Select(i => q.l.P(i))).ToList();
+            Rect r = Rect.MinMaxRect(Mathf.Max(extent.xMin, pts.Min(p => p.x) - 30), Mathf.Max(extent.yMin, pts.Min(p => p.y) - 30), Mathf.Min(extent.xMax, pts.Max(p => p.x) + 30), Mathf.Min(extent.yMax, pts.Max(p => p.y) + 30));
+            if (r.width < 2 || r.height < 2) return;
+            _px0 = Mathf.Floor(r.xMin); _pz0 = Mathf.Floor(r.yMin);
+            _pnx = Mathf.FloorToInt(r.xMax - _px0) + 1; _pnz = Mathf.FloorToInt(r.yMax - _pz0) + 1;
+            int n = _pnx * _pnz;
+            var raw = new float[n]; var valid = new float[n]; var w = new float[n];
+            var obs = controls.Take(observedCount).Select(c => new Vector2(c.x, c.z)).ToList();
+            var doors = m.buildings.SelectMany(b => b.entrances).Where(e => !e.IsCandidate).Select(e => e.pos).ToList();
+            for (int iz = 0; iz < _pnz; iz++)
+                for (int ix = 0; ix < _pnx; ix++)
+                {
+                    int i = iz * _pnx + ix; var p = new Vector2(_px0 + ix, _pz0 + iz);
+                    float edge = float.MaxValue; // 가장 가까운 띠 가장자리까지(안이면 음수)
+                    foreach (var (l, half) in lines)
+                        for (int k = 0; k + 1 < l.points.Count; k++)
+                        {
+                            Vector2 a = l.P(k), b = l.P(k + 1);
+                            if (p.x < Mathf.Min(a.x, b.x) - half - reach || p.x > Mathf.Max(a.x, b.x) + half + reach || p.y < Mathf.Min(a.y, b.y) - half - reach || p.y > Mathf.Max(a.y, b.y) + half + reach) continue;
+                            edge = Mathf.Min(edge, Polygon2D.DistanceToSegment(p, a, b) - half);
+                        }
+                    if (edge > reach + 2 * paths.smoothR) { raw[i] = 0; valid[i] = 0; w[i] = 0; continue; } // 띠에서 멀어 필터에 안 쓰임
+                    raw[i] = RawHeight(p.x, p.y);
+                    bool inPlatform = TryPlatform(p, out _) || platforms.Any(pl => Polygon2D.DistanceToEdges(pl.poly, p) < 1.5f);
+                    bool nearStair = stairs.Any(s => s.Local(p, 1.5f, out _, out _));
+                    valid[i] = inPlatform || nearStair ? 0 : 1;
+                    float wi = edge <= 0 ? 1 : Mathf.Clamp01(1 - edge / Mathf.Max(paths.smoothFade, 1e-3f));
+                    float dd = doors.Count > 0 ? doors.Min(d => (d - p).magnitude) : float.MaxValue;
+                    wi *= Mathf.Clamp01((dd - 3f) / 2f);
+                    if (wi > 0) { float dObs = float.MaxValue; foreach (var o in obs) { float dx = o.x - p.x, dz = o.y - p.y; if (dx * dx + dz * dz < dObs) dObs = dx * dx + dz * dz; } wi *= Mathf.Clamp01((Mathf.Sqrt(dObs) - 1.5f) / 2f); } // 관측점은 그대로 지남
+                    w[i] = valid[i] > 0 ? wi : 0;
+                }
+            int R = Mathf.Max(1, Mathf.RoundToInt(paths.smoothR));
+            var num = new float[n]; var den = new float[n];
+            for (int i = 0; i < n; i++) { num[i] = raw[i] * valid[i]; den[i] = valid[i]; }
+            for (int pass = 0; pass < 2; pass++) { Box(num, R); Box(den, R); }
+            _pave = new float[n];
+            for (int i = 0; i < n; i++) _pave[i] = den[i] > 1e-4f ? num[i] / den[i] : raw[i];
+            _paveW = w;
+            int capped = 0;
+            for (int i = 0; i < n; i++) if (w[i] > 0) { paveNodes++; float d = Mathf.Abs(_pave[i] - raw[i]); if (d > paths.smoothMaxShift) capped++; paveMaxShift = Mathf.Max(paveMaxShift, Mathf.Min(d, paths.smoothMaxShift) * w[i]); }
+            log.Add($"포장면 평활(26단계, 추정): 도로·보도 띠 안 격자 {paveNodes}개를 반경 {R} m 상자 필터 2회 값 쪽으로 최대 {paths.smoothMaxShift:0.00} m 옮김({capped}개는 차이가 커 상한까지만 = 실제 경사 변화로 봄). 관측점 1.5 m·단·계단 근처·확정 출입구 3 m 안은 원래 높이. 최대 높이 변화 {paveMaxShift:0.00} m");
+        }
+
+        /// <summary>제자리 분리 상자 필터 (반경 R 격자).</summary>
+        void Box(float[] g, int R)
+        {
+            var tmp = new float[g.Length];
+            for (int iz = 0; iz < _pnz; iz++)
+            {
+                float acc = 0; int row = iz * _pnx;
+                for (int ix = -R; ix <= R; ix++) acc += g[row + Mathf.Clamp(ix, 0, _pnx - 1)];
+                for (int ix = 0; ix < _pnx; ix++)
+                {
+                    tmp[row + ix] = acc / (2 * R + 1);
+                    acc += g[row + Mathf.Min(ix + R + 1, _pnx - 1)] - g[row + Mathf.Max(ix - R, 0)];
+                }
+            }
+            for (int ix = 0; ix < _pnx; ix++)
+            {
+                float acc = 0;
+                for (int iz = -R; iz <= R; iz++) acc += tmp[Mathf.Clamp(iz, 0, _pnz - 1) * _pnx + ix];
+                for (int iz = 0; iz < _pnz; iz++)
+                {
+                    g[iz * _pnx + ix] = acc / (2 * R + 1);
+                    acc += tmp[Mathf.Min(iz + R + 1, _pnz - 1) * _pnx + ix] - tmp[Mathf.Max(iz - R, 0) * _pnx + ix];
+                }
+            }
         }
 
         /// <summary>관측이 없는 원경 높이(추정): 평활한 SRTM + 가까운 관측과의 편차. 편차를 하나의 값으로 쓰면 산 쪽에서 관측 단면 끝이 봉우리처럼 튀어나온다.</summary>
