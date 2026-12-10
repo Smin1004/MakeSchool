@@ -68,7 +68,7 @@ namespace MakeSchool.EditorTools.Generation
             // 단 덮개(전면) + 옹벽
             foreach (var pl in t.platforms)
             {
-                var mb = new MeshBuilder(3);
+                var mb = new MeshBuilder(4);
                 if (!mb.Cap(0, pl.poly, pl.y, up: true)) log.Add($"경고: 단 {pl.id} 덮개 삼각분할 면적 불일치");
                 int walls = BuildWalls(mb, t, pl, out float maxDrop, out float maxGap);
                 var mesh = mb.ToMesh("Platform_" + pl.id);
@@ -76,7 +76,7 @@ namespace MakeSchool.EditorTools.Generation
                 var go = new GameObject("Platform_" + pl.id);
                 go.transform.SetParent(root.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterials = GroundCover.Split(mesh, Vector2.zero, cover, new[] { GreyboxMaterials.RetainingWall, GreyboxMaterials.Get("RetainingJoint", new Color(0.30f, 0.30f, 0.29f), 0.05f) }, coverArea, ref clipped);
+                go.AddComponent<MeshRenderer>().sharedMaterials = GroundCover.Split(mesh, Vector2.zero, cover, new[] { GreyboxMaterials.RetainingWall, GreyboxMaterials.Get("RetainingJoint", new Color(0.30f, 0.30f, 0.29f), 0.05f), CladdingMaterial() }, coverArea, ref clipped);
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
                 log.Add($"단 {pl.id}: Y {pl.y:0.0}(해발 {CampusGeo.YToElev(pl.y):0.0}), 옹벽 구간 약 {walls} m(위치 추정), 옹벽 최대 낙차 {maxDrop:0.0} m, 사면 구간 경계 틈 최대 {maxGap:0.00} m");
@@ -236,6 +236,7 @@ namespace MakeSchool.EditorTools.Generation
                 Vector2 on = Polygon2D.OutwardNormal(a, b);
                 int segs = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / 1f));
                 bool wall = pl.edges[i] == TerrainModel.Edge.Wall;
+                var clad = wall ? Cladding(pl.id, a, b) : null; int ws = clad != null ? 3 : 1; // 28단계: 사진으로 마감이 보이는 벽
                 for (int s = 0; s < segs; s++)
                 {
                     Vector2 p0 = Vector2.Lerp(a, b, (float)s / segs), p1 = Vector2.Lerp(a, b, (float)(s + 1) / segs);
@@ -245,7 +246,7 @@ namespace MakeSchool.EditorTools.Generation
                     float l0 = Mathf.Min(o0, y) - 0.5f, l1 = Mathf.Min(o1, y) - 0.5f;
                     // u = 변을 따라 잰 거리(m): 1 m 조각마다 0~1로 되풀이하면 조각 길이에 따라 질감이 늘어난다
                     float u0 = (p0 - a).magnitude, u1 = (p1 - a).magnitude;
-                    mb.Quad(1, V(p0, l0), V(p1, l1), V(p1, y), V(p0, y), new Vector3(on.x, 0, on.y),
+                    mb.Quad(ws, V(p0, l0), V(p1, l1), V(p1, y), V(p0, y), new Vector3(on.x, 0, on.y),
                         new Vector2(u0, l0), new Vector2(u1, l1), new Vector2(u1, y), new Vector2(u0, y));
                     if (wall) { maxDrop = Mathf.Max(maxDrop, y - low); count++; }
                     else maxGap = Mathf.Max(maxGap, y - low);
@@ -253,6 +254,24 @@ namespace MakeSchool.EditorTools.Generation
                 if (!wall) continue;
                 float len = (b - a).magnitude; if (len < 0.5f) continue;
                 Vector2 d = (b - a) / len;
+                if (clad != null)
+                {
+                    // 세로 리브(금속 패널 띠)와 위 끝 난간: 리브는 rib_spacing마다, 난간은 기둥 1.5 m + 손잡이
+                    var q = Quaternion.LookRotation(new Vector3(d.x, 0, d.y), Vector3.up);
+                    int nr = Mathf.FloorToInt(len / clad.rib);
+                    for (int r = 1; r < nr; r++)
+                    {
+                        Vector2 c = a + d * (len * r / nr) + on * (clad.ribD / 2);
+                        float lo = Mathf.Min(t.BaseHeight(c.x + on.x * 0.6f, c.y + on.y * 0.6f), pl.y) - 0.3f;
+                        mb.Box(3, new Vector3(c.x, (lo + pl.y) / 2, c.y), new Vector3(clad.ribD, pl.y - lo, clad.ribW), q);
+                    }
+                    int np = Mathf.Max(1, Mathf.RoundToInt(len / 1.5f));
+                    for (int r = 0; r <= np; r++) { Vector2 c = a + d * (len * r / np) - on * 0.1f; mb.Box(3, new Vector3(c.x, pl.y + clad.railH / 2, c.y), new Vector3(0.05f, clad.railH, 0.05f), q); }
+                    Vector2 cm2 = (a + b) / 2 - on * 0.1f;
+                    mb.Box(3, new Vector3(cm2.x, pl.y + clad.railH, cm2.y), new Vector3(0.06f, 0.05f, len), q);
+                    mb.Box(3, new Vector3(cm2.x, pl.y + 0.1f, cm2.y), new Vector3(0.04f, 0.04f, len), q);
+                    continue;
+                }
                 // 갓돌: 벽 선에서 바깥으로 overhang, 안쪽으로 (폭 − overhang). 윗면 = 단 높이 + 높이
                 Vector2 cm = (a + b) / 2 + on * (co - cw / 2);
                 mb.Box(1, new Vector3(cm.x, pl.y + ch / 2 - 0.01f, cm.y), new Vector3(cw, ch + 0.02f, len), Quaternion.LookRotation(new Vector3(d.x, 0, d.y), Vector3.up));
@@ -270,6 +289,26 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         static Vector3 V(Vector2 p, float y) => new Vector3(p.x, y, p.y);
+
+        public class Clad { public float rib, ribD, ribW, railH; public string kind, basis; public Color color; }
+        static Newtonsoft.Json.Linq.JArray CladList() => (Newtonsoft.Json.Linq.JArray)Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.Data + "/shape_defaults.json")))["outdoor"]?["retaining_cladding"];
+        /// <summary>28단계: shape_defaults outdoor.retaining_cladding에서 이 단 변(a-b)에 맞는 마감. 없으면 null(콘크리트 옹벽).</summary>
+        static Clad Cladding(string platform, Vector2 a, Vector2 b)
+        {
+            foreach (var o in CladList() ?? new Newtonsoft.Json.Linq.JArray())
+            {
+                if ((string)o["platform"] != platform) continue;
+                Vector2 f = new((float)o["from"][0], (float)o["from"][1]), to = new((float)o["to"][0], (float)o["to"][1]); float tol = (float)o["tol_m"];
+                if (Polygon2D.DistanceToSegment(a, f, to) > tol || Polygon2D.DistanceToSegment(b, f, to) > tol) continue;
+                return new Clad { rib = (float)o["rib_spacing_m"], ribD = (float)o["rib_depth_m"], ribW = (float)o["rib_width_m"], railH = (float)o["rail_height_m"], kind = (string)o["kind"], basis = (string)o["basis"], color = FacadeConfig.Hex((string)o["color"]) };
+            }
+            return null;
+        }
+        static Material CladdingMaterial()
+        {
+            var first = (CladList() ?? new Newtonsoft.Json.Linq.JArray()).FirstOrDefault();
+            return GreyboxMaterials.Get("RetainingCladding", first != null ? FacadeConfig.Hex((string)first["color"]) : new Color(0.3f, 0.3f, 0.32f), 0.35f, kind: first != null ? (string)first["kind"] : "metal_panel");
+        }
 
         static System.Func<string, float> ShapeDefaultsOutdoor()
         {

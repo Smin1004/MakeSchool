@@ -16,7 +16,7 @@ namespace MakeSchool.EditorTools.Validation
     /// </summary>
     public static class CompareCapture
     {
-        const int W = 1280, H = 800;
+        const int W = 1280, H = 800, SvW = 1902, SvH = 812; const float SvHfov = 100f;
         static string OutDir => Path.Combine(ProjectPaths.DocsP1, "compare");
         static string Full(string assetPath) => Path.Combine(ProjectPaths.RepoRoot, assetPath);
 
@@ -69,7 +69,11 @@ namespace MakeSchool.EditorTools.Validation
                     string id = (string)v["view_id"], note = (string)v["note"] ?? "";
                     bool noHeight = note.Contains("높이 비교에 쓰지 말 것");
                     string file = id + (noHeight ? "_no_height_compare.png" : ".png");
-                    CampusCapture.FirstPerson(new Vector3(f("x"), f("eye_y"), f("z")), new Vector3(-f("pitch_up_deg"), f("heading_deg"), 0), Path.Combine(OutDir, file), fov, W, H);
+                    // 28단계: 사용자 제공 거리뷰(SV*)는 캡처 화면과 같은 비율(1902×812)·가로 화각 100°(브레인 지시, 추정)로 찍는다
+                    bool sv = id.StartsWith("SV");
+                    int w = sv ? SvW : W, h = sv ? SvH : H;
+                    float vf = sv ? 2f * Mathf.Atan(Mathf.Tan(SvHfov / 2f * Mathf.Deg2Rad) / ((float)w / h)) * Mathf.Rad2Deg : fov;
+                    CampusCapture.FirstPerson(new Vector3(f("x"), f("eye_y"), f("z")), new Vector3(-f("pitch_up_deg"), f("heading_deg"), 0), Path.Combine(OutDir, file), vf, w, h);
                     if (pass == 0) continue;
                     sb.Append($"| [{file}]({file}) | {string.Join(", ", v["codes"].Select(c => (string)c))} | ({F(f("x"))}, {F(f("z"))}) | {F(f("eye_y"))} | {F(f("ground_y"))} / {F(terrain.SurfaceHeight(f("x"), f("z")))} | {F(f("heading_deg"))}° | {F(f("pitch_up_deg"))}° | {(string)v["pano_id"]} | {(noHeight ? "**금지** (경사 도로라 상하 각도가 맞지 않음)" : "가능")} | {note} |\n");
                 }

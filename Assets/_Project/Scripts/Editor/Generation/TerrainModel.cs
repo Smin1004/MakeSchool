@@ -30,6 +30,8 @@ namespace MakeSchool.EditorTools.Generation
         public class Stair
         {
             public string id; public Vector2 a, b; public float ya, yb, half; public int steps;
+            /// <summary>28단계: 화강석 디딤판, 양옆 석재 측벽(난간벽), 자료 출처 글.</summary>
+            public bool granite, parapet; public string source = "";
             /// <summary>양 끝의 옆 방향(길이 half). 이어지는 구간과 같은 벡터를 써서 이음매에 틈이 없게 한다.</summary>
             public Vector2 na, nb;
             public float TreadY(int i) => yb >= ya ? Mathf.Lerp(ya, yb, (i + 1f) / steps) : Mathf.Lerp(ya, yb, (float)i / steps);
@@ -59,6 +61,7 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         public readonly List<Stair> stairs = new();
+        public readonly List<OutdoorStairs.Ramp> ramps = new();
         /// <summary>실내가 있는 건물의 지상 블록 외곽선. 지형 메시는 이 안을 비운다(실내 바닥을 뚫지 않게). 바깥벽이 지하층 바닥까지 내려가 틈은 보이지 않는다.</summary>
         public readonly List<List<Vector2>> cuts = new();
         public bool InCut(Vector2 p) => cuts.Any(c => Polygon2D.Contains(c, p));
@@ -224,6 +227,7 @@ namespace MakeSchool.EditorTools.Generation
             t.TiePlatformEdges();
             t.log.Add($"제어점: 관측 {observed}개 + SRTM {t.demPointsUsed}개 (캠퍼스 밖, 관측에서 {NearInHull} m 이상 또는 관측 범위 밖 {NearOutside} m 이상. 평활 {SmoothSigma} m + 가까운 관측의 편차, 추정)");
             t.log.Add($"TIN 삼각형 {t._tin.TriangleCount}개, 단 {t.platforms.Count}개");
+            OutdoorStairs.Merge(m, t); // 28단계: P0 outdoor_stairs.json이 environment.json 계단보다 우선. 끝 높이를 걷는 땅에 맞추려고 TIN·단 다음에 둠
             t.SmoothPaved(m);
             return t;
         }
@@ -447,13 +451,16 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         /// <summary>지형 메시 높이. 단 안쪽은 덮개 메시가 표면이므로 지형은 그 아래로만 둔다.</summary>
+        const float StairBank = 4f;
         public float Height(float x, float z)
         {
             float h = BaseHeight(x, z);
             if (TryPlatform(new Vector2(x, z), out var pl)) h = Mathf.Min(h, pl.y) - UnderCap;
-            // 계단 밑과 옆 1.42 m(격자 한 칸의 대각선)는 지형이 디딤판 위로 나오지 않게 계단 경사선 아래로만 둔다
+            // 계단 밑과 옆 1.42 m(격자 한 칸의 대각선)는 지형이 디딤판 위로 나오지 않게 계단 경사선 아래로만 둔다.
+            // 28단계: 그 바깥은 1 m당 0.6 m(약 31°, 걸을 수 있는 기울기) 비탈로 이어 붙인다. 가로 경사가 큰 곳의 계단 옆이 수직에 가까운 도랑이 되지 않게(추정)
             foreach (var s in stairs)
-                if (s.Local(new Vector2(x, z), 1.42f, out float u, out _)) h = Mathf.Min(h, Mathf.Lerp(s.ya, s.yb, u) - UnderStair);
+                if (s.Local(new Vector2(x, z), 1.42f + StairBank, out float u, out float side))
+                    h = Mathf.Min(h, Mathf.Lerp(s.ya, s.yb, u) - UnderStair + Mathf.Max(0, side - s.half - 1.42f) * 0.6f);
             return h;
         }
 

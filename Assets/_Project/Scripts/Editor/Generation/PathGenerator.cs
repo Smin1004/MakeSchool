@@ -59,7 +59,7 @@ namespace MakeSchool.EditorTools.Generation
                 foreach (var s in g) Stair(mb, t, s);
                 tris += mb.TriangleCount;
                 string n = "Stairs_" + g.Key.Replace('/', '_');
-                Place(n, mb.ToMesh(n), GreyboxMaterials.Stairs, true);
+                Place(n, mb.ToMesh(n), g.Any(s => s.granite) ? StreetFeatures.Granite : GreyboxMaterials.Stairs, true); // 28단계: 자료 재질이 화강석·석재면 화강석(추정 질감)
             }
             // 23단계 연석·중앙선·횡단보도(추정)
             {
@@ -101,6 +101,24 @@ namespace MakeSchool.EditorTools.Generation
                 }
             }
             log.Add($"계단 난간(가정): 옥외 계단 {railStairs}곳, 난간 {railCount}개 (공용 모듈, 치수 추정(임시))");
+            // 28단계: 경사로(8~12%, 지형 그대로) 양옆 금속 난간(추정). 차량 진입로는 난간 없음(자료의 난간벽은 StreetFeatures)
+            int rampRails = 0;
+            foreach (var r in t.ramps.Where(r => r.rails))
+                for (int i = 0; i + 1 < r.line.Count; i++)
+                    foreach (float e in new[] { 1f, -1f })
+                    {
+                        var nrm = Polygon2D.OutwardNormal(r.line[i], r.line[i + 1]) * (r.half - dm.railInset) * e;
+                        Vector2 p0 = r.line[i] + nrm, p1 = r.line[i + 1] + nrm; float len = (p1 - p0).magnitude; if (len < 0.3f) continue;
+                        float y0 = t.SurfaceHeight(p0.x, p0.y), y1 = t.SurfaceHeight(p1.x, p1.y);
+                        var dir3 = new Vector3(p1.x - p0.x, 0, p1.y - p0.y).normalized;
+                        if (rails == null) { rails = new GameObject("Railings").transform; rails.SetParent(root.transform, false); }
+                        FacadeModules.Place(rails, new Vector3(p0.x, y0, p0.y), Quaternion.LookRotation(Vector3.Cross(dir3, Vector3.up), Vector3.up), FacadeModules.Railing(len, y1 - y0), new[] { railMat },
+                            new MakeSchool.Buildings.FacadeModule { kind = "railing", blockId = "", floor = "", edge = -1, s = 0, width = len, height = dm.railH, basis = $"경사로 {r.id}: 8~12% 경사로 양옆 난간(28단계 규칙, 추정)" },
+                            $"Railing_{r.id.Replace('/', '_')}_{i}_{(e > 0 ? "L" : "R")}");
+                        rampRails++;
+                    }
+            log.Add($"경사로(28단계): {t.ramps.Count}곳({string.Join(", ", t.ramps.Select(r => r.id))}), 난간 {rampRails}개. 경사로는 관측 지형을 그대로 걷는 면으로 둠");
+            StreetFeatures.Build(root.transform, model, t, meshes, log);
 
             BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
             AssetDatabase.SaveAssets();
