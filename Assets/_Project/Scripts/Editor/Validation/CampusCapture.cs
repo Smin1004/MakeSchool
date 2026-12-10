@@ -44,6 +44,7 @@ namespace MakeSchool.EditorTools.Validation
             files.Add(FirstPerson(Eye(0f, -76f), new Vector3(-5, 180, 0), "fp_library_north.png"));
             files.Add(FirstPerson(new Vector3(-150, 90, 140), new Vector3(25, 135, 0), "aerial_northwest.png", 50));
             files.Add(FirstPerson(Eye(0f, -20f), new Vector3(-25, 20, 0), "fp_playground_sky.png")); // 24단계 구름층 확인
+            files.Add(FirstPerson(new Vector3(30, 75, 30), new Vector3(22, 233, 0), "aerial_west_apartments.png", 50)); // 27단계 주변 아파트 창 격자
             // 22단계 건물명 간판: 간판마다 벽 앞 25 m, 간판보다 4 m 아래에서 올려다봄
             foreach (var sg in MakeSchool.EditorTools.Generation.BuildingSigns.Last.Values.OrderBy(x => x.code))
             {
@@ -89,6 +90,13 @@ namespace MakeSchool.EditorTools.Validation
                     if (!_furnitureShots.Add(file)) continue;
                     FirstPerson(v.eye, Quaternion.LookRotation(v.look).eulerAngles, file, 70, occlusion: false);
                     Debug.Log($"[MakeSchool] {file}: {v.code} {v.room}");
+                }
+                // 27단계 복도 소품: 처음 나온 건물의 소화기함 근처 복도 1장
+                foreach (var v in MakeSchool.EditorTools.Generation.CorridorProps.Views.Where(v => v.code == kv.Key))
+                {
+                    if (!_furnitureShots.Add("interior_corridor_props.png")) continue;
+                    FirstPerson(v.eye, Quaternion.LookRotation(v.look).eulerAngles, "interior_corridor_props.png", 70, occlusion: false);
+                    Debug.Log($"[MakeSchool] interior_corridor_props.png: {v.code}");
                 }
                 UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, true);
             }

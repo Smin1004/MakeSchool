@@ -286,7 +286,8 @@ namespace MakeSchool.EditorTools.Generation
             var bundle = BuildingGenerator.LoadOrCreateBundle(SurrMeshes);
             var root = new GameObject("Surroundings");
             var meshes = new List<Mesh>();
-            int made = 0, skipped = 0;
+            int made = 0, skipped = 0; var floorsLog = new List<string>(); int[] perColor = new int[4];
+            var atlasMat = SurroundingFacade.Material();
             foreach (var s in model.surroundings)
             {
                 if (float.IsNaN(s.heightM) || s.heightM <= 0 || s.footprint.Count < 3) { skipped++; continue; }
@@ -295,15 +296,16 @@ namespace MakeSchool.EditorTools.Generation
                 foreach (var p in poly) baseY = Mathf.Min(baseY, t.SurfaceHeight(p.x, p.y));
                 var c = Polygon2D.Centroid(poly);
                 var mb = new MeshBuilder(1) { origin = new Vector3(c.x, baseY, c.y) };
-                mb.Walls(0, poly, baseY - 1f, baseY + s.heightM);
-                mb.Cap(0, poly, baseY + s.heightM, up: true);
+                // 27단계: 창 격자 아틀라스(추정) — 변마다 3 m 칸 × 층
+                var fi = SurroundingFacade.Build(mb, 0, s, poly, baseY, baseY + s.heightM);
+                perColor[fi.col]++; floorsLog.Add($"{fi.floors}층({fi.floorM:0.0} m)");
                 string nm = $"{(string.IsNullOrEmpty(s.name) ? "bld" : s.name)}_{s.id.Replace('/', '_')}";
                 var mesh = mb.ToMesh(nm); meshes.Add(mesh);
                 var go = new GameObject(nm);
                 go.transform.SetParent(root.transform, false);
                 go.transform.position = new Vector3(c.x, baseY, c.y);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterial = GreyboxMaterials.Context;
+                go.AddComponent<MeshRenderer>().sharedMaterial = atlasMat;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
                 made++;
             }
@@ -312,6 +314,7 @@ namespace MakeSchool.EditorTools.Generation
             PrefabUtility.SaveAsPrefabAsset(root, SurrPrefab);
             Object.DestroyImmediate(root);
             log.Add($"주변 블록: OSM 높이 있는 {made}동 생성, 높이 없는 {skipped}동은 지어내지 않고 생략");
+            log.Add($"주변 블록 외벽(27단계, 추정): 창 격자 아틀라스 1장·재질 1개. 칸 폭 {SurroundingFacade.BayM:0} m × 층 높이(OSM 높이/levels, 없으면 {SurroundingFacade.FloorM:0} m), 벽색 4종 고정 시드(건물 수 {string.Join("/", perColor)}). 층수: {string.Join(", ", floorsLog)}");
             return log;
         }
     }

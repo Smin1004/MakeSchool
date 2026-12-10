@@ -47,7 +47,7 @@ namespace MakeSchool.EditorTools.Generation
         {
             public Dictionary<string, float> width = new(), offset = new(); public float riserMax;
             /// <summary>26단계 포장면 평활: 반경(m, 상자 필터 2회), 띠 밖으로 줄어드는 거리(m). 0이면 끔.</summary>
-            public float smoothR, smoothFade, smoothMaxShift;
+            public float smoothR, smoothFade, smoothMaxShift, smoothFarShift, smoothFarFrom;
             public float Width(PathSpec l)
             {
                 if (l.widthM > 0) return l.widthM;
@@ -110,7 +110,7 @@ namespace MakeSchool.EditorTools.Generation
             if (!string.IsNullOrEmpty(pathsJson))
             {
                 var c = JObject.Parse(pathsJson);
-                t.paths = new PathConfig { riserMax = c["stair_riser_max_m"].Value<float>(), smoothR = c["pave_smooth_radius_m"]?.Value<float>() ?? 0, smoothFade = c["pave_smooth_fade_m"]?.Value<float>() ?? 0, smoothMaxShift = c["pave_smooth_max_shift_m"]?.Value<float>() ?? 0 };
+                t.paths = new PathConfig { riserMax = c["stair_riser_max_m"].Value<float>(), smoothR = c["pave_smooth_radius_m"]?.Value<float>() ?? 0, smoothFade = c["pave_smooth_fade_m"]?.Value<float>() ?? 0, smoothMaxShift = c["pave_smooth_max_shift_m"]?.Value<float>() ?? 0, smoothFarShift = c["pave_smooth_far_shift_m"]?.Value<float>() ?? 0, smoothFarFrom = c["pave_smooth_far_from_obs_m"]?.Value<float>() ?? float.MaxValue };
                 foreach (var p in ((JObject)c["width_m"]).Properties()) t.paths.width[p.Name] = p.Value.Value<float>();
                 foreach (var p in ((JObject)c["surface_offset_m"]).Properties()) t.paths.offset[p.Name] = p.Value.Value<float>();
                 foreach (var l in m.paths)
@@ -234,7 +234,9 @@ namespace MakeSchool.EditorTools.Generation
             float h = RawHeight(x, z);
             if (_pave == null) return h;
             float w = Bilinear(_paveW, x, z);
-            return w > 0 ? h + Mathf.Clamp(Bilinear(_pave, x, z) - h, -paths.smoothMaxShift, paths.smoothMaxShift) * w : h;
+            if (w <= 0) return h;
+            float cap = Bilinear(_paveCap, x, z);
+            return h + Mathf.Clamp(Bilinear(_pave, x, z) - h, -cap, cap) * w;
         }
 
         float RawHeight(float x, float z)
@@ -247,7 +249,7 @@ namespace MakeSchool.EditorTools.Generation
         // TIN은 가까이 있는 관측점(지점 표고·단면·로드뷰 지면) 사이를 그대로 잇기 때문에 점마다 수십 cm씩 다르면 포장 띠가 물결친다.
         // 도로·보도 띠(+ 바깥 smoothFade m에서 0으로) 안에서만 1 m 격자의 TIN 높이를 상자 필터(반경 smoothR, 2회)로 고른다.
         // 단 안·계단 1.5 m 안 격자는 필터 입력에서 빼고(옹벽 단차와 계단을 흐리지 않게), 확정 출입구 3 m 안은 원래 높이를 둔다(문턱 높이 = 관측).
-        float[] _pave, _paveW; int _pnx, _pnz; float _px0, _pz0;
+        float[] _pave, _paveW, _paveCap; int _pnx, _pnz; float _px0, _pz0;
         public int paveNodes; public float paveMaxShift;
 
         float Bilinear(float[] g, float x, float z)
@@ -273,7 +275,7 @@ namespace MakeSchool.EditorTools.Generation
             _px0 = Mathf.Floor(r.xMin); _pz0 = Mathf.Floor(r.yMin);
             _pnx = Mathf.FloorToInt(r.xMax - _px0) + 1; _pnz = Mathf.FloorToInt(r.yMax - _pz0) + 1;
             int n = _pnx * _pnz;
-            var raw = new float[n]; var valid = new float[n]; var w = new float[n];
+            var raw = new float[n]; var valid = new float[n]; var w = new float[n]; var cap = new float[n];
             var obs = controls.Take(observedCount).Select(c => new Vector2(c.x, c.z)).ToList();
             var doors = m.buildings.SelectMany(b => b.entrances).Where(e => !e.IsCandidate).Select(e => e.pos).ToList();
             for (int iz = 0; iz < _pnz; iz++)
@@ -296,7 +298,14 @@ namespace MakeSchool.EditorTools.Generation
                     float wi = edge <= 0 ? 1 : Mathf.Clamp01(1 - edge / Mathf.Max(paths.smoothFade, 1e-3f));
                     float dd = doors.Count > 0 ? doors.Min(d => (d - p).magnitude) : float.MaxValue;
                     wi *= Mathf.Clamp01((dd - 3f) / 2f);
-                    if (wi > 0) { float dObs = float.MaxValue; foreach (var o in obs) { float dx = o.x - p.x, dz = o.y - p.y; if (dx * dx + dz * dz < dObs) dObs = dx * dx + dz * dz; } wi *= Mathf.Clamp01((Mathf.Sqrt(dObs) - 1.5f) / 2f); } // 관측점은 그대로 지남
+                    cap[i] = paths.smoothMaxShift;
+                    if (wi > 0)
+                    {
+                        float dObs = float.MaxValue; foreach (var o in obs) { float dx = o.x - p.x, dz = o.y - p.y; if (dx * dx + dz * dz < dObs) dObs = dx * dx + dz * dz; }
+                        dObs = Mathf.Sqrt(dObs);
+                        wi *= Mathf.Clamp01((dObs - 1.5f) / 2f); // 관측점은 그대로 지남
+                        if (dObs > paths.smoothFarFrom && paths.smoothFarShift > 0) cap[i] = paths.smoothFarShift; // 27단계: 관측점에서 먼 곳은 상한을 늘림
+                    }
                     w[i] = valid[i] > 0 ? wi : 0;
                 }
             int R = Mathf.Max(1, Mathf.RoundToInt(paths.smoothR));
@@ -305,10 +314,10 @@ namespace MakeSchool.EditorTools.Generation
             for (int pass = 0; pass < 2; pass++) { Box(num, R); Box(den, R); }
             _pave = new float[n];
             for (int i = 0; i < n; i++) _pave[i] = den[i] > 1e-4f ? num[i] / den[i] : raw[i];
-            _paveW = w;
-            int capped = 0;
-            for (int i = 0; i < n; i++) if (w[i] > 0) { paveNodes++; float d = Mathf.Abs(_pave[i] - raw[i]); if (d > paths.smoothMaxShift) capped++; paveMaxShift = Mathf.Max(paveMaxShift, Mathf.Min(d, paths.smoothMaxShift) * w[i]); }
-            log.Add($"포장면 평활(26단계, 추정): 도로·보도 띠 안 격자 {paveNodes}개를 반경 {R} m 상자 필터 2회 값 쪽으로 최대 {paths.smoothMaxShift:0.00} m 옮김({capped}개는 차이가 커 상한까지만 = 실제 경사 변화로 봄). 관측점 1.5 m·단·계단 근처·확정 출입구 3 m 안은 원래 높이. 최대 높이 변화 {paveMaxShift:0.00} m");
+            _paveW = w; _paveCap = cap;
+            int capped = 0, farNodes = 0;
+            for (int i = 0; i < n; i++) if (w[i] > 0) { paveNodes++; float d = Mathf.Abs(_pave[i] - raw[i]); if (d > cap[i]) capped++; if (cap[i] > paths.smoothMaxShift) farNodes++; paveMaxShift = Mathf.Max(paveMaxShift, Mathf.Min(d, cap[i]) * w[i]); }
+            log.Add($"포장면 평활(26단계, 추정): 도로·보도 띠 안 격자 {paveNodes}개를 반경 {R} m 상자 필터 2회 값 쪽으로 최대 {paths.smoothMaxShift:0.00} m 옮김(관측점에서 {paths.smoothFarFrom:0} m 넘게 먼 {farNodes}개는 {paths.smoothFarShift:0.00} m까지, {capped}개는 차이가 커 상한까지만 = 실제 경사 변화로 봄). 관측점 1.5 m·단·계단 근처·확정 출입구 3 m 안은 원래 높이. 최대 높이 변화 {paveMaxShift:0.00} m");
         }
 
         /// <summary>제자리 분리 상자 필터 (반경 R 격자).</summary>

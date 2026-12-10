@@ -79,7 +79,8 @@ namespace MakeSchool.EditorTools.Generation
                 if (!Ok(z.p)) continue;
                 var road = roads.First(r => r.id == z.road);
                 // 줄은 차도 띠 안(가장자리 0.1 m 안쪽)이고 보도 포장 밖인 조각만
-                bool OnRoad(Vector2 q) => DistToLine(road, q) < z.roadW / 2 - 0.1f && !Paved(q);
+                // 27단계: 아스팔트 위만 = 어느 차도 띠 안(가장자리 0.1 m 안쪽)이고 보도 포장 밖. (항공사진 포장 구역 ground/01은 캠퍼스 중앙 전체라 교차로도 안에 듦 — 그것으로 자르면 줄이 모두 사라짐)
+                bool OnRoad(Vector2 q) => (DistToLine(road, q) < z.roadW / 2 - 0.1f || roads.Any(o => DistToLine(o, q) < t.paths.Width(o) / 2 - 0.1f)) && !Paved(q);
                 var across = new Vector2(-z.dir.y, z.dir.x); int ns = Mathf.FloorToInt((z.roadW - 0.4f) / (cfg.stripe + cfg.gap)) + 1;
                 float span = ns * cfg.stripe + (ns - 1) * cfg.gap;
                 for (int i = 0; i < ns; i++)
