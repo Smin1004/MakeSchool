@@ -1183,5 +1183,5 @@ B11_Kindergarten: 삼각형 LOD0 1162 / LOD1 298 / LOD2 24, 관측 입면을 적
   내부 B09_Club **쓸 수 있는 계단실 단서가 없어 계단 위치는 추정**: 출입구 가까운 복도 축 위(u 5.0~10.9)
   내부 B09_Club 출입구 (-9.4, 1.8) → 2층 (데이터의 문 층 2F, 추정 (운동장 쪽 지면 Y 12.0 = 2층 바닥 11.9)) — **후보(candidate) 출입구** — 지면값 없음
   내부 B09_Club 보행 경로: 로비 층의 곧은 길이 벽·계단실에 걸려 3개 점으로 돌아감(격자 길찾기)
-Occlusion Culling 굽기: 성공, Campus_Main + 실내 씬 9개 함께, 7 초, 데이터 812 KB (smallestOccluder 5 m, smallestHole 0.25 m)
+Occlusion Culling 굽기: 성공, Campus_Main + 실내 씬 9개 함께, 9 초, 데이터 812 KB (smallestOccluder 5 m, smallestHole 0.25 m)
 ```

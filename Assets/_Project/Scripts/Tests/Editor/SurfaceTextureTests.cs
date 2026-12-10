@@ -70,11 +70,11 @@ namespace MakeSchool.Tests
             Assert.IsNull(SurfaceTextures.ForFacade(""));
         }
 
-        /// <summary>바닥은 그레이박스 대표색이 아니라 실제 색(real_color_srgb, 추정(임시))으로 틴트: 아스팔트는 무채색 중간 회색, 잔디는 녹색, 흙은 갈색.</summary>
+        /// <summary>바닥은 그레이박스 대표색이 아니라 실제 색(real_color_srgb, 추정(임시))으로 틴트: 아스팔트는 무채색 중간 회색, 잔디는 녹색, 흙은 갈색, 미확인 지형(Ground)은 풀 섞인 땅(녹갈색).</summary>
         [Test]
         public void GroundMaterialsAreTintedToTheRealColourNotTheGreyboxColour()
         {
-            foreach (var (name, kind) in new[] { ("Road", "asphalt"), ("Pitch", "grass"), ("Ground", "soil") })
+            foreach (var (name, kind) in new[] { ("Road", "asphalt"), ("Pitch", "grass"), ("Ground", "grass_mixed") })
             {
                 var mat = GreyboxMaterials.Get(name, Color.magenta); // 그레이박스 색을 넘겨도
                 var real = SurfaceTextures.RealColor(kind).Value;
@@ -85,6 +85,8 @@ namespace MakeSchool.Tests
             var asphalt = SurfaceTextures.RealColor("asphalt").Value; Assert.Less(Mathf.Abs(asphalt.r - asphalt.b), 0.03f, "아스팔트는 무채색(남색 아님)");
             var grass = SurfaceTextures.RealColor("grass").Value; Assert.Greater(grass.g, grass.r); Assert.Greater(grass.g, grass.b);
             var soil = SurfaceTextures.RealColor("soil").Value; Assert.Greater(soil.r, soil.g); Assert.Greater(soil.g, soil.b);
+            var mixed = SurfaceTextures.RealColor("grass_mixed").Value; Assert.Greater(mixed.g, mixed.r, "풀 섞인 땅은 녹갈색"); Assert.Greater(mixed.r, mixed.b);
+            Assert.AreEqual(SurfaceTextures.Kinds["soil"].asset, SurfaceTextures.Kinds["grass_mixed"].asset, "같은 Ground037 텍스처");
             // 입면은 넘겨받은 팔레트 색 그대로
             var fa = GreyboxMaterials.Get("Test_Facade_Stone", new Color(0.5f, 0.4f, 0.3f), 0.1f, "stone");
             var fw = SurfaceTextures.Tint(SurfaceTextures.Kinds["stone"], new Color(0.5f, 0.4f, 0.3f)); var fg = fa.GetColor("_BaseColor");

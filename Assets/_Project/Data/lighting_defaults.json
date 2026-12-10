@@ -1,0 +1,21 @@
+{
+  "status": "추정(임시)",
+  "note": "P5 조명 재조정(20단계) 값. 관측·측정값이 아니라 정문 캡처의 그늘 면·햇빛 면·하늘 밝기를 비교해 고른 값이다. 태양 방향(SunController)과 세기(1.5)는 바꾸지 않았다.",
+  "gi": "none",
+  "gi_note": "베이크 GI(라이트맵·APV)는 쓰지 않는다. 환경광(하늘 → 주변광 SH와 기본 반사 큐브맵)과 Reflection Probe만 굽는다(Lightmapping.Bake, GI 끔, 약 1 초). 라이트맵은 모든 생성 메시에 UV2가 필요하고, 데이터가 바뀔 때마다 캠퍼스 전체를 다시 구워야 한다(메모리는 1~6 MB 추정으로 작아 걸림돌이 아님, Docs/P1_Generator.md 조명). APV는 UV2가 필요 없지만 URP 에셋(Assets/Settings)의 Light Probe System을 바꿔야 하고, 재생성마다 프로브 볼륨을 다시 구워야 하며, 픽셀마다 프로브를 읽는 비용과 메모리가 든다. 둘 다 이 PC에서 굽는 시간·fps를 재 보지는 않았다(미측정). 형상이 아직 자주 바뀌는 단계라 재생성 비용이 가장 적은 쪽을 골랐고, 빠진 지면 반사(바운스)는 아래 sky_ground_color로 근사한다. Light Probe Group은 베이크 GI가 없으면 담을 간접광이 없어 두지 않는다.",
+  "sky_ground_color_srgb": "#8C8578",
+  "sky_ground_note": "Procedural Skybox의 _GroundColor(아래 반구). 주변광 SH의 아래쪽이 밝아져 벽(옆면)에 지면 반사광 근사가 들어간다. 기본값 #5E5957에서 올림. 정문 그늘 벽 옆면 주변광 0.19 → 0.28(선형).",
+  "post_exposure_ev": 0.75,
+  "white_balance_temperature": 10,
+  "tonemapping": "Neutral",
+  "exposure_note": "고정 노출. URP(Unity 6)에는 자동 노출(Exposure 볼륨)이 없어 직접 만들어야 하고, 낮 바깥은 밝기 변화가 작아 고정 노출로 둔다. +1 EV는 북서 상공 지형이 하얗게 뜨고, ACES는 그늘을 다시 검게 눌러(정문 그늘 벽 sRGB 0.07) Neutral + 0.75 EV를 골랐다. 화이트 밸런스 +10은 하늘 주변광 때문에 그늘 아스팔트가 남색으로 뜨는 것을 줄이는 사진기 화이트 밸런스 흉내.",
+  "reflection_probe_resolution": 128,
+  "reflection_probes_note": "캡처·성능 측정 시점 4곳(정문, 운동장 남쪽, 운동장 중심, 도서관 북측) 눈높이 3 m. 상자 크기는 추정(임시). 그 밖은 하늘로 구운 기본 반사.",
+  "reflection_probe_box_m": [90, 40, 90],
+  "reflection_probes": [
+    { "name": "정문", "x": 1.6, "z": 80.5 },
+    { "name": "운동장 남쪽", "x": 0.0, "z": -20.0 },
+    { "name": "운동장 중심", "x": 24.0, "z": 8.0 },
+    { "name": "도서관 북측", "x": 0.0, "z": -76.0 }
+  ]
+}

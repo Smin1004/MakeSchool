@@ -31,7 +31,7 @@ namespace MakeSchool.EditorTools
             }
             foreach (var go in scene.GetRootGameObjects()) if (go.name == "Main Camera" || go.name == "Directional Light") Object.DestroyImmediate(go);
 
-            // 조명: 태양 + Procedural Skybox + 하늘 주변광 + Neutral 톤매핑 (베이크 GI 없음)
+            // 조명: 태양 + Procedural Skybox + 하늘 주변광 + Neutral 톤매핑·고정 노출 (베이크 GI 없음, 환경광·반사만 굽기 — 맨 끝)
             var sunGo = Root("Sun");
             var sun = Get<Light>(sunGo);
             sun.type = LightType.Directional; sun.shadows = LightShadows.Soft; sun.color = Color.white;
@@ -98,7 +98,10 @@ namespace MakeSchool.EditorTools
             Root(AttachmentSync.RootName);
             var log = AttachmentSync.Sync(AttachmentSync.InOpenScene(), model);
 
+            CampusLighting.Probes(Root(CampusLighting.ProbeRoot), terrain.SurfaceHeight);
             EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            if (!CampusLighting.BakeEnvironment()) Debug.LogWarning("[MakeSchool] 환경광·반사 굽기 실패");
             EditorSceneManager.SaveScene(scene);
             Debug.Log("[MakeSchool] Campus_Main 배치 완료");
             return log;
