@@ -35,14 +35,20 @@ namespace MakeSchool.Interiors
 
         const float EdgeBand = 0.75f;
 
+        /// <summary>p가 출입구 상자나 건물 안쪽 외곽선(층 범위 안) 안인가.</summary>
+        public bool Covers(Vector3 p)
+        {
+            if (new Bounds(entranceCenter, entranceSize).Contains(p)) return true;
+            var q = new Vector2(p.x, p.z);
+            return p.y > bottomY - 1f && p.y < topY + 1f && (Polygon2D.Contains(inner, q) || extra.Exists(r => Polygon2D.Contains(r.pts, q)));
+        }
+
         public void Tick(Vector3 p)
         {
-            bool inBox = new Bounds(entranceCenter, entranceSize).Contains(p);
             var q = new Vector2(p.x, p.z);
-            bool inBuilding = p.y > bottomY - 1f && p.y < topY + 1f && (Polygon2D.Contains(inner, q) || extra.Exists(r => Polygon2D.Contains(r.pts, q)));
             // 이미 안이면 외곽선에서 0.75 m 안쪽 띠도 안으로 본다(블록 사이 외곽선 틈에서 밖으로 바뀌어 외관 충돌체가 켜지고 밀려나는 것 방지, 22단계)
             bool nearEdge = inside && p.y > bottomY - 1f && p.y < topY + 1f && (Polygon2D.DistanceToEdges(inner, q) < EdgeBand || extra.Exists(r => Polygon2D.DistanceToEdges(r.pts, q) < EdgeBand));
-            bool now = inBox || inBuilding || nearEdge;
+            bool now = Covers(p) || nearEdge;
             if (now != inside)
             {
                 inside = now; SetExterior(!now);

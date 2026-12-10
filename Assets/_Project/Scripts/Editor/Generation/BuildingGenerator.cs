@@ -26,7 +26,7 @@ namespace MakeSchool.EditorTools.Generation
         {
             public string code; public string prefabPath; public int triangles; public List<string> notes = new();
             /// <summary>LOD별 삼각형 수 (LOD0 = 매스 + 입면 공용 모듈, LOD1 = 매스 + 평면 입면, LOD2 = 매스만).</summary>
-            public int lod0, lod1, lod2, facadeWalls, windows, modules, doors, canopies;
+            public int lod0, lod1, lod2, facadeWalls, windows, modules, doors, canopies, recessed;
         }
 
         public static List<Result> GenerateAll(CampusModel model, TerrainModel terrain)
@@ -111,13 +111,31 @@ namespace MakeSchool.EditorTools.Generation
                     var c = FacadeConfig.Pick(kv.Value.colorKey, "wall");
                     if (c == null) continue;
                     // 구역 material 글에 재질 키워드(석재·노출콘크리트)가 있으면 그 표면 텍스처를 팔레트 색으로 틴트해 붙인다
-                    string tk = SurfaceTextures.ForFacade(kv.Value.material);
+                    // 25단계: P0 면별 재질(facade_materials.json) → 없으면 구역 material 글 키워드 → 기본값(도장 콘크리트, 추정)
+                    string tk = SurfaceTextures.ForWall(kv.Value.building, kv.Value.face, kv.Value.material);
                     string mn = "Fa_" + ColorUtility.ToHtmlStringRGB(c.Value) + (tk != null ? "_" + tk : "");
                     int si = blockMats.FindIndex(x => x.name == "Greybox_" + mn);
                     if (si < 0) { blockMats.Add(GreyboxMaterials.Get(mn, c.Value, 0.1f, tk)); si = blockMats.Count - 1; }
                     edgeSub[kv.Key] = si; BuildingSigns.WallColors[(k.id, kv.Key)] = c.Value;
                 }
+                // 25단계: 입면 구역이 없는 변도 방위(바깥 법선 → N/E/S/W)로 P0 면별 재질을 찾아 붙인다(색은 그레이박스 벽 회색 그대로)
+                if (!edgeSub.ContainsKey(-2))
+                    for (int i = 0; i < outline.Count; i++)
+                    {
+                        if (edgeSub.ContainsKey(i)) continue;
+                        Vector2 ea = outline[i], eb = outline[(i + 1) % outline.Count]; if ((eb - ea).magnitude < 0.3f) continue;
+                        var on = Polygon2D.OutwardNormal(ea, eb); if (Polygon2D.SignedArea(outline) < 0) on = -on;
+                        string face = SurfaceTextures.Compass(on);
+                        if (SurfaceTextures.FaceData(b.code, face) is not { } fd) continue;
+                        string mn = "Wall_" + fd.kind;
+                        int si = blockMats.FindIndex(x => x.name == "Greybox_" + mn);
+                        if (si < 0) { blockMats.Add(GreyboxMaterials.Get(mn, new Color(0.78f, 0.78f, 0.76f), 0.1f, fd.kind)); si = blockMats.Count - 1; }
+                        edgeSub[i] = si;
+                    }
                 var mb = new MeshBuilder(blockMats.Count) { origin = pivot };
+                // 25단계: 들인 창 자리는 매스 벽에 개구부를 뚫는다 (옆면 = 벽 재질, 깊이 window_recess_m)
+                var recessed = ExteriorModules(k, plan).Where(Recessed).ToList();
+                if (recessed.Count > 0) { mb.RevealDepth = FacadeModules.D.recess; mb.Holes = (p, q) => HolesOn(recessed, p, q); res.recessed += recessed.Count; }
                 if (edgeSub.Count > 0) mb.SubFor = (p, q, s) => s == SubWall && EdgeOf(outline, p, q, edgeSub) is int j ? edgeSub[j] : s;
                 // 지하층 벽 중 지형보다 위로 드러난 부분은 지상 벽 재질 (변마다 바깥 0.8 m 지형의 최저값 기준)
                 if (terrain != null && !SupportCheck.IsElevated(b, k)) { mb.ExposedFrom = (p, q) => GroundAlong(terrain, p, q); mb.BuriedSub = SubBasement; mb.ExposedSub = SubWall; }
@@ -143,7 +161,8 @@ namespace MakeSchool.EditorTools.Generation
                 go.transform.SetParent(lod0.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = blockMats.ToArray();
-                go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                var colMesh = mb.ColliderWithFills(mesh); if (colMesh != mesh) meshes.Add(colMesh); // 창 개구부는 충돌체에서 막아 둠
+                go.AddComponent<MeshCollider>().sharedMesh = colMesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
                 renderers.Add(mr);
                 lods[0].Add(mr); lods[1].Add(mr);
@@ -166,9 +185,10 @@ namespace MakeSchool.EditorTools.Generation
                         {
                             if (modParent == null) { modParent = new GameObject(SafeId(k.id) + "_Modules").transform; modParent.SetParent(lod0.transform, false); }
                             float w0 = p.s1 - p.s0, h0 = p.y1 - p.y0;
-                            var mesh = p.kind == FacadePlan.Kind.Curtain ? FacadeModules.Curtain(w0, h0, p.cols, p.curve) : FacadeModules.Window(w0, h0, p.cols, !p.curve);
+                            bool rc = Recessed(p);
+                            var mesh = p.kind == FacadePlan.Kind.Curtain ? FacadeModules.Curtain(w0, h0, p.cols, p.curve) : rc ? FacadeModules.RecessedWindow(w0, h0, p.cols) : FacadeModules.Window(w0, h0, p.cols, !p.curve);
                             string fl = FloorName(k, k.floorsBelow + p.floor - 1);
-                            var go = FacadeModules.PlaceOnWall(modParent, pivot, mesh, m2, p.a, p.b, p.s0, p.s1, p.y0, p.inset, new MakeSchool.Buildings.FacadeModule
+                            var go = FacadeModules.PlaceOnWall(modParent, pivot, mesh, m2, p.a, p.b, p.s0, p.s1, p.y0, p.inset + (rc ? FacadeModules.D.recess : 0), new MakeSchool.Buildings.FacadeModule
                             {
                                 kind = p.kind == FacadePlan.Kind.Curtain ? "curtain" : "window", blockId = k.id, floor = fl, edge = edgeKey, s = p.s0, width = w0, height = h0,
                                 basis = w.estimated ? $"추정 면 {w.building}/{w.face}: {w.why}" : $"관측 면 {w.building}/{w.face}/{w.zone}: {w.why}",
@@ -235,6 +255,8 @@ namespace MakeSchool.EditorTools.Generation
             }
 
             Doors(b, pivot, lod0.transform, lods, wallMats, bWalls, res, terrain, meshes, doorSpans);
+            var fms = new[] { "N", "E", "S", "W" }.Select(f => (f, d: SurfaceTextures.FaceData(b.code, f))).Where(x => x.d != null).ToList();
+            if (fms.Count > 0) res.notes.Add("외벽 재질(P0 facade_materials 50474dd): " + string.Join(", ", fms.Select(x => $"{x.f} {x.d.Value.material}→{x.d.Value.kind}({x.d.Value.status})")));
 
             // 22단계 외관 디테일(추정): 옥탑 문·환기구, 지붕 설비, 걸레받이 → 메시 하나(LOD0)
             {
@@ -355,6 +377,32 @@ namespace MakeSchool.EditorTools.Generation
                 res.AddRange(fb.modules);
             }
             return res;
+        }
+
+        /// <summary>
+        /// 25단계: 벽에 개구부를 뚫고 window_recess_m 안쪽에 두는 창인지. 커튼월·곡면 조각·물린 층(inset)의 창과,
+        /// 개구부(유리 + 테두리)가 변 끝 0.05 m 안에 닿는 창(모서리를 뚫게 됨)은 예전처럼 벽면에 붙인다.
+        /// </summary>
+        public static bool Recessed(FacadeBuilder.Placement p)
+        {
+            var d = FacadeModules.D; if (d.recess <= 0) return false;
+            float len = (p.b - p.a).magnitude;
+            return p.kind != FacadePlan.Kind.Curtain && !p.curve && p.inset < 0.01f && p.s0 - d.winFrame > 0.05f && p.s1 + d.winFrame < len - 0.05f;
+        }
+
+        /// <summary>들인 창의 개구부 사각형(유리 + 둘레 winFrame). 변 p→q 기준 거리(x, y)와 높이(z, w).</summary>
+        public static List<Vector4> HolesOn(List<FacadeBuilder.Placement> ps, Vector2 p, Vector2 q)
+        {
+            var r = new List<Vector4>(); float len = (q - p).magnitude, f = FacadeModules.D.winFrame;
+            foreach (var x in ps)
+            {
+                bool same = (x.a - p).sqrMagnitude < 1e-6f && (x.b - q).sqrMagnitude < 1e-6f, rev = (x.a - q).sqrMagnitude < 1e-6f && (x.b - p).sqrMagnitude < 1e-6f;
+                if (!same && !rev) continue;
+                float s0 = x.s0 - f, s1 = x.s1 + f;
+                if (rev) (s0, s1) = (len - s1, len - s0);
+                r.Add(new Vector4(s0, s1, x.y0 - f, x.y1 + f));
+            }
+            return r;
         }
 
         static float levels0(BlockSpec k, float baseY) { var l = k.FloorLevels(); return k.floorsBelow == 0 ? baseY : Mathf.Min(l[0], baseY); }
@@ -629,6 +677,7 @@ namespace MakeSchool.EditorTools.Generation
         {
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", FacadeConfig.D("glass_metallic"));
             m.SetFloat("_EnvironmentReflections", 1f); m.DisableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            m.SetShaderPassEnabled("ShadowCaster", false); // 25단계: 창으로 햇빛이 들게 유리는 그림자를 드리우지 않음
             EditorUtility.SetDirty(m); return m;
         }
 

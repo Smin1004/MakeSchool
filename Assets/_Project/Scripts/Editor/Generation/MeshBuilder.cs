@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using MakeSchool.Geo;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -23,6 +24,12 @@ namespace MakeSchool.EditorTools.Generation
         public int BuriedSub = -1, ExposedSub = -1;
         /// <summary>흙에 묻히는 변(earth_bermed)의 지면 높이. 그 변의 지상 벽(ExposedSub)도 이 높이 아래는 BuriedSub로 칠한다. 해당 없으면 NaN.</summary>
         public System.Func<Vector2, Vector2, float> BermFrom;
+        /// <summary>25단계 창 개구부: Walls의 변(a, b)마다 뚫을 사각형 (x = s0, y = s1, z = y0, w = y1; s는 a에서 b쪽으로 잰 거리). null이면 막힌 벽.
+        /// 뚫은 자리 둘레에 RevealDepth만큼 안쪽으로 옆면(문설주·인방·창대)을 같은 재질로 만든다.</summary>
+        public System.Func<Vector2, Vector2, List<Vector4>> Holes;
+        public float RevealDepth;
+        /// <summary>뚫은 사각형(벽면 위 네 점 + 바깥 법선). 충돌체에서는 막아 두려고 따로 적는다.</summary>
+        public readonly List<Vector3[]> HoleFills = new();
 
         public MeshBuilder(int submeshes)
         {
@@ -100,12 +107,76 @@ namespace MakeSchool.EditorTools.Generation
                         y0w = top;
                     }
                 }
-                if (g > y0w + 1e-3f) Quad(SubFor != null ? SubFor(a, b, s) : s, new Vector3(a.x, y0w, a.y), new Vector3(b.x, y0w, b.y), new Vector3(b.x, g, b.y), new Vector3(a.x, g, a.y), n,
-                    new Vector2(u, y0w), new Vector2(u + len, y0w), new Vector2(u + len, g), new Vector2(u, g));
-                if (g < y1 - 1e-3f) Quad(SubFor != null ? SubFor(a, b, ExposedSub) : ExposedSub, new Vector3(a.x, g, a.y), new Vector3(b.x, g, b.y), new Vector3(b.x, y1, b.y), new Vector3(a.x, y1, a.y), n,
-                    new Vector2(u, g), new Vector2(u + len, g), new Vector2(u + len, y1), new Vector2(u, y1));
+                if (g > y0w + 1e-3f) WallPiece(SubFor != null ? SubFor(a, b, s) : s, a, b, y0w, g, n, u, len);
+                if (g < y1 - 1e-3f) WallPiece(SubFor != null ? SubFor(a, b, ExposedSub) : ExposedSub, a, b, g, y1, n, u, len);
                 u += len;
             }
+        }
+
+        /// <summary>벽 사각형 한 장(변 a→b, 높이 ya~yb). Holes가 있으면 사각형을 빼고 옆면을 만든다.</summary>
+        void WallPiece(int s, Vector2 a, Vector2 b, float ya, float yb, Vector3 n, float u, float len)
+        {
+            Vector3 dir = new Vector3(b.x - a.x, 0, b.y - a.y) / len;
+            Vector3 P(float t, float y, float d = 0) { var q = a + (b - a) * (t / len); return new Vector3(q.x, y, q.y) - n * d; }
+            void Q(float s0, float s1, float y0, float y1) => Quad(s, P(s0, y0), P(s1, y0), P(s1, y1), P(s0, y1), n, new Vector2(u + s0, y0), new Vector2(u + s1, y0), new Vector2(u + s1, y1), new Vector2(u + s0, y1));
+            var hs = Holes?.Invoke(a, b);
+            var cut = new List<(Vector4 h, Vector4 c)>();
+            if (hs != null)
+                foreach (var h in hs)
+                {
+                    var c = new Vector4(Mathf.Max(h.x, 0), Mathf.Min(h.y, len), Mathf.Max(h.z, ya), Mathf.Min(h.w, yb));
+                    if (c.y - c.x > 1e-3f && c.w - c.z > 1e-3f) cut.Add((h, c));
+                }
+            if (cut.Count == 0) { Q(0, len, ya, yb); return; }
+            foreach (var r in Subtract(0, len, ya, yb, cut.Select(x => x.c).ToList())) Q(r.x, r.y, r.z, r.w);
+            float D = RevealDepth;
+            foreach (var (h, c) in cut)
+            {
+                Quad(s, P(c.x, c.z), P(c.x, c.z, D), P(c.x, c.w, D), P(c.x, c.w), dir, new Vector2(u + c.x, c.z), new Vector2(u + c.x + D, c.z), new Vector2(u + c.x + D, c.w), new Vector2(u + c.x, c.w));
+                Quad(s, P(c.y, c.z), P(c.y, c.z, D), P(c.y, c.w, D), P(c.y, c.w), -dir, new Vector2(u + c.y, c.z), new Vector2(u + c.y + D, c.z), new Vector2(u + c.y + D, c.w), new Vector2(u + c.y, c.w));
+                if (h.w <= yb + 1e-3f) Quad(s, P(c.x, c.w), P(c.y, c.w), P(c.y, c.w, D), P(c.x, c.w, D), Vector3.down, new Vector2(u + c.x, c.w), new Vector2(u + c.y, c.w), new Vector2(u + c.y, c.w + D), new Vector2(u + c.x, c.w + D));
+                if (h.z >= ya - 1e-3f) Quad(s, P(c.x, c.z), P(c.y, c.z), P(c.y, c.z, D), P(c.x, c.z, D), Vector3.up, new Vector2(u + c.x, c.z), new Vector2(u + c.y, c.z), new Vector2(u + c.y, c.z + D), new Vector2(u + c.x, c.z + D));
+                HoleFills.Add(new[] { P(c.x, c.z), P(c.y, c.z), P(c.y, c.w), P(c.x, c.w), n });
+            }
+        }
+
+        /// <summary>사각형 [s0,s1]×[y0,y1]에서 사각형들(x = s0, y = s1, z = y0, w = y1, 서로 겹치지 않음)을 뺀 나머지를 세로 띠 사각형들로.</summary>
+        public static List<Vector4> Subtract(float s0, float s1, float y0, float y1, List<Vector4> holes)
+        {
+            var xs = new List<float> { s0, s1 };
+            foreach (var h in holes) { xs.Add(Mathf.Clamp(h.x, s0, s1)); xs.Add(Mathf.Clamp(h.y, s0, s1)); }
+            xs = xs.Distinct().OrderBy(x => x).ToList();
+            var res = new List<Vector4>();
+            for (int i = 0; i + 1 < xs.Count; i++)
+            {
+                float x0 = xs[i], x1 = xs[i + 1]; if (x1 - x0 < 1e-4f) continue; float xm = (x0 + x1) / 2;
+                float cur = y0;
+                foreach (var h in holes.Where(h => h.x < xm && h.y > xm).OrderBy(h => h.z))
+                {
+                    float a = Mathf.Max(h.z, y0), b = Mathf.Min(h.w, y1); if (b <= a) continue;
+                    if (a > cur + 1e-4f) res.Add(new Vector4(x0, x1, cur, a));
+                    cur = Mathf.Max(cur, b);
+                }
+                if (y1 > cur + 1e-4f) res.Add(new Vector4(x0, x1, cur, y1));
+            }
+            return res;
+        }
+
+        /// <summary>렌더 메시 m(이 빌더로 만든 것)에 뚫은 창 자리를 막는 면(양면)을 더한 충돌체 메시. 뚫은 곳이 없으면 m 그대로.</summary>
+        public Mesh ColliderWithFills(Mesh m)
+        {
+            if (HoleFills.Count == 0) return m;
+            var v = new List<Vector3>(m.vertices); var t = new List<int>();
+            for (int s = 0; s < m.subMeshCount; s++) t.AddRange(m.GetTriangles(s));
+            foreach (var f in HoleFills)
+            {
+                int i = v.Count; for (int j = 0; j < 4; j++) v.Add(f[j] - origin);
+                t.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3, i, i + 2, i + 1, i, i + 3, i + 2 });
+            }
+            var c = new Mesh { name = m.name + "_Collider" };
+            if (v.Count > 65000) c.indexFormat = IndexFormat.UInt32;
+            c.SetVertices(v); c.SetTriangles(t, 0); c.RecalculateBounds();
+            return c;
         }
 
         /// <summary>수평 캡 (지붕·바닥). up=true면 위를 향함.</summary>

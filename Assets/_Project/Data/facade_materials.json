@@ -1,0 +1,799 @@
+{
+ "meta": {
+  "updated": "2026-12-10",
+  "materials": [
+   "exposed_concrete",
+   "painted_concrete",
+   "tile",
+   "brick",
+   "stone",
+   "metal_panel",
+   "curtain_wall",
+   "glass_block"
+  ],
+  "face": "facades.json의 면 ID(코드 + N/E/S/W). B10_MainGate는 facades.json에 면이 없어 뺌",
+  "color": "색은 정하지 않음. color_ref = material_palette.json(Assets/_Project/Data)의 키. 관측 면은 그 면, 추정 면은 미룬 면의 키. 빈 목록이면 팔레트에 그 면 색이 없음",
+  "accents": "part: base(기단·저층부), band(수평 띠·난간·최상부 띠), frame(격자 프레임), accent(포인트 구간)",
+  "status": "관측 = 사진이나 로드뷰에 그 면이 보임(재질은 화면 인상, 실제 재료 확인은 없음). 추정 = 같은 건물 다른 면에서 미룸. 비움 = 근거 없음",
+  "sources": "학교 캠퍼스맵 공식 사진(2026-12-10 화면으로만 봄, 저장 안 함), 카카오 로드뷰 2026-07 촬영분의 이전 관찰(facades.json). 위성 화면은 지붕만 보여 벽 재질 근거로 쓰지 않음",
+  "counts": {
+   "관측": 19,
+   "추정": 21,
+   "비움": 0
+  }
+ },
+ "faces": [
+  {
+   "code": "B01_Heunghak",
+   "face": "N",
+   "material": "curtain_wall",
+   "accents": [
+    {
+     "part": "frame",
+     "material": "metal_panel",
+     "note": "차콜 금속 격자 프레임(세로 멀리언이 굵게 드러남)"
+    },
+    {
+     "part": "base",
+     "material": "curtain_wall",
+     "note": "1층 유리 로비"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1700551770502100.png",
+   "memo": "정문에서 본 긴 면. 층마다 짙은 금속 띠, 2층은 기둥이 드러난 개방층",
+   "color_ref": [
+    "B01_Heunghak/N/main"
+   ],
+   "color_note": "차콜 프레임, 청록빛 유리"
+  },
+  {
+   "code": "B01_Heunghak",
+   "face": "E",
+   "material": "curtain_wall",
+   "accents": [
+    {
+     "part": "frame",
+     "material": "metal_panel",
+     "note": ""
+    }
+   ],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B01_Heunghak/N",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1700551770502100.png",
+   "memo": "",
+   "color_ref": [
+    "B01_Heunghak/N/main"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B01_Heunghak",
+   "face": "S",
+   "material": "curtain_wall",
+   "accents": [
+    {
+     "part": "frame",
+     "material": "metal_panel",
+     "note": ""
+    }
+   ],
+   "status": "추정",
+   "conf": "추정 (같은 건물 W면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B01_Heunghak/W",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1700551770502100.png",
+   "memo": "대운동장 쪽. 지하층 노출부 재질은 미확보",
+   "color_ref": [
+    "B01_Heunghak/W/main"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B01_Heunghak",
+   "face": "W",
+   "material": "curtain_wall",
+   "accents": [
+    {
+     "part": "frame",
+     "material": "metal_panel",
+     "note": "차콜 금속 격자 프레임"
+    },
+    {
+     "part": "band",
+     "material": "metal_panel",
+     "note": "돌출 박스 맨 윗단 띠(엠블럼 사인 자리)"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1700551770502100.png",
+   "memo": "학생회관 사진 배경에서도 같은 격자 면이 보임",
+   "color_ref": [
+    "B01_Heunghak/W/main"
+   ],
+   "color_note": "차콜(짙은 회색) 프레임, 청록빛 유리"
+  },
+  {
+   "code": "B02_Hocheon",
+   "face": "N",
+   "material": "metal_panel",
+   "accents": [],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://map.kakao.com (로드뷰 2026-07 촬영분, 촬영점·방향은 compare_views.json / comparison.md)",
+   "memo": "로드뷰 N1(호천관 북쪽 도로). 세로로 긴 좁은 창",
+   "color_ref": [],
+   "color_note": "밝은 회색~회색 패널, 어두운 창"
+  },
+  {
+   "code": "B02_Hocheon",
+   "face": "E",
+   "material": "metal_panel",
+   "accents": [
+    {
+     "part": "accent",
+     "material": "curtain_wall",
+     "note": "사진 오른쪽 끝 계단실·연결 다리 쪽 유리"
+    }
+   ],
+   "status": "추정",
+   "conf": "추정 (같은 건물 S면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B02_Hocheon/S",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206164519100.jpg",
+   "memo": "",
+   "color_ref": [
+    "B02_Hocheon/S/face"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B02_Hocheon",
+   "face": "S",
+   "material": "metal_panel",
+   "accents": [
+    {
+     "part": "accent",
+     "material": "curtain_wall",
+     "note": "면 오른쪽 구간은 유리 커튼월(가로 격자)"
+    },
+    {
+     "part": "band",
+     "material": "metal_panel",
+     "note": "최상부 짙은 회색 띠(이름 글자 자리)"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206164519100.jpg",
+   "memo": "밝은 회색 금속 패널 + 세로로 긴 창 열. 면 방향은 facades.json 추정을 따름",
+   "color_ref": [
+    "B02_Hocheon/S/face"
+   ],
+   "color_note": "밝은 회색 패널, 푸른 유리, 최상부 짙은 회색 띠"
+  },
+  {
+   "code": "B02_Hocheon",
+   "face": "W",
+   "material": "metal_panel",
+   "accents": [
+    {
+     "part": "base",
+     "material": "metal_panel",
+     "note": "저층부(약 3개 층)가 앞으로 나온 매스, 같은 패널로 보임"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206164519100.jpg",
+   "memo": "사진 왼쪽 면",
+   "color_ref": [
+    "B02_Hocheon/W/face"
+   ],
+   "color_note": "밝은 회색~회색"
+  },
+  {
+   "code": "B03_Sejong",
+   "face": "N",
+   "material": "painted_concrete",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 W면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B03_Sejong/W",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705296212689100.jpg",
+   "memo": "숲 쪽",
+   "color_ref": [
+    "B03_Sejong/W/long"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B03_Sejong",
+   "face": "E",
+   "material": "painted_concrete",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 W면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B03_Sejong/W",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705296212689100.jpg",
+   "memo": "숲 쪽",
+   "color_ref": [
+    "B03_Sejong/W/long"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B03_Sejong",
+   "face": "S",
+   "material": "painted_concrete",
+   "accents": [
+    {
+     "part": "accent",
+     "material": "curtain_wall",
+     "note": "둥근 모서리 쪽 층마다 곡면 유리 창 띠"
+    },
+    {
+     "part": "accent",
+     "material": "painted_concrete",
+     "note": "회청색 계단실 벽"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705296212689100.jpg",
+   "memo": "W면 사진의 오른쪽 끝",
+   "color_ref": [
+    "B03_Sejong/S/corner"
+   ],
+   "color_note": "흰색, 회청색 벽"
+  },
+  {
+   "code": "B03_Sejong",
+   "face": "W",
+   "material": "painted_concrete",
+   "accents": [
+    {
+     "part": "accent",
+     "material": "painted_concrete",
+     "note": "파란 세로 띠(층을 관통)"
+    },
+    {
+     "part": "band",
+     "material": "painted_concrete",
+     "note": "최상층 위 흰 띠, 회청색 테두리"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705296212689100.jpg",
+   "memo": "흰 도장 벽 + 가로로 긴 창. 금속 패널 줄눈은 안 보임",
+   "color_ref": [
+    "B03_Sejong/W/long"
+   ],
+   "color_note": "흰색 벽, 파란 수직 띠, 회청색 테두리. 최상층 일부 창은 녹색 유리"
+  },
+  {
+   "code": "B04_Seoil",
+   "face": "N",
+   "material": "stone",
+   "accents": [
+    {
+     "part": "base",
+     "material": "stone",
+     "note": "1~2층 저층부는 더 짙은 회색 석재, 키 큰 유리창"
+    },
+    {
+     "part": "accent",
+     "material": "stone",
+     "note": "돌출 기둥부는 거친 면(러스티케이션) 석재"
+    },
+    {
+     "part": "band",
+     "material": "stone",
+     "note": "층 사이 수평 띠와 난간 벽, 박공"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206085339100.jpg",
+   "memo": "아이보리 석재풍 판. 창틀은 청색",
+   "color_ref": [
+    "B04_Seoil/N/face"
+   ],
+   "color_note": "아이보리, 저층부 일부 회색, 창은 청색"
+  },
+  {
+   "code": "B04_Seoil",
+   "face": "E",
+   "material": "stone",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B04_Seoil/N",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206085339100.jpg",
+   "memo": "",
+   "color_ref": [
+    "B04_Seoil/N/face"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B04_Seoil",
+   "face": "S",
+   "material": "stone",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B04_Seoil/N",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206085339100.jpg",
+   "memo": "",
+   "color_ref": [
+    "B04_Seoil/N/face"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B04_Seoil",
+   "face": "W",
+   "material": "stone",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B04_Seoil/N",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206085339100.jpg",
+   "memo": "도서관 사진 왼쪽에도 같은 거친 석재 면과 청색 창이 보이나 어느 면인지 미확인",
+   "color_ref": [
+    "B04_Seoil/N/face"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B05_Jideok",
+   "face": "N",
+   "material": "painted_concrete",
+   "accents": [
+    {
+     "part": "accent",
+     "material": "painted_concrete",
+     "note": "회청색 세로 기둥 띠"
+    },
+    {
+     "part": "base",
+     "material": "metal_panel",
+     "note": "1층 창 아래 보라·분홍 패널(\"방송국\" 글자 자리)"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206128899100.jpg",
+   "memo": "흰 벽. 패널 줄눈이 보이지 않아 도장으로 봄(금속 패널일 수 있음)",
+   "color_ref": [
+    "B05_Jideok/N/main"
+   ],
+   "color_note": "흰색 벽, 회청색 기둥, 녹색빛 유리"
+  },
+  {
+   "code": "B05_Jideok",
+   "face": "E",
+   "material": "painted_concrete",
+   "accents": [
+    {
+     "part": "accent",
+     "material": "painted_concrete",
+     "note": "층마다 흰 발코니 난간 + 회청색 받침"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206128899100.jpg",
+   "memo": "N면 사진의 왼쪽 면",
+   "color_ref": [
+    "B05_Jideok/E/main"
+   ],
+   "color_note": "흰색 발코니 난간, 회청색 받침"
+  },
+  {
+   "code": "B05_Jideok",
+   "face": "S",
+   "material": "painted_concrete",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B05_Jideok/N",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206128899100.jpg",
+   "memo": "",
+   "color_ref": [
+    "B05_Jideok/N/main"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B05_Jideok",
+   "face": "W",
+   "material": "painted_concrete",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B05_Jideok/N",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206128899100.jpg",
+   "memo": "",
+   "color_ref": [
+    "B05_Jideok/N/main"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B06_Nuri",
+   "face": "N",
+   "material": "exposed_concrete",
+   "accents": [
+    {
+     "part": "base",
+     "material": "curtain_wall",
+     "note": "1층 출입구 유리"
+    },
+    {
+     "part": "accent",
+     "material": "metal_panel",
+     "note": "앞쪽 낮은 부속동의 파란 금속 지붕"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205891923100.jpg",
+   "memo": "회색 콘크리트 면에 얼룩과 판 줄눈. 노출콘크리트로 보임(시멘트 패널일 수 있음)",
+   "color_ref": [
+    "B06_Nuri/N/face"
+   ],
+   "color_note": "회색, 얼룩 있음. 청록빛 유리"
+  },
+  {
+   "code": "B06_Nuri",
+   "face": "E",
+   "material": "exposed_concrete",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B06_Nuri/N",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205891923100.jpg",
+   "memo": "면마다 재질이 달라 미룬 값의 신뢰가 낮음",
+   "color_ref": [
+    "B06_Nuri/N/face"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B06_Nuri",
+   "face": "S",
+   "material": "metal_panel",
+   "accents": [],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://map.kakao.com (로드뷰 2026-07 촬영분, 촬영점·방향은 compare_views.json / comparison.md)",
+   "memo": "로드뷰. 짙은 회색 패널",
+   "color_ref": [
+    "B06_Nuri/S/face"
+   ],
+   "color_note": "짙은 회색, 녹색 유리"
+  },
+  {
+   "code": "B06_Nuri",
+   "face": "W",
+   "material": "curtain_wall",
+   "accents": [],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://map.kakao.com (로드뷰 2026-07 촬영분, 촬영점·방향은 compare_views.json / comparison.md)",
+   "memo": "로드뷰. 청록 반사 유리",
+   "color_ref": [
+    "B06_Nuri/W/face"
+   ],
+   "color_note": "청록 반사 유리"
+  },
+  {
+   "code": "B07_Library",
+   "face": "N",
+   "material": "painted_concrete",
+   "accents": [
+    {
+     "part": "accent",
+     "material": "painted_concrete",
+     "note": "원통 계단실: 파란 도장 벽 + 층마다 가로 띠창"
+    },
+    {
+     "part": "base",
+     "material": "curtain_wall",
+     "note": "저층부 파란 유리"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205943392100.jpg",
+   "memo": "판상부는 흰~밝은 회색 매끈한 벽에 작은 사각 창. 도장으로 봄(패널일 수 있음)",
+   "color_ref": [
+    "B07_Library/N/cylinder",
+    "B07_Library/N/face",
+    "B07_Library/N/slab"
+   ],
+   "color_note": "판상 흰색~밝은 회색, 원통 회청색, 청록빛 유리"
+  },
+  {
+   "code": "B07_Library",
+   "face": "E",
+   "material": "painted_concrete",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B07_Library/N",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205943392100.jpg",
+   "memo": "",
+   "color_ref": [
+    "B07_Library/N/cylinder",
+    "B07_Library/N/face",
+    "B07_Library/N/slab"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B07_Library",
+   "face": "S",
+   "material": "painted_concrete",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B07_Library/N",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205943392100.jpg",
+   "memo": "",
+   "color_ref": [
+    "B07_Library/N/cylinder",
+    "B07_Library/N/face",
+    "B07_Library/N/slab"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B07_Library",
+   "face": "W",
+   "material": "painted_concrete",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B07_Library/N",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205943392100.jpg",
+   "memo": "",
+   "color_ref": [
+    "B07_Library/N/cylinder",
+    "B07_Library/N/face",
+    "B07_Library/N/slab"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B08_Baeyang",
+   "face": "N",
+   "material": "stone",
+   "accents": [
+    {
+     "part": "accent",
+     "material": "stone",
+     "note": "가운데 현관 포르티코의 석재 기둥 2개 층"
+    },
+    {
+     "part": "band",
+     "material": "stone",
+     "note": "박공 탑과 층 사이 수평 띠"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206020704100.jpg",
+   "memo": "서일관과 같은 아이보리 석재풍 판, 청색 유리",
+   "color_ref": [
+    "B08_Baeyang/N/pavilion"
+   ],
+   "color_note": "아이보리, 청색 유리"
+  },
+  {
+   "code": "B08_Baeyang",
+   "face": "E",
+   "material": "stone",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B08_Baeyang/N",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206020704100.jpg",
+   "memo": "",
+   "color_ref": [
+    "B08_Baeyang/N/pavilion"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B08_Baeyang",
+   "face": "S",
+   "material": "stone",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B08_Baeyang/N",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206020704100.jpg",
+   "memo": "",
+   "color_ref": [
+    "B08_Baeyang/N/pavilion"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B08_Baeyang",
+   "face": "W",
+   "material": "stone",
+   "accents": [],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://map.kakao.com (로드뷰 2026-07 촬영분, 촬영점·방향은 compare_views.json / comparison.md)",
+   "memo": "로드뷰. 석재풍 벽",
+   "color_ref": [],
+   "color_note": ""
+  },
+  {
+   "code": "B09_Club",
+   "face": "N",
+   "material": "metal_panel",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 W면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B09_Club/W",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205984165100.jpg",
+   "memo": "",
+   "color_ref": [
+    "B09_Club/W/main"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B09_Club",
+   "face": "E",
+   "material": "metal_panel",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 W면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B09_Club/W",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205984165100.jpg",
+   "memo": "",
+   "color_ref": [
+    "B09_Club/W/main"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B09_Club",
+   "face": "S",
+   "material": "metal_panel",
+   "accents": [
+    {
+     "part": "accent",
+     "material": "stone",
+     "note": "모서리 쪽 베이지 석재풍 벽"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205984165100.jpg",
+   "memo": "W면 사진의 오른쪽 면",
+   "color_ref": [
+    "B09_Club/S/main"
+   ],
+   "color_note": "짙은 갈색 + 베이지"
+  },
+  {
+   "code": "B09_Club",
+   "face": "W",
+   "material": "metal_panel",
+   "accents": [
+    {
+     "part": "accent",
+     "material": "metal_panel",
+     "note": "짙은 갈색 세로 핀(층 높이 2배)"
+    },
+    {
+     "part": "base",
+     "material": "curtain_wall",
+     "note": "아래층 청록 유리 커튼월"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205984165100.jpg",
+   "memo": "위층은 짙은 갈색 금속 패널 사이로 키 큰 창",
+   "color_ref": [
+    "B09_Club/W/main"
+   ],
+   "color_note": "짙은 갈색, 청록빛 유리"
+  },
+  {
+   "code": "B11_Kindergarten",
+   "face": "N",
+   "material": "stone",
+   "accents": [
+    {
+     "part": "accent",
+     "material": "curtain_wall",
+     "note": "정문 쪽 곡면 모서리의 여러 층 높이 유리"
+    }
+   ],
+   "status": "관측",
+   "conf": "관측 (화면 인상, 실제 재료는 미확인)",
+   "inferred_from": "",
+   "source_url": "https://map.kakao.com (로드뷰 2026-07 촬영분, 촬영점·방향은 compare_views.json / comparison.md)",
+   "memo": "로드뷰. 아이보리·베이지 석재풍 벽, 석재 벽 사이 세로 창. 흥학관 공식 사진 오른쪽 끝에도 보임",
+   "color_ref": [
+    "B11_Kindergarten/N/face"
+   ],
+   "color_note": "아이보리·베이지, 푸른 유리"
+  },
+  {
+   "code": "B11_Kindergarten",
+   "face": "E",
+   "material": "stone",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B11_Kindergarten/N",
+   "source_url": "https://map.kakao.com (로드뷰 2026-07 촬영분, 촬영점·방향은 compare_views.json / comparison.md)",
+   "memo": "",
+   "color_ref": [
+    "B11_Kindergarten/N/face"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B11_Kindergarten",
+   "face": "S",
+   "material": "stone",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B11_Kindergarten/N",
+   "source_url": "https://map.kakao.com (로드뷰 2026-07 촬영분, 촬영점·방향은 compare_views.json / comparison.md)",
+   "memo": "",
+   "color_ref": [
+    "B11_Kindergarten/N/face"
+   ],
+   "color_note": ""
+  },
+  {
+   "code": "B11_Kindergarten",
+   "face": "W",
+   "material": "stone",
+   "accents": [],
+   "status": "추정",
+   "conf": "추정 (같은 건물 N면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
+   "inferred_from": "B11_Kindergarten/N",
+   "source_url": "https://map.kakao.com (로드뷰 2026-07 촬영분, 촬영점·방향은 compare_views.json / comparison.md)",
+   "memo": "",
+   "color_ref": [
+    "B11_Kindergarten/N/face"
+   ],
+   "color_note": ""
+  }
+ ]
+}

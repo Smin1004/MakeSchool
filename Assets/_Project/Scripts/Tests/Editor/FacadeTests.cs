@@ -200,15 +200,19 @@ namespace MakeSchool.Tests
             Assert.IsTrue(ms.All(m => m.blockId == "M" && m.edge == 0 && m.kind == "window"));
             Assert.IsTrue(ms.All(m => m.GetComponent<Collider>() == null));
             Assert.IsTrue(GameObjectUtility.GetStaticEditorFlags(merged.gameObject).HasFlag(StaticEditorFlags.BatchingStatic), "정적 배칭");
-            // 남쪽 벽(z = 0, 바깥 = −z): 유리 z = −glass_offset, 테두리 앞면 z = −frame_depth
-            float off = FacadeConfig.D("glass_offset_m"), fd = FacadeConfig.D("frame_depth_m");
+            // 25단계 들인 창. 남쪽 벽(z = 0, 바깥 = −z): 창 뒷면 z = +recess, 유리 z = recess − 테두리 두께/2, 창턱 앞 끝 z = −sill_out
+            float rc = FacadeConfig.D("window_recess_m"), wfd = FacadeConfig.D("window_frame_depth_m"), so = FacadeConfig.D("window_sill_out_m");
             foreach (var m in ms)
             {
                 var mesh = Shared(m); var tr = m.transform;
                 var zs = mesh.vertices.Select(v => tr.TransformPoint(v).z).ToList();
-                Assert.AreEqual(-fd, zs.Min(), 0.01f); Assert.AreEqual(0f, zs.Max(), 0.01f);
-                Assert.IsTrue(zs.Any(z => Mathf.Abs(z + off) < 0.01f), "유리 면");
+                Assert.AreEqual(-so, zs.Min(), 0.01f, "창턱이 벽 밖으로"); Assert.AreEqual(rc, zs.Max(), 0.01f, "벽 안쪽 recess");
+                Assert.IsTrue(zs.Any(z => Mathf.Abs(z - (rc - wfd / 2)) < 0.01f), "유리 면");
             }
+            // 매스 벽에 창 개구부가 뚫리고, 충돌체는 막아 둔 별도 메시
+            var mass = _prefab.GetComponentsInChildren<MeshCollider>().First(c => c.name == "M");
+            Assert.AreNotEqual(mass.sharedMesh, mass.GetComponent<MeshFilter>().sharedMesh, "개구부를 막은 충돌체 메시");
+            Assert.Greater(mass.sharedMesh.triangles.Length, mass.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 2);
         }
 
         [Test]
@@ -217,7 +221,7 @@ namespace MakeSchool.Tests
             string recessed = Main.Substring(0, Main.Length - 1) + ",\"recess_bands\":[{\"y0\":3,\"y1\":6,\"edges\":[{\"edge\":\"S\",\"x0\":0,\"z0\":0,\"x1\":20,\"z1\":0}],\"inset_m\":2}]}";
             Make(Plan(Zone("main", 1, "창", "")), recessed);
             foreach (var m in Modules())
-                Assert.AreEqual(m.floor == "2" ? 2f : 0f, m.transform.position.z, 0.01f, $"{m.floor}층 창 모듈은 그 층 벽면에");
+                Assert.AreEqual(m.floor == "2" ? 2f : FacadeConfig.D("window_recess_m"), m.transform.position.z, 0.01f, $"{m.floor}층 창 모듈: 물린 층은 그 벽면에(들이지 않음), 나머지는 벽면에서 recess 안쪽");
         }
 
         /// <summary>door_*: 벽에서 떨어진 출입구는 데이터의 문 점에 문을 두고, 문 바닥이 지면보다 한 단 넘게 높으면 문 앞 외부 계단(추정)과 1 m 넘으면 양옆 난간.</summary>

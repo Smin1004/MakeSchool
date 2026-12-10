@@ -23,7 +23,8 @@ namespace MakeSchool.EditorTools.Generation
         public class Dims
         {
             public float frame, frameDepth, glassOff, liteMax, liteMullion, mullionW, mullionD, doorStile, doorRail,
-                canopyDepth, canopyThick, canopySide, canopyGap, railH, railSpacing, railPost, railRail, railInset;
+                canopyDepth, canopyThick, canopySide, canopyGap, railH, railSpacing, railPost, railRail, railInset,
+                recess, winFrame, winFrameDepth, sillOut, sillThick, sillSide;
             public static Dims Load()
             {
                 var d = FacadeConfig.Defaults; float F(string k) => (float)d[k];
@@ -33,6 +34,7 @@ namespace MakeSchool.EditorTools.Generation
                     mullionW = F("mullion_width_m"), mullionD = F("mullion_depth_m"), doorStile = F("door_stile_m"), doorRail = F("door_bottom_rail_m"),
                     canopyDepth = F("canopy_depth_m"), canopyThick = F("canopy_thickness_m"), canopySide = F("canopy_side_m"), canopyGap = F("canopy_gap_m"),
                     railH = F("railing_height_m"), railSpacing = F("railing_post_spacing_m"), railPost = F("railing_post_m"), railRail = F("railing_rail_m"), railInset = F("railing_inset_m"),
+                    recess = F("window_recess_m"), winFrame = F("window_frame_m"), winFrameDepth = F("window_frame_depth_m"), sillOut = F("window_sill_out_m"), sillThick = F("window_sill_thick_m"), sillSide = F("window_sill_side_m"),
                 };
             }
         }
@@ -114,6 +116,30 @@ namespace MakeSchool.EditorTools.Generation
                     float x = w * i / cols;
                     Box(mb, SubFrame, new Vector3(x - d.liteMullion / 2, 0, 0), new Vector3(x + d.liteMullion / 2, h, d.frameDepth * 0.6f));
                 }
+            });
+        }
+
+        /// <summary>
+        /// 25단계 들인 창(벽 개구부 안): 원점 = 개구부 안쪽 깊이 recess의 면. 테두리(winFrame 폭, winFrameDepth 두께)는 유리 둘레 밖으로 개구부를 채우고,
+        /// 유리는 테두리 두께 가운데, 창턱은 개구부 아래에서 벽면 밖으로 sillOut만큼 나온다. 치수는 facade_defaults의 추정(임시)값.
+        /// </summary>
+        public static Mesh RecessedWindow(float w, float h, int cols)
+        {
+            var d = D; float f = d.winFrame, fd = d.winFrameDepth;
+            return Get($"WindowR_w{Cm(w)}_h{Cm(h)}_c{cols}_r{Cm(d.recess)}", mb =>
+            {
+                Glass(mb, 0, 0, w, h, fd * 0.5f);
+                Box(mb, SubFrame, new Vector3(-f, -f, 0), new Vector3(w + f, 0, fd));
+                Box(mb, SubFrame, new Vector3(-f, h, 0), new Vector3(w + f, h + f, fd));
+                Box(mb, SubFrame, new Vector3(-f, 0, 0), new Vector3(0, h, fd));
+                Box(mb, SubFrame, new Vector3(w, 0, 0), new Vector3(w + f, h, fd));
+                for (int i = 1; i < cols; i++)
+                {
+                    float x = w * i / cols;
+                    Box(mb, SubFrame, new Vector3(x - d.liteMullion / 2, 0, 0), new Vector3(x + d.liteMullion / 2, h, fd * 0.8f));
+                }
+                // 창턱: 윗면은 개구부 밑면보다 1 cm 위(개구부 밑면과 겹쳐 깜빡이지 않게), 벽 밖으로 sillOut
+                Box(mb, SubFrame, new Vector3(-f - d.sillSide, -f - d.sillThick, fd), new Vector3(w + f + d.sillSide, -f + 0.01f, d.recess + d.sillOut));
             });
         }
 
