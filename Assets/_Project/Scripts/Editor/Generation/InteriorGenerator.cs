@@ -1275,13 +1275,18 @@ namespace MakeSchool.EditorTools.Generation
             return L.W(u0, L.vc);
         }
 
-        /// <summary>복도 캡처 시점: CorridorViewPoint에서 복도 축(±u) 중 막히지 않고 더 길게 트인 쪽을 본다(계단실 문을 정면으로 보지 않게).</summary>
+        /// <summary>
+        /// 복도 캡처 시점: 복도 축(vc) 위 빈 점들(CorridorViewPoint와 장축 1 m 간격) 중 ±u로 가장 길게 트인 점과 방향.
+        /// 같으면(0.5 m 안) 출입구에 가까운 점. 복도가 계단실에서 끊겨 출입구 쪽 토막이 짧을 때(흥학관) 짧은 토막의 벽을 보지 않게.
+        /// </summary>
         public static (Vector2 p, Vector2 dir) CorridorView(Layout L)
         {
-            var p = CorridorViewPoint(L);
             var shrink = Polygon2D.Offset(L.inner, -0.5f);
             var cores = L.cores.Select(q => Rect(L, Mathf.Min(q.near, q.far), Mathf.Max(q.near, q.far), q.v0, q.v1)).ToList();
-            float Run(int sg)
+            var coresM = L.cores.Select(q => Rect(L, Mathf.Min(q.near, q.far) - 0.6f, Mathf.Max(q.near, q.far) + 0.6f, q.v0 - 0.6f, q.v1 + 0.6f)).ToList();
+            bool Free(Vector2 q) => Polygon2D.Contains(shrink, q) && !coresM.Any(r => Polygon2D.Contains(r, q)) && (L.round == null || (q - L.round.center).magnitude > L.round.R + 0.6f)
+                && !L.walls.Any(w => w.floor == L.lobbyFloor && Polygon2D.DistanceToSegment(q, w.a, w.b) < 0.6f);
+            float Run(Vector2 p, int sg)
             {
                 float d = 0;
                 while (d < 200f)
@@ -1293,7 +1298,17 @@ namespace MakeSchool.EditorTools.Generation
                 }
                 return d;
             }
-            return (p, Run(1) >= Run(-1) ? L.u : -L.u);
+            var cands = new List<Vector2> { CorridorViewPoint(L) };
+            var us = L.inner.Select(L.U).ToList();
+            for (float uu = Mathf.Ceil(us.Min()); uu <= us.Max(); uu += 1f) { var q = L.W(uu, L.vc); if (Free(q)) cands.Add(q); }
+            Vector2 best = cands[0], bestDir = L.u; float bestRun = -1, bestE = float.MaxValue;
+            foreach (var q in cands)
+                foreach (int sg in new[] { 1, -1 })
+                {
+                    float r = Run(q, sg), e = (q - L.entrance).magnitude;
+                    if (r > bestRun + 0.5f || (Mathf.Abs(r - bestRun) <= 0.5f && e < bestE)) { best = q; bestDir = L.u * sg; bestRun = r; bestE = e; }
+                }
+            return (best, bestDir);
         }
 
         public static List<string> CheckWindows(Layout L, Cfg c)

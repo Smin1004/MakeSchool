@@ -82,6 +82,7 @@ namespace MakeSchool.EditorTools
         public static Material GroundSoil => Get("GroundSoil", new Color(0.48f, 0.41f, 0.31f));
         public static Material GroundPaved => Get("GroundPaved", new Color(0.66f, 0.60f, 0.50f));
         public static Material GroundForest => Get("GroundForest", new Color(0.31f, 0.33f, 0.20f));
+        public static Material GroundUrban => Get("GroundUrban", new Color(0.50f, 0.50f, 0.48f)); // 캠퍼스 밖 도시 지면
         public static Material RetainingWall => Get("RetainingWall", new Color(0.62f, 0.60f, 0.56f));
         public static Material Pitch => Get("Pitch", new Color(0.36f, 0.48f, 0.34f));
         public static Material Road => Get("Road", new Color(0.30f, 0.30f, 0.32f));

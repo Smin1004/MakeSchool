@@ -60,6 +60,42 @@ namespace MakeSchool.EditorTools
             if (s == null) return;
             s.SetPreset(p);
             DynamicGI.UpdateEnvironment();
+            Fog();
+        }
+
+        /// <summary>
+        /// 먼 거리 안개(약하게): 지수 제곱 안개(가까이는 거의 없고 수 km에서 짙어짐), 밀도는 설정값. 색 = 지금 하늘의 지평선 바로 위 색(후처리 전 선형 값을 8방위에서 렌더해 평균).
+        /// 원경 고리의 먼 끝이 하늘과 같은 색으로 녹아 지형 끝·하늘 아래 반구가 보이지 않게 한다. 캠퍼스 안(500 m 안)은 2% 이하.
+        /// </summary>
+        public static Color Fog()
+        {
+            var cfg = Cfg();
+            var go = new GameObject("~SkySample") { hideFlags = HideFlags.HideAndDontSave };
+            var rt = new RenderTexture(16, 16, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+            var tex = new Texture2D(16, 16, TextureFormat.RGBAHalf, false, true);
+            var sum = Color.black;
+            try
+            {
+                var c = go.AddComponent<Camera>();
+                c.clearFlags = CameraClearFlags.Skybox; c.cullingMask = 0; c.fieldOfView = 4f; c.allowHDR = true; c.targetTexture = rt;
+                var d = go.AddComponent<UniversalAdditionalCameraData>(); d.renderPostProcessing = false;
+                for (int a = 0; a < 8; a++)
+                {
+                    go.transform.rotation = Quaternion.Euler(-(float)cfg["fog_sample_elevation_deg"], a * 45f, 0);
+                    c.Render();
+                    var prev = RenderTexture.active; RenderTexture.active = rt;
+                    tex.ReadPixels(new Rect(0, 0, 16, 16), 0, 0); tex.Apply();
+                    RenderTexture.active = prev;
+                    sum += tex.GetPixel(8, 8) / 8f;
+                }
+            }
+            finally { Object.DestroyImmediate(go); Object.DestroyImmediate(tex); rt.Release(); Object.DestroyImmediate(rt); }
+            sum.a = 1;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = (string)cfg["fog_mode"] == "Exponential" ? FogMode.Exponential : FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = (float)cfg["fog_density"];
+            RenderSettings.fogColor = sum.gamma; // 선형 색공간: fogColor는 감마 값으로 받아 선형으로 바꿔 씀
+            return sum;
         }
 
         /// <summary>GI를 끈 조명 설정(환경광과 Reflection Probe만 굽는다).</summary>
@@ -98,6 +134,7 @@ namespace MakeSchool.EditorTools
         {
             Lightmapping.lightingSettings = Settings();
             DynamicGI.UpdateEnvironment();
+            Fog();
             return Lightmapping.Bake();
         }
 

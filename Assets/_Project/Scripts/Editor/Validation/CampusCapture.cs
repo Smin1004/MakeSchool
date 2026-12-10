@@ -80,7 +80,7 @@ namespace MakeSchool.EditorTools.Validation
         {
             var go = new GameObject("__capture_cam") { hideFlags = HideFlags.HideAndDontSave };
             var c = go.AddComponent<Camera>();
-            c.clearFlags = CameraClearFlags.Skybox; c.nearClipPlane = 0.05f; c.farClipPlane = 2000f;
+            c.clearFlags = CameraClearFlags.Skybox; c.nearClipPlane = 0.05f; c.farClipPlane = (float)CampusLighting.Cfg()["camera_far_clip_m"];
             CampusLighting.EnablePost(c);
             return c;
         }

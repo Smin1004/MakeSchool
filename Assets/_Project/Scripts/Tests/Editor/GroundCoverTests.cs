@@ -63,8 +63,64 @@ namespace MakeSchool.Tests
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TerrainGenerator.TerrainPrefab);
             var mats = prefab.GetComponentsInChildren<MeshRenderer>().SelectMany(r => r.sharedMaterials).Select(x => x.name).Distinct().ToList();
-            foreach (var n in new[] { "Greybox_Ground", "Greybox_GroundPaved", "Greybox_GroundForest", "Greybox_GroundGrass", "Greybox_GroundSoil" })
+            foreach (var n in new[] { "Greybox_Ground", "Greybox_GroundPaved", "Greybox_GroundForest", "Greybox_GroundGrass", "Greybox_GroundSoil", "Greybox_GroundUrban" })
                 CollectionAssert.Contains(mats, n);
+        }
+
+        [Test]
+        public void OutsideCampusIsUrbanAndInsideIsDefault()
+        {
+            var items = new[] { new GroundCoverSpec { id = "1", cover = "포장", outline = Sq(40, 40, 60, 60) } };
+            var c = new GroundCover.Classifier(items, new List<Vector2>[0], Sq(0, 0, 100, 100));
+            Assert.AreEqual(GroundCover.Default, c.At(new Vector2(10, 10)));
+            Assert.AreEqual(GroundCover.Urban, c.At(new Vector2(150, 10)), "캠퍼스 경계 밖 = 도시 지면");
+            Assert.AreEqual(GroundCover.Paved, c.At(new Vector2(50, 50)));
+        }
+
+        [Test]
+        public void BoundaryTrianglesAreCutAlongTheCoverOutline()
+        {
+            var items = new[] { new GroundCoverSpec { id = "1", cover = "포장", outline = Sq(0.4f, -5, 5, 5) } };
+            var c = new GroundCover.Classifier(items, new List<Vector2>[0]);
+            var pieces = c.Pieces(new List<Vector2> { new(0, 0), new(0, 1), new(1, 0) }); // 2D 시계 방향(지형과 같음)
+            float paved = pieces.Where(q => q.code == GroundCover.Paved).Sum(q => Polygon2D.Area(q.poly));
+            float rest = pieces.Where(q => q.code == GroundCover.Default).Sum(q => Polygon2D.Area(q.poly));
+            Assert.AreEqual(0.18f, paved, 1e-4f, "x ≥ 0.4 부분 = 0.6²/2");
+            Assert.AreEqual(0.5f - 0.18f, rest, 1e-4f);
+            foreach (var q in pieces) Assert.Less(Polygon2D.SignedArea(q.poly), 0, "조각도 원래 삼각형과 같은 감기");
+
+            // 메시로: 1 m 격자 한 칸(삼각형 2개)을 x = 0.4에서 나눔
+            var mesh = new Mesh();
+            mesh.SetVertices(new List<Vector3> { new(0, 0, 0), new(1, 0, 0), new(0, 0, 1), new(1, 0, 1) });
+            mesh.SetNormals(Enumerable.Repeat(Vector3.up, 4).ToList()); mesh.SetUVs(0, new List<Vector2> { new(0, 0), new(1, 0), new(0, 1), new(1, 1) });
+            mesh.SetTriangles(new[] { 0, 2, 1, 1, 2, 3 }, 0);
+            var area = new double[GroundCover.Names.Length]; int clipped = 0;
+            var mats = GroundCover.Split(mesh, Vector2.zero, c, null, area, ref clipped);
+            Assert.AreEqual(2, mats.Length); Assert.AreEqual(2, clipped);
+            Assert.AreEqual(0.6, area[GroundCover.Paved], 1e-4); Assert.AreEqual(0.4, area[GroundCover.Default], 1e-4);
+            var n = mesh.normals; var v = mesh.vertices;
+            for (int s = 0; s < mesh.subMeshCount; s++)
+            {
+                var t = mesh.GetTriangles(s);
+                for (int i = 0; i < t.Length; i += 3) Assert.Greater(Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]).y, 0, "위를 향함");
+            }
+            Object.DestroyImmediate(mesh);
+        }
+
+        [Test]
+        public void FarRingHidesTheLowerSkyWithoutColliders()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TerrainGenerator.TerrainPrefab);
+            var ring = prefab.transform.Find("Terrain_FarRing");
+            Assert.IsNotNull(ring);
+            Assert.IsNull(ring.GetComponent<Collider>(), "원경 고리는 걷는 땅이 아님");
+            Assert.AreEqual("Greybox_GroundUrban", ring.GetComponent<MeshRenderer>().sharedMaterial.name);
+            var b = ring.GetComponent<MeshFilter>().sharedMesh.bounds;
+            float outer = (float)CampusLighting.Cfg()["far_ring"]["outer_m"];
+            Assert.Greater(b.extents.x, outer, "가장자리에서 outer_m 넘게 퍼짐");
+            Assert.Less(outer + 2000, (float)CampusLighting.Cfg()["camera_far_clip_m"], "먼 클립 안에 들어옴");
+            var mesh = ring.GetComponent<MeshFilter>().sharedMesh; var v = mesh.vertices; var t = mesh.triangles;
+            for (int i = 0; i < t.Length; i += 3) Assert.Greater(Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]).y, 0, "위를 향함");
         }
     }
 }

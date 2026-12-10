@@ -61,7 +61,7 @@ namespace MakeSchool.EditorTools
             var camGo = Child(player, "Eye Camera"); camGo.tag = "MainCamera";
             camGo.transform.localPosition = new Vector3(0, fpc.eyeHeight, 0);
             var cam = Get<Camera>(camGo);
-            cam.nearClipPlane = 0.05f; cam.farClipPlane = 1500f; cam.fieldOfView = 60f;
+            cam.nearClipPlane = 0.05f; cam.farClipPlane = (float)CampusLighting.Cfg()["camera_far_clip_m"]; // 원경 고리(지평선)까지 cam.fieldOfView = 60f;
             CampusLighting.EnablePost(cam);
             Get<AudioListener>(camGo);
             fpc.viewCamera = cam;

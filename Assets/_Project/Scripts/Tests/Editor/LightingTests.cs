@@ -52,5 +52,22 @@ namespace MakeSchool.Tests
             Assert.AreEqual(want, probes.Length);
             Assert.IsTrue(probes.All(p => p.mode == ReflectionProbeMode.Baked && p.bakedTexture != null), "반사 프로브가 구워짐");
         }
+
+        [Test]
+        public void CampusSceneHasWeakHorizonFogAndFarCamera()
+        {
+            EditorSceneManager.OpenScene(ProjectPaths.CampusScene, OpenSceneMode.Single);
+            var cfg = CampusLighting.Cfg();
+            Assert.IsTrue(RenderSettings.fog); Assert.AreEqual(FogMode.ExponentialSquared, RenderSettings.fogMode);
+            Assert.AreEqual((float)cfg["fog_density"], RenderSettings.fogDensity, 1e-6f);
+            float Fog(float m) => 1 - Mathf.Exp(-Mathf.Pow(RenderSettings.fogDensity * m, 2));
+            Assert.Less(Fog(500f), 0.05f, "캠퍼스 안(500 m)은 5% 미만");
+            Assert.Greater(Fog((float)cfg["far_ring"]["outer_m"]), 0.99f, "원경 고리 끝은 안개에 잠김");
+            var f = RenderSettings.fogColor;
+            Assert.GreaterOrEqual(f.b, f.r, "안개 색 = 지평선 하늘 색(푸른 쪽)");
+            var cam = Object.FindObjectsByType<Camera>(FindObjectsSortMode.None).Where(c => !c.orthographic).ToList();
+            Assert.IsNotEmpty(cam);
+            foreach (var c in cam) Assert.AreEqual((float)cfg["camera_far_clip_m"], c.farClipPlane, 1e-3f, c.name);
+        }
     }
 }
