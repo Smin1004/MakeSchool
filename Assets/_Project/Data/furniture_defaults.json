@@ -1,8 +1,8 @@
 {
-  "note": "22단계 실내 가구. 모든 치수·간격·색·방 종류 규칙은 추정(임시)이며 관측 근거가 없다. 치수는 일반적인 교육시설 가구 크기에서 고른 값이다. P0의 방 종류 매핑 자료가 오면 room_type_rules를 그 자료로 바꾼다.",
+  "note": "22단계 실내 가구. 모든 치수·간격·색은 추정(임시)이며 관측 근거가 없다. 치수는 일반적인 교육시설 가구 크기에서 고른 값이다. 방 종류는 interiors.json의 room_type·lab_kind(P0 0b2d736, 그 자체도 실 이름의 낱말로 나눈 추정)를 room_type_map으로 바꿔 쓰고, room_type이 없을 때만 room_type_rules(이름 규칙)를 쓴다.",
   "conf": "추정(임시)",
   "colors": {
-    "wood": "#A9825A", "metal": "#8E9398", "fabric": "#4E5C74", "dark": "#34373B", "light": "#E4E5E2", "board": "#2F4A3B", "books": "#7D5446"
+    "wood": "#A9825A", "metal": "#8E9398", "fabric": "#4E5C74", "dark": "#34373B", "light": "#E4E5E2", "board": "#2F4A3B", "books": "#7D5446", "books2": "#3F5872", "books3": "#B9A57E", "books4": "#5E6B47"
   },
   "modules": {
     "lecture_desk": { "w": 0.6, "desk_d": 0.45, "h": 0.72, "chair_d": 0.5, "seat": 0.42, "seat_h": 0.44, "back_h": 0.82 },
@@ -16,10 +16,19 @@
     "stool": { "w": 0.35, "h": 0.62 },
     "sofa": { "w": 1.8, "d": 0.8, "h": 0.8, "seat_h": 0.42 },
     "low_table": { "w": 1.0, "d": 0.5, "h": 0.4 },
-    "stack": { "w": 0.9, "d": 0.5, "h": 2.1, "shelves": 6 },
+    "stack": { "w": 0.9, "d": 0.5, "h": 2.1, "shelves": 6, "book_run_w": [0.06, 0.09, 0.12, 0.16, 0.22], "book_h_frac": [0.7, 0.8, 0.88, 0.95, 1.0], "book_gap_chance": 0.08, "book_note": "칸마다 책 묶음(같은 판형 여러 권)의 폭·높이·색(4가지)·앞뒤를 고정 난수로 섞음. 서가·책장 3가지 변형을 번갈아 씀. 추정(임시)" },
     "reading_table": { "w": 1.8, "d": 0.9, "h": 0.72 },
     "chair": { "seat": 0.45, "seat_h": 0.45, "back_h": 0.85 },
-    "gym_machine": { "w": 0.8, "d": 1.8, "h": 1.3 }
+    "gym_machine": { "w": 0.8, "d": 1.8, "h": 1.3 },
+    "pc_desk": { "w": 1.0, "d": 0.7, "h": 0.72, "chair_d": 0.6, "seat": 0.48, "seat_h": 0.45, "back_h": 0.95, "monitor_w": 0.55, "monitor_h": 0.34 },
+    "work_table": { "w": 1.8, "d": 1.2, "h": 0.9 },
+    "tool_wall": { "w": 2.0, "d": 0.6, "h": 0.9, "board_h": 1.1 },
+    "cooking_island": { "w": 2.4, "d": 1.2, "h": 0.85 },
+    "hospital_bed": { "w": 0.95, "d": 2.05, "h": 0.6, "rail_y": 2.3, "curtain_margin": 0.35 },
+    "fume_hood": { "w": 1.5, "d": 0.85, "h": 2.3 },
+    "drafting_table": { "w": 1.2, "d": 0.9, "h": 0.95, "tilt_deg": 15 },
+    "car_lift": { "w": 3.4, "d": 1.6, "h": 2.4 },
+    "shelf_rack": { "w": 1.2, "d": 0.5, "h": 2.0, "shelves": 5 }
   },
   "layout": {
     "door_clear_m": 1.3,
@@ -29,10 +38,21 @@
     "stacks": { "pitch_m": 1.7, "corridor_side_m": 1.3, "reading_zone_m": 2.4 },
     "reading": { "row_pitch_m": 2.6, "col_pitch_m": 2.4, "side_clear_m": 0.9 },
     "gym": { "row_pitch_m": 1.5, "col_pitch_m": 2.8, "side_clear_m": 0.9 },
-    "lounge": { "pitch_m": 3.6 }
+    "lounge": { "pitch_m": 3.6 },
+    "lab_computer": { "board_gap_m": 2.0, "row_pitch_m": 1.5, "col_pitch_m": 1.1, "aisle_every": 3, "side_clear_m": 0.6, "back_clear_m": 0.9 },
+    "lab_design": { "row_pitch_m": 3.0, "col_pitch_m": 2.6, "front_m": 1.6, "side_clear_m": 0.8 },
+    "lab_maker": { "row_pitch_m": 3.0, "col_pitch_m": 2.6, "front_m": 1.0, "side_clear_m": 0.8 },
+    "lab_cooking": { "row_pitch_m": 3.0, "col_pitch_m": 3.4, "front_m": 1.6, "side_clear_m": 0.8 },
+    "lab_nursing": { "bed_pitch_m": 1.9, "aisle_m": 1.4 },
+    "lab_chemistry": { "note": "실험대 배치는 layout.lab, 흄후드는 뒤 벽" },
+    "lab_drafting": { "row_pitch_m": 1.9, "col_pitch_m": 1.6, "front_m": 1.6, "side_clear_m": 0.7 },
+    "lab_automotive": { "row_pitch_m": 4.0, "col_pitch_m": 4.2, "front_m": 0.8, "side_clear_m": 0.5 },
+    "storage": { "pitch_m": 1.6 }
   },
   "lights": { "per_room_max": 2, "second_light_room_length_m": 7.0, "range_m": 7.0, "intensity": 1.2, "panel_w_m": 1.2, "panel_d_m": 0.6 },
   "lod_cull_screen_fraction": 0.015,
+  "room_type_map_note": "interiors.json room_type → 가구 배치 종류. lab은 lab_kind가 있으면 lab_<종류>(computer PC 책상, design 큰 작업대, maker 작업대+공구벽, cooking 조리대+싱크, nursing 병상+커튼 레일, chemistry 실험대+흄후드, drafting 제도대, automotive 정비 리프트), 없으면 일반 실험대. lounge·cafe는 테이블+소파, other는 빈 방.",
+  "room_type_map": { "office": "office", "other": "empty", "lab": "lab", "lecture": "lecture", "lounge": "lounge", "cafe": "cafe", "library_reading": "reading", "library_stack": "stacks", "gym": "gym", "storage": "storage" },
   "room_type_rules_note": "위에서부터 처음 맞는 규칙. name_any = 시설 이름에 이 글자가 있으면, kind_any = interiors.json 시설 kind가 이것이면. 이름 없는(시설이 배정되지 않은) 방은 empty.",
   "room_type_rules": [
     { "type": "empty", "name_any": ["ATM", "택배", "프린터", "배달", "반납기", "대출반납", "주차", "박물관", "정원", "공원", "마당", "테라스", "식당", "편의점", "CAFÉ", "카페ING", "체육관", "홀", "방송국", "방재실", "스퀘어"] },

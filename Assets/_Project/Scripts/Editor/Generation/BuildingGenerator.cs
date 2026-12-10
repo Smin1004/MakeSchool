@@ -252,6 +252,9 @@ namespace MakeSchool.EditorTools.Generation
                 }
             }
 
+            // 22단계 건물명 간판(signage.json 자리 + 공식 명칭, 정적 글꼴 아틀라스)
+            BuildingSigns.Place(b, pivot, lod0.transform, lods, meshes, res.notes);
+
             // 출입구 마커 (관측 위치·지면 레벨)
             if (b.entrances.Count > 0)
             {
