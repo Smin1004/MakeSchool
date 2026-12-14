@@ -67,7 +67,7 @@ namespace MakeSchool.EditorTools.Validation
         {
             float g = float.MinValue;
             foreach (var q in Physics.RaycastAll(new Vector3(x, 200, z), Vector3.down, 300f))
-                if (q.collider.transform.IsChildOf(eRoot)) g = Mathf.Max(g, q.point.y);
+                if (q.collider.transform.IsChildOf(eRoot) || q.collider.name.StartsWith("Approach_")) g = Mathf.Max(g, q.point.y); // 28단계 규칙 e: 건물 아래 문 앞 계단(Approach_)도 걷는 면. 빼면 참 옆 지면에서 참으로 바로 오르는 경로가 생김
             return g;
         }
 
@@ -146,29 +146,47 @@ namespace MakeSchool.EditorTools.Validation
             sb.AppendLine();
             sb.AppendLine("| 지점 | (x, z) | 정문에서 도달한 가장 가까운 칸까지 m |");
             sb.AppendLine("|---|---|---|");
+            var unreached = new List<string>();
             void Row(string name, Vector2 p)
             {
                 float best = float.MaxValue; int bi = -1;
                 for (int i = 0; i < seen.Length; i++)
                     if (seen[i] && (At(i) - p).magnitude < best) { best = (At(i) - p).magnitude; bi = i; }
                 if (bi >= 0) routes.routes.Add(MakeRoute(name, best, bi, from, At));
+                if (best > UnreachGap) unreached.Add($"{name} ({p.x:0.0}, {p.y:0.0}): 가장 가까운 도달 칸까지 {(best > 1e6f ? "–" : best.ToString("0.0"))} m");
                 sb.AppendLine($"| {name} | ({p.x:0.0}, {p.y:0.0}) | {(best > 1e6f ? "–" : best.ToString("0.0"))} |");
             }
-            foreach (var b in m.buildings) foreach (var e in b.entrances) if (!e.IsCandidate) Row("출입구 " + b.code, e.pos);
+            // 28단계 규칙 e: door_*(P0 문 점)가 있으면 출입구 점(건물 안일 수 있음) 대신 문 점까지
+            foreach (var b in m.buildings) foreach (var e in b.entrances) if (!e.IsCandidate) Row("출입구 " + b.code, e.HasDoor ? e.DoorPoint : e.pos);
             foreach (var s in m.spots) Row(s.name, s.pos);
             // 28단계: 거리뷰 높이차 연결의 위 끝(P0 outdoor_stairs). 정문 진입로·보행 경사로·대계단·누리관 옆 계단을 실제로 걸어 오르는지
             var osPath = System.IO.Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.Data + "/outdoor_stairs.json");
             if (System.IO.File.Exists(osPath))
                 foreach (Newtonsoft.Json.Linq.JObject o in (Newtonsoft.Json.Linq.JArray)Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(osPath))["items"])
                 {
-                    string id = (string)o["id"]; if (!new[] { "sv/1_driveway", "sv/1_side_ramp", "stairs/grand", "sv/4_nuri_side_stairs" }.Contains(id)) continue;
+                    string id = (string)o["id"]; if (!new[] { "sv/1_driveway", "sv/1_side_ramp", "stairs/grand", "sv/4_nuri_side_stairs", "sv/3_pilotis_stairs" }.Contains(id)) continue;
                     var pts = ((Newtonsoft.Json.Linq.JArray)o["points"]).Select(q => (p: new Vector2((float)q["x"], (float)q["z"]), y: (float)q["y"])).ToList();
                     var hi = pts[^1].y < 0 || pts[^1].y >= pts[0].y ? pts[^1] : pts[0]; // y -1 = 미확보(보통 위 끝)
                     Row($"높이차 위 끝 {id}", hi.p);
                 }
+            // 28단계 규칙 e: 각 단(평탄 단·위 단) 안쪽 한 점까지. 단 가운데가 외곽선 밖이면 삼각분할 첫 조각의 중심
+            foreach (var pl in t.platforms)
+            {
+                var c = Polygon2D.Centroid(pl.poly);
+                if (!Polygon2D.Contains(pl.poly, c)) { var tri = Polygon2D.Triangulate(pl.poly); if (tri.Count >= 3) c = (pl.poly[tri[0]] + pl.poly[tri[1]] + pl.poly[tri[2]]) / 3; }
+                Row($"단 {pl.id}", c);
+            }
+            sb.AppendLine();
+            sb.AppendLine(unreached.Count == 0 ? $"정문에서 도달 못 한 곳(가장 가까운 도달 칸이 {UnreachGap} m 넘게 떨어짐, 규칙 e): 없음"
+                : $"정문에서 도달 못 한 곳(가장 가까운 도달 칸이 {UnreachGap} m 넘게 떨어짐, 규칙 e) {unreached.Count}곳:\n" + string.Join("\n", unreached.Select(u => "- " + u)));
+            Unreached.Clear(); Unreached.AddRange(unreached);
             sb.AppendLine();
             System.IO.File.WriteAllText(System.IO.Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.WalkRoutes), JsonUtility.ToJson(routes, true) + "\n");
         }
+
+        /// <summary>28단계 규칙 e: 목적지에서 가장 가까운 도달 칸이 이만큼 넘게 떨어지면 "도달 못 함"(출입구 점이 건물 안 실내 칸에 있어 약 2 m는 보통, 추정).</summary>
+        public const float UnreachGap = 3f;
+        public static readonly List<string> Unreached = new();
 
         /// <summary>정문 → 목적지 칸 경로. 방향이 바뀌는 점만 남긴다. 실제 보도가 아니라 격자 최단 경로다.</summary>
         static WalkRoutes.Route MakeRoute(string name, float gap, int end, int[] from, System.Func<int, Vector2> at)

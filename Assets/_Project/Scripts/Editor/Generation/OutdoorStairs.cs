@@ -66,6 +66,88 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         /// <summary>TerrainModel에 계단·경사로를 더한다. 같은 id의 environment.json 계단은 이 자료로 바꾼다.</summary>
+        /// <summary>
+        /// 28단계 규칙 c(브레인): 단(평탄 단)의 옹벽 변을 보행 경로(paths)가 지나고 그 자리 낙차가 한 단(riserMax)보다 크면 계단을 둔다.
+        /// 계단도 경사면 변도 이어지지 않은 단은 가장 가까운 경로 쪽 옹벽 변에 계단 1곳(추정). 계단은 옹벽 바깥으로 곧게 내린다:
+        /// 위 끝 = 변 0.05 m 안, 단높이 ≤ riserMax, 디딤 0.30 m, 폭 = 경로 폭(최소 1.5 m), 난간 있음. 모두 추정. 이미 있는 계단(자료) 2.5 m 안이면 그 자료를 쓴다.
+        /// </summary>
+        public static readonly List<string> RuleC = new();
+        static void TerraceEdgeStairs(CampusModel m, TerrainModel t)
+        {
+            const float Tread = 0.30f; RuleC.Clear();
+            var made = new List<string>(); var notes = new List<string>();
+            var walk = m.paths.Where(l => l.group == "paths").ToList();
+            bool Hit(Vector2 p0, Vector2 p1, Vector2 q0, Vector2 q1, out Vector2 x)
+            {
+                x = default; Vector2 r = p1 - p0, s = q1 - q0; float den = Polygon2D.Cross(r, s); if (Mathf.Abs(den) < 1e-6f) return false;
+                float u = Polygon2D.Cross(q0 - p0, s) / den, v = Polygon2D.Cross(q0 - p0, r) / den;
+                if (u < 0 || u > 1 || v < 0 || v > 1) return false; x = p0 + r * u; return true;
+            }
+            bool StairNear(Vector2 x, float r) => t.stairs.Any(s => (s.a - x).magnitude < r || (s.b - x).magnitude < r || s.Local(x, r, out _, out _));
+            void Add(TerrainModel.Platform pl, Vector2 X, Vector2 on, float width, string why)
+            {
+                Vector2 top = X - on * 0.05f; float gy = t.BaseHeight(X.x + on.x * 0.6f, X.y + on.y * 0.6f); int steps = 1; Vector2 foot = top;
+                for (int it = 0; it < 4; it++)
+                {
+                    steps = Mathf.Max(1, Mathf.CeilToInt((pl.y - gy) / t.paths.riserMax - 1e-3f));
+                    foot = top + on * (steps * Tread + 0.05f); gy = t.BaseHeight(foot.x + on.x * 0.3f, foot.y + on.y * 0.3f);
+                }
+                float half = Mathf.Max(0.75f, width / 2); Vector2 side = Polygon2D.OutwardNormal(foot, top).normalized * half;
+                string id = $"rule_c/{pl.id}_{made.Count(q => q.StartsWith(pl.id))}";
+                t.stairs.Add(new TerrainModel.Stair { id = id, a = foot, b = top, ya = gy, yb = pl.y, half = half, na = side, nb = side, steps = steps, granite = true, parapet = false, source = $"{id} 28단계 규칙 c: {why} (위치·단 수·폭 추정)" });
+                made.Add($"{pl.id} ({X.x:0.0}, {X.y:0.0}) Y {gy:0.0}→{pl.y:0.0} {steps}단 폭 {half * 2:0.0} m [{why}]");
+                RuleC.Add(id);
+            }
+            foreach (var pl in t.platforms.ToList())
+            {
+                int n = pl.poly.Count; bool reach = false; var why = new List<string>();
+                // 이미 있는 계단의 끝이 단 위(높이 ±0.3 m)에 닿으면 이어진 단
+                foreach (var s in t.stairs)
+                    foreach (var (p, y) in new[] { (s.a, s.ya), (s.b, s.yb) })
+                        if (Mathf.Abs(y - pl.y) < 0.3f && (Polygon2D.Contains(pl.poly, p) || Polygon2D.DistanceToEdges(pl.poly, p) < 0.6f)) { reach = true; if (!why.Contains("계단 " + s.id)) why.Add("계단 " + s.id); }
+                for (int i = 0; i < n; i++)
+                {
+                    Vector2 a = pl.poly[i], b = pl.poly[(i + 1) % n], on = Polygon2D.OutwardNormal(a, b); float len = (b - a).magnitude;
+                    if (pl.edges[i] == TerrainModel.Edge.Building) continue;
+                    if (pl.edges[i] == TerrainModel.Edge.Slope)
+                    {
+                        // 사면 변: 변 바깥 1.5 m 지형이 단 높이와 걸을 수 있는 차(1.5 m에 0.4 m, 약 15°) 안인 자리가 있으면 이어진 단
+                        for (float u = 0.25f; u < len; u += 0.5f) { var x = a + (b - a) / len * u + on * 1.5f; if (Mathf.Abs(t.BaseHeight(x.x, x.y) - pl.y) < 0.4f) { reach = true; if (!why.Contains("사면 변 " + i)) why.Add("사면 변 " + i); break; } }
+                        continue;
+                    }
+                    foreach (var l in walk)
+                        for (int j = 0; j + 1 < l.points.Count; j++)
+                        {
+                            if (!Hit(a, b, l.P(j), l.P(j + 1), out var X)) continue;
+                            float drop = pl.y - t.BaseHeight(X.x + on.x * 0.6f, X.y + on.y * 0.6f);
+                            if (drop <= t.paths.riserMax) { reach = true; why.Add($"경로 {l.id} 낙차 {drop:0.00} m"); continue; }
+                            if (StairNear(X, 2.5f)) { reach = true; continue; }
+                            Add(pl, X, on, t.paths.Width(l), $"경로 {l.id}가 옹벽 변 {i}를 지남, 낙차 {drop:0.0} m"); reach = true;
+                        }
+                }
+                if (!reach)
+                {
+                    // 고립된 단: 옹벽 변 위 0.5 m 간격 점 중 가장 가까운 보행 경로에 가장 가까운 점
+                    float best = float.MaxValue; Vector2 bx = default, bon = default; int bi = -1;
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (pl.edges[i] != TerrainModel.Edge.Wall) continue;
+                        Vector2 a = pl.poly[i], b = pl.poly[(i + 1) % n], on = Polygon2D.OutwardNormal(a, b); float len = (b - a).magnitude;
+                        for (float u = 1f; u < len - 1f; u += 0.5f)
+                        {
+                            var x = a + (b - a) / len * u;
+                            foreach (var l in walk) for (int j = 0; j + 1 < l.points.Count; j++) { float d = Polygon2D.DistanceToSegment(x + on * 2f, l.P(j), l.P(j + 1)); if (d < best) { best = d; bx = x; bon = on; bi = i; } }
+                        }
+                    }
+                    if (bi >= 0) Add(pl, bx, bon, 1.5f, $"고립된 단: 가장 가까운 경로({best:0.0} m) 쪽 옹벽 변 {bi}");
+                    else notes.Add($"{pl.id}: 고립됐지만 계단을 둘 옹벽 변이 없음");
+                }
+                else notes.Add($"{pl.id}: 이어짐({string.Join(", ", why.Distinct().Take(4))})");
+            }
+            t.log.Add($"28단계 규칙 c(단·옹벽 계단, 추정): 새 계단 {made.Count}곳" + (made.Count > 0 ? ": " + string.Join("; ", made) : "") + ". " + string.Join("; ", notes)
+                + ". environment walls(선 옹벽)는 지형이 이어진 사면이라 경로와 겹치는 곳을 비움(OutdoorGenerator.Wall), 경로 기울기는 규칙 a가 처리");
+        }
+
         public static void Merge(CampusModel m, TerrainModel t)
         {
             if (t.paths == null) return; // 길 자료 없이 만든 지형(테스트)은 계단도 없음
@@ -194,6 +276,7 @@ namespace MakeSchool.EditorTools.Generation
                 nStairs++;
             }
             TerraceBridge.AddLanding(m, t);
+            TerraceEdgeStairs(m, t);
             t.log.Add($"옥외 높이차(28단계, P0 outdoor_stairs.json 우선, 분류 규칙 추정): 계단 {nStairs}곳(environment.json과 같은 id {replaced}곳은 이 자료로 바꿈), 경사로 {nRamps}곳(지형 그대로 + 난간벽·난간), 그대로 경사면 {nSurface}곳(기울기 8% 이하)"
                 + (skipped.Count > 0 ? $", 뺌: {string.Join(", ", skipped)}" : "")
                 + (snapped.Count > 0 ? $". 끝 높이를 걷는 땅에 맞춤(자료→생성): {string.Join(", ", snapped)}" : "")
