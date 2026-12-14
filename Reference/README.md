@@ -27,6 +27,7 @@
 | `environment.json`, `environment.md` | **외부 환경(P4) 입력**. 운동장, 차도, 보도, 계단, 급경사, 게이트, 주차, 구조물. 위치·Y와 신뢰도 |
 | `terrain.md` | 고도(VWorld 관측), 단(테라스), 옹벽 위치, 더 나은 DEM 확보 방법 |
 | `terrain_dem30m.json` | SRTM/ASTER 30 m DEM을 10 m 격자로 샘플링한 값 + 주요 지점 표고. **1차 자료, 참고용**. VWorld보다 4~9 m 높게 나옴 |
+| `neighborhood.json` | **캠퍼스 밖 반경 800 m 시가지 건물(근경·중경 배경)**. OSM 외곽선(ODbL), 높이 규칙(OSM height → levels × 3 m → 유형별 기본값, 추정), 100 m 칸별 OSM 건물 밀도(`coverage_cells`, OSM에 빠진 빌라 구역 표시), 간선도로. `tools/build_neighborhood.py`가 생성. 설명은 `buildings.md` 7절 |
 | `official_campus_map.json` | 학교 공식 캠퍼스맵 데이터: 마커 좌표, 층별 시설 안내 원문, 건물 사진 경로 |
 | `campus_map.webp` | 사용자가 제공한 캠퍼스 안내도(번호 1~10) 사본 |
 | `raw/osm_map_20261202.osm` | 원본 OSM API 응답. 재현용 |
