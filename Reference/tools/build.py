@@ -220,6 +220,10 @@ def extra_shapes(code, out):
         src = '카카오 로드뷰 2026-07 (comparison.md A2, A3)'
         k['recess_bands'] = [dict(y0=a, y1=b, edges=edges, inset_m=-1, conf=c, source=src) for a, b, c in
                              ((0.0, 3.7, '모양은 관측(기둥이 드러난 유리 층), Y 경계는 추정(±1 m), 물린 깊이 미확보'), (11.3, 13.8, '모양은 관측(기둥만 보이는 열린 층), Y 경계는 추정(±1 m), 물린 깊이 미확보'))]
+        k['recess_bands'][1].update(y0=round(k['ground_floor_y'] + k['floor_height_m'], 2), y1=round(k['ground_floor_y'] + 2 * k['floor_height_m'], 2),
+                                    conf='모양은 관측(기둥만 보이는 열린 층), Y는 추정: 2층 바닥~3층 바닥(층고 모델 값, 판정 근거 floor_basis), 물린 깊이 미확보',
+                                    floor='2F', floor_basis='2026-12-14 정정: 이전 값 11.3~13.8은 로드뷰에서 눈으로 잡은 경계(±1 m)였음. 테라스 바닥 = 2층 바닥으로 판정. 근거: (1) 사용자 제공 항공 사진 7에서 테라스 아래·열린 층·위 매스의 화면 높이 비(170:40:185 px)를 원근 보정하면 테라스 바닥 약 Y 12 (±1.5). (2) 사진 7에서 테라스 W 끝이 운동장 높이(VWorld Y 12.0)의 루버 매스 지붕과 이어짐. (3) 학교 층별 안내에서 1층에 주차장이 있어 1층(8.5~12.65)은 운동장 아래 주차층, 2층(12.65)이 운동장 면과 같은 높이이고 2층에 카페ING가 있음. 사진 7의 위 매스 창 줄은 해상도가 낮아 2개인지 3개인지 세지 못함. 층고 4.15 m(VWorld 지붕고 기준 균등 분할)는 틀리지 않았다고 봄',
+                                    clear_height_note='사진 7에서 열린 높이는 약 2.6~3 m로 보여, 위쪽 약 1~1.5 m는 위 매스 밑의 짙은 띠(보·슬래브)일 수 있음. 천장 높이는 미확보')
         k['recess_bands'][1].update(   # 2026-12-11: user description + user aerial photo 7 (outside the repo)
             use='옥외 휴게 테라스', use_conf='관측: 사용자 설명 (2026-12-11, 브레인 전달)',
             open_edges='N, W', open_edges_conf='N: 관측 (사용자 제공 항공 사진 7, 보이는 구간 전체에 기둥만 있는 열린 층), W: 관측 (로드뷰 A2·A3), S·E: 미확인 (보이는 사진 없음)',
