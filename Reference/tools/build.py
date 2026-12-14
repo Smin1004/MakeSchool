@@ -476,7 +476,9 @@ DOORS = {
                                             conf='추정 (변은 사진 방향으로 판정, 위치는 모서리 쪽 ±4 m. 이 구역 모델 외곽선은 실제와 5~9 m 어긋날 수 있음)'),
     ('B05_Jideok', -33.156, -79.202): dict(how='wall', block='B05_Jideok#75', edge=3, t=0.15, floor='1F',
                                           basis='OSM 보도 way/1416050570 끝점(남쪽에서 서쪽 통로를 따라 와서 끝남)에서 가장 가까운 S벽(#75 변 3, SW 모서리에서 약 2 m). VWorld DSM에서도 실제 S면이 z 약 -75로 보도 끝 바로 북쪽. 문 앞 지형 14.8, 1층 14.0(공식 마커 기준 추정)과 0.8 m 차 (2026-12-14)',
-                                          conf='추정 (S벽인 것은 보도 끝 위치로 판단, 벽 위 위치 ±4 m. 사진 없음)'),
+                                          conf='추정 (S벽인 것은 보도 끝 위치로 판단, 벽 위 위치 ±4 m. 사진 없음)',
+                                          door_y=14.7, door_y_conf='추정 (2026-12-14 판정: 문턱 = 문 앞 지면. VWorld 지형이 문 앞 0.5~3 m에서 14.7~14.8로 평평하고, 남동쪽 광장으로 갈수록 15.4~17.7로 오름 = 문이 광장의 가장 낮은 곳에 지면과 같은 높이로 있음. '
+                                                                 '내려가는 계단·경사로는 스카이뷰에서 보이지 않고 지형에도 없음. 건물 1층 바닥 14.0은 공식 마커 54.4 기준 균등 분할 추정(±0.5)이라 이 문에서는 지면 높이를 씀. vworld_basis의 "남측 출입구 54.7"과 같은 값)'),
     ('B09_Club', -19.35, 17.12): dict(how='wall', block='B09_Club#162', edge=3, t=0.177, floor='B1',
                                       basis='층 높이 맞춤 추론(2026-12-14): 북측 보도·차로(sv/1_driveway)가 북벽 앞 2.2에서 서쪽으로 계속 올라 W벽 옆 z 약 16.7에서 B1 바닥 4.1과 같아짐(W벽 1 m 밖 VWorld 지형 4.1). '
                                             '북벽 앞 지면(1.3~3.2)은 B2(0.2)보다 1.1 m 이상, B1(4.1)보다 0.9 m 이상 달라 북벽 위 문으로는 맞지 않음',
@@ -523,9 +525,11 @@ def place_doors(e):
             print('door: no wall met for', e['code'], en['x'], en['z'])
             continue
         _, bid, i, x, z = hit
-        fy = floor_y(e, d['floor'])
+        fy = d.get('door_y', floor_y(e, d['floor']))
         en.update(door_block_id=bid, door_edge=i, door_x=round(x, 2), door_z=round(z, 2), door_floor=d['floor'], door_floor_y=fy,
                   door_rise_m=round(fy - en['ground_y'], 2) if 'ground_y' in en else -1, door_basis=d['basis'], door_conf=d['conf'])
+        if 'door_y' in d:
+            en.update(door_floor_y_conf=d['door_y_conf'], door_floor_y_note=f"{d['floor']} 바닥 모델 값 {floor_y(e, d['floor'])}과 다름")
 
 
 bl = [nodes[r] for r in ways[BOUNDARY][0]]
