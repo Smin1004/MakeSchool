@@ -812,3 +812,44 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
   - 재질은 1개입니다. 4×32 세로 그러데이션 텍스처(Environment/Terrain/FarRing_Cover.png)를 쓰고, UV v = 높이 비율입니다.
   - 값은 lighting_defaults far_ring.urban_below_elev_m·cover_blend_m에 둡니다.
 - A1에서 서쪽 평지가 회색으로 바뀌었고, 동쪽 산과 북서쪽 먼 능선은 숲 색입니다.
+
+## 30단계 (주변 시가지, P0 8eb37d0)
+
+### 자료
+- P0 b100f32 이후 커밋(e31039e, 1c90b43, f25ab64)의 자료를 `git show 8eb37d0:Reference/…`로 복사했습니다. 복사한 파일은 neighborhood.json(새 파일), terrain_far.json(landcover 추가), campus_local.json·outdoor_stairs.json(지덕관 S문·sv/1_driveway)입니다.
+- data_source.json의 commit을 갱신하고, neighborhood.json과 토지피복의 OSM ODbL 출처를 licenses에 적었습니다.
+
+### 1부: OSM 주변 건물 383동
+- `CampusDataLoader.ParseNeighborhood`는 campus_local surrounding_buildings와 osm_id가 같은 37동을 바꾸고 346동을 더합니다. 손배치 이웃 건물(environment.json)은 그대로 둡니다. 높이는 P0 규칙(OSM height 24, 층수 7, 유형 기본값 352, 추정)을 그대로 씁니다.
+- 지면 높이는 P0 ground_y(SRTM ±5 m)를 쓰지 않습니다. 화면에 그려지는 지면에 앉힙니다(`TerrainGenerator.GroundSampler`).
+  - 지형 모델 범위 안은 TerrainModel.Height를 씁니다.
+  - 범위 밖은 원경 고리 메시를 삼각형 보간합니다.
+  - 외곽선 꼭짓점 중 가장 낮은 높이를 기준으로 하고, 땅속 1 m 띠를 둡니다.
+- 원경 고리 섞기를 바꿨습니다.
+  - 29단계에는 중심 거리 350~1200 m에서 섞었습니다. 그래서 캠퍼스 동쪽 산자락이 1 km 가까이 평평하게 펴졌고, 그 위 건물이 P0 ground_y보다 최대 77.6 m(152동이 5 m 넘게) 낮게 앉았습니다.
+  - 지금은 지형 모델 가장자리에서 고리 거리 0~150 m에 걸쳐 SRTM으로 섞습니다. 1.4 km 안 고리를 촘촘히 했습니다(고리 28개, 꼭짓점 19430개, 메시 1개).
+  - 이제 차이는 최대 20.5 m이고, 5 m 넘는 것은 85동입니다. 원경 격자가 300 m라서 생기는 차이이고, 건물은 그려지는 지면과 맞습니다.
+
+### 2부: 절차 빌라(osm_sparse 칸, 임시, 모두 추정)
+- `NeighborhoodVillas`(고정 시드 30, 칸 좌표로 난수를 나눔)를 씁니다.
+  - 100 m 칸 안에서 골목 4~6 m와 필지 두 줄(깊이 11~15 m)을 되풀이합니다.
+  - 필지 폭은 8~12 m이고, 5~8필지마다 가로 골목을 둡니다.
+  - 건물은 필지 폭의 80 % × 깊이의 75 %(건폐 약 60 %)이고, 4~5층, 층고 2.8 m입니다.
+  - 방향은 가장 가까운 도로 선분을 따릅니다.
+- 피하는 것:
+  - 간선도로 중심선 10 m, 동네 도로 4 m, 서비스 도로 3 m, 보도 1.5 m(environment 도로는 폭/2 + 1 m).
+  - OSM·이웃·캠퍼스 건물에서 1.5 m.
+  - 캠퍼스 경계·학교·공원·놀이터와 그 3 m.
+  - 지형 모델의 피복 자료가 있는 곳.
+  - 칸 경계를 넘는 건물.
+- 결과: osm_sparse 112칸, 필지 17279개 중 4343동(청크 44개)입니다.
+- SurroundingSpec.origin = "procedural_villa"로 표시하고, 프리팹에서 `Surroundings/Villas_Procedural` 아래에 따로 둡니다. 다른 자료가 오면 이것만 바꿉니다.
+
+### 3부: 원경 토지피복
+- terrain_far.json landcover(300 m 칸 W/F/A/P/U)를 칸당 1 px 텍스처(FarRing_Cover.png 101×101, 쌍선형)로 칠합니다. UV는 격자 위치입니다.
+- 칸 색 = 분류 색과 시가지 색을 urban_votes/9로 섞은 값입니다. U 칸의 나머지는 숲으로 보고, 물 칸은 섞지 않습니다.
+- 색 값은 lighting_defaults far_ring.cover_colors_srgb에 있습니다. U·F는 지형 피복과 같은 색이고, W(짙은 청회색)·A·P는 추정입니다.
+- 29단계 해발 60 m 임시 규칙은 뺐습니다.
+
+### 남은 것
+- 지덕관 S문: door_floor_y 14.7(f25ab64)은 읽지만, 문은 door_floor "1F" 층 높이(14.0)에 놓입니다. 그래서 규칙 b가 여전히 "지면 14.43 > 문 14.00"으로 나옵니다. 반영 방법은 브레인에 물었습니다.

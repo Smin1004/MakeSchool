@@ -60,7 +60,7 @@ namespace MakeSchool.EditorTools.Generation
                 var go = new GameObject(ring.name);
                 go.transform.SetParent(root.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = ring;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = FarRingMaterial(); // 30단계: 높이로 시가지 회색 ↔ 숲 색(임시, 추정), 재질 1개
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = FarRingMaterial(); // 30단계: P0 토지피복(300 m 칸) 색 텍스처, 재질 1개
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 log.Add(rlog);
             }
@@ -151,16 +151,14 @@ namespace MakeSchool.EditorTools.Generation
         /// <summary>
         /// 원경 고리(29단계): 지형 직사각형 가장자리(1 m 간격 꼭짓점, 지형 청크 가장자리와 같은 높이)에서 중심 반대 방향으로
         /// lighting_defaults far_ring.distances_m 거리의 고리들을 잇는다. 높이는 P0 terrain_far.json(SRTM GL1, 300 m 격자 ±15 km) 쌍선형 값에
-        /// 지구 곡률·대기 굴절 강하(r²(1−k)/2R, k 0.13)를 뺀 값. 캠퍼스 지형과는 중심 거리 blend_from_m → blend_to_m에서 가장자리 높이와 섞어 단차 없이 잇는다.
+        /// 지구 곡률·대기 굴절 강하(r²(1−k)/2R, k 0.13)를 뺀 값. 캠퍼스 지형과는 가장자리에서의 고리 거리 blend_edge_from_m → blend_edge_to_m(30단계, 0~150 m)에서 가장자리 높이와 섞어 단차 없이 잇는다.
         /// 맨 바깥 고리만 rim_rise_m 올려 하늘 아래 반구를 가린다(안개에 잠김). 먼 고리는 꼭짓점을 2·4개마다 써서(지퍼 삼각형) 메시 하나로 유지.
         /// </summary>
         public static Mesh FarRing(TerrainModel t, float x0, float z0, float x1, float z1, out string log)
         {
             var cfg = (Newtonsoft.Json.Linq.JObject)CampusLighting.Cfg()["far_ring"];
             var ds = cfg["distances_m"].Select(x => (float)x).ToArray();
-            float bFrom = (float)cfg["blend_from_m"], bTo = (float)cfg["blend_to_m"], rim = (float)cfg["rim_rise_m"];
-            // 30단계 임시 피복(추정): 해발 urban_below_elev_m 아래는 시가지 회색, 위는 숲 색. cover_blend_m에 걸쳐 섞음. UV v = 그 비율(가로 그러데이션 텍스처)
-            float datum = CampusGeo.DatumM, coverLo = (float)cfg["urban_below_elev_m"] - datum - (float)cfg["cover_blend_m"] / 2, coverHi = coverLo + (float)cfg["cover_blend_m"];
+            float bFrom = (float)cfg["blend_edge_from_m"], bTo = (float)cfg["blend_edge_to_m"], rim = (float)cfg["rim_rise_m"];
             var far = FarGrid.Load();
             var edge = new List<Vector2>();
             for (float x = x0; x < x1; x += Cell) edge.Add(new Vector2(x, z0));
@@ -179,12 +177,12 @@ namespace MakeSchool.EditorTools.Generation
                 for (int i = 0; i < n; i += st)
                 {
                     var dir = (edge[i] - c).normalized; var p = edge[i] + dir * ds[k];
-                    float r = p.magnitude, w = far != null ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(bFrom, bTo, r)) : 0;
+                    float r = p.magnitude, w = far != null ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(bFrom, bTo, ds[k])) : 0; // 30단계: 가장자리에서의 고리 거리로 섞음
                     float y = far != null ? Mathf.Lerp(h0[i], far.Y(p.x, p.y) - FarGrid.Drop(r), w) : h0[i];
                     if (k == ds.Length - 1) y += rim; else maxY = Mathf.Max(maxY, y);
                     if (k == 1) maxStep = Mathf.Max(maxStep, Mathf.Abs(y - h0[i]));
                     ring.Add((v.Count, i));
-                    v.Add(new Vector3(p.x, y, p.y)); uv.Add(new Vector2(0.5f, Mathf.Lerp(0.03f, 0.97f, Mathf.InverseLerp(coverLo, coverHi, y))));
+                    v.Add(new Vector3(p.x, y, p.y)); uv.Add(far != null ? far.UV(p.x, p.y) : new Vector2(0.5f, 0.5f));
                     nrm.Add(k == 0 ? new Vector3(t.Height(p.x - Cell, p.y) - t.Height(p.x + Cell, p.y), 2 * Cell, t.Height(p.x, p.y - Cell) - t.Height(p.x, p.y + Cell)).normalized : Vector3.up);
                 }
                 rings.Add(ring);
@@ -213,26 +211,41 @@ namespace MakeSchool.EditorTools.Generation
             var rn = mesh.normals; for (int i = 0; i < rings[0].Count; i++) rn[i] = nrm[i]; mesh.normals = rn; // 안쪽 고리는 지형 가장자리 법선
             mesh.RecalculateBounds(); mesh.RecalculateTangents();
             log = far == null ? "경고: terrain_far.json 없음 — 원경 고리를 가장자리 높이로 평평하게"
-                : $"원경 지형(29단계): terrain_far.json(SRTM GL1 300 m 격자, 퍼블릭 도메인)으로 고리 {ds.Length}개·꼭짓점 {v.Count}개·삼각형 {tri.Count / 3}개 메시 1개, 지구 곡률·굴절 강하(15 km에서 {FarGrid.Drop(15000):0.0} m) 뺌, 중심 {bFrom}~{bTo} m에서 캠퍼스 지형 가장자리 높이와 섞음(첫 고리 30 m 높이차 최대 {maxStep:0.00} m), 최고 Y {maxY:0}, 맨 바깥 +{rim} m(안개 속, 하늘 아래 반구 가림)";
+                : $"원경 지형(29단계): terrain_far.json(SRTM GL1 300 m 격자, 퍼블릭 도메인)으로 고리 {ds.Length}개·꼭짓점 {v.Count}개·삼각형 {tri.Count / 3}개 메시 1개, 지구 곡률·굴절 강하(15 km에서 {FarGrid.Drop(15000):0.0} m) 뺌, 가장자리에서 {bFrom}~{bTo} m에 걸쳐 캠퍼스 지형 가장자리 높이와 섞음(첫 고리 {ds[1]:0} m 높이차 최대 {maxStep:0.00} m), 최고 Y {maxY:0}, 맨 바깥 +{rim} m(안개 속, 하늘 아래 반구 가림)";
             return mesh;
         }
 
         public const string FarCoverPng = ProjectPaths.Environment + "/Terrain/FarRing_Cover.png";
 
-        /// <summary>30단계: 원경 고리 재질 1개. 4×32 텍스처 아래 = 시가지 회색(GroundUrban 색), 위 = 숲 색(GroundForest 색). 토지피복 자료 전 임시(추정).</summary>
+        /// <summary>
+        /// 30단계: 원경 고리 재질 1개. P0 terrain_far.json landcover(300 m 칸, W 물·F 숲·A 농지·P 공원·U 시가지)를 칸당 1 px 텍스처로 칠하고
+        /// UV = 격자 위치(쌍선형이라 칸 사이가 섞임). 칸 색 = 비시가지 색(칸 분류, U 칸은 숲으로 봄)과 시가지 색을 urban_votes_rows(9점 중 시가지 점 수)/9로 섞음.
+        /// 색 값은 lighting_defaults far_ring.cover_colors_srgb(시가지·숲은 지형 피복과 같은 색, 물·농지·공원은 추정).
+        /// </summary>
         public static Material FarRingMaterial()
         {
-            Color lo = new(0.50f, 0.50f, 0.48f), hi = new(0.31f, 0.33f, 0.20f);
-            var tex = new Texture2D(4, 32, TextureFormat.RGBA32, false);
-            for (int y = 0; y < 32; y++) for (int x = 0; x < 4; x++) tex.SetPixel(x, y, Color.Lerp(lo, hi, Mathf.SmoothStep(0, 1, (y + 0.5f) / 32f)));
+            var cfg = (Newtonsoft.Json.Linq.JObject)CampusLighting.Cfg()["far_ring"]["cover_colors_srgb"];
+            Color Col(string k) { ColorUtility.TryParseHtmlString((string)cfg[k], out var c); return c; }
+            Color urban = Col("U");
+            var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(ProjectPaths.Data + "/terrain_far.json"));
+            var g = j["grid"]; int nx = (int)g["nx"], nz = (int)g["nz"];
+            var cls = j["landcover"]["class_rows"].Select(x => (string)x).ToArray(); var votes = j["landcover"]["urban_votes_rows"].Select(x => (string)x).ToArray();
+            var tex = new Texture2D(nx, nz, TextureFormat.RGBA32, false);
+            for (int z = 0; z < nz; z++)
+                for (int x = 0; x < nx; x++)
+                {
+                    char c = cls[z][x]; float u = (votes[z][x] - '0') / 9f;
+                    Color baseC = c == 'U' ? Col("F") : Col(c.ToString());
+                    tex.SetPixel(x, z, Color.Lerp(baseC, urban, c == 'W' ? 0 : u));
+                }
             tex.Apply();
             string full = System.IO.Path.Combine(ProjectPaths.RepoRoot, FarCoverPng); var bytes = tex.EncodeToPNG(); Object.DestroyImmediate(tex);
             ProjectPaths.EnsureFolder(ProjectPaths.Environment + "/Terrain");
             if (!System.IO.File.Exists(full) || !System.IO.File.ReadAllBytes(full).SequenceEqual(bytes)) System.IO.File.WriteAllBytes(full, bytes);
             AssetDatabase.ImportAsset(FarCoverPng, ImportAssetOptions.ForceUpdate);
             var ti = (TextureImporter)AssetImporter.GetAtPath(FarCoverPng);
-            if (ti != null && (ti.mipmapEnabled || ti.wrapMode != TextureWrapMode.Clamp || ti.textureCompression != TextureImporterCompression.Uncompressed))
-            { ti.mipmapEnabled = false; ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear; ti.textureCompression = TextureImporterCompression.Uncompressed; ti.sRGBTexture = true; ti.SaveAndReimport(); }
+            if (ti != null && (!ti.mipmapEnabled || ti.wrapMode != TextureWrapMode.Clamp || ti.textureCompression != TextureImporterCompression.Uncompressed || ti.npotScale != TextureImporterNPOTScale.None))
+            { ti.mipmapEnabled = true; ti.npotScale = TextureImporterNPOTScale.None; ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear; ti.textureCompression = TextureImporterCompression.Uncompressed; ti.sRGBTexture = true; ti.SaveAndReimport(); }
             var t2 = AssetDatabase.LoadAssetAtPath<Texture2D>(FarCoverPng);
             var m = GreyboxMaterials.Get("FarRingCover", Color.white, 0.05f, kind: "none");
             m.SetTexture("_BaseMap", t2); m.mainTexture = t2; m.SetTextureScale("_BaseMap", Vector2.one); m.SetTextureOffset("_BaseMap", Vector2.zero); m.SetColor("_BaseColor", Color.white);
@@ -258,6 +271,8 @@ namespace MakeSchool.EditorTools.Generation
                 for (int jz = 0; jz < f.nz; jz++) for (int ix = 0; ix < f.nx; ix++) { var e = rows[jz][ix]; f.y[jz * f.nx + ix] = (e == null || e.Type == Newtonsoft.Json.Linq.JTokenType.Null ? datum : (float)e) - datum; }
                 return f;
             }
+            /// <summary>토지피복 텍스처 UV(칸 중심 = 텍셀 중심).</summary>
+            public Vector2 UV(float x, float z) => new Vector2(((x - x0) / step + 0.5f) / nx, ((z - z0) / step + 0.5f) / nz);
             public float Y(float x, float z)
             {
                 float fx = Mathf.Clamp((x - x0) / step, 0, nx - 1.001f), fz = Mathf.Clamp((z - z0) / step, 0, nz - 1.001f);
@@ -435,6 +450,50 @@ namespace MakeSchool.EditorTools.Generation
         /// </summary>
         public const float ChunkM = 200f, LodPlainM = 300f, LodNoShadowM = 600f;
 
+        /// <summary>
+        /// 30단계: 화면에 그려지는 지면 높이. 지형 메시 범위 안은 TerrainModel.Height, 밖은 원경 고리 메시(같은 함수로 다시 만듦)를 삼각형 보간.
+        /// 주변 건물은 P0 ground_y(SRTM ±5 m) 대신 이 높이에 앉혀 뜨거나 묻히지 않게 한다.
+        /// </summary>
+        public sealed class GroundSampler
+        {
+            readonly TerrainModel t; readonly Rect inner; readonly Vector3[] v; readonly int[] tri;
+            readonly Dictionary<(int, int), List<int>> cells = new(); const float C = 40f, Reach = 3000f;
+            public GroundSampler(TerrainModel t)
+            {
+                this.t = t; Rect e = t.extent;
+                float x0 = Mathf.Floor(e.xMin), z0 = Mathf.Floor(e.yMin), x1 = Mathf.Ceil(e.xMax), z1 = Mathf.Ceil(e.yMax);
+                inner = Rect.MinMaxRect(x0, z0, x1, z1);
+                var ring = FarRing(t, x0, z0, x1, z1, out _);
+                v = ring.vertices; tri = ring.triangles; Object.DestroyImmediate(ring);
+                for (int i = 0; i < tri.Length; i += 3)
+                {
+                    Vector3 a = v[tri[i]], b = v[tri[i + 1]], c = v[tri[i + 2]];
+                    float mnx = Mathf.Min(a.x, Mathf.Min(b.x, c.x)), mxx = Mathf.Max(a.x, Mathf.Max(b.x, c.x));
+                    float mnz = Mathf.Min(a.z, Mathf.Min(b.z, c.z)), mxz = Mathf.Max(a.z, Mathf.Max(b.z, c.z));
+                    if (mnx > Reach || mxx < -Reach || mnz > Reach || mxz < -Reach) continue;
+                    for (int gz = Mathf.FloorToInt(Mathf.Max(mnz, -Reach) / C); gz <= Mathf.FloorToInt(Mathf.Min(mxz, Reach) / C); gz++)
+                        for (int gx = Mathf.FloorToInt(Mathf.Max(mnx, -Reach) / C); gx <= Mathf.FloorToInt(Mathf.Min(mxx, Reach) / C); gx++)
+                        {
+                            if (!cells.TryGetValue((gx, gz), out var l)) cells[(gx, gz)] = l = new List<int>();
+                            l.Add(i);
+                        }
+                }
+            }
+            public float Y(float x, float z)
+            {
+                if (inner.Contains(new Vector2(x, z))) return t.Height(x, z);
+                if (!cells.TryGetValue((Mathf.FloorToInt(x / C), Mathf.FloorToInt(z / C)), out var l)) return float.NaN;
+                foreach (int i in l)
+                {
+                    Vector3 a = v[tri[i]], b = v[tri[i + 1]], c = v[tri[i + 2]];
+                    float den = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z); if (Mathf.Abs(den) < 1e-9f) continue;
+                    float l1 = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / den, l2 = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / den, l3 = 1 - l1 - l2;
+                    if (l1 >= -1e-4f && l2 >= -1e-4f && l3 >= -1e-4f) return l1 * a.y + l2 * b.y + l3 * c.y;
+                }
+                return float.NaN;
+            }
+        }
+
         public static List<string> GenerateSurroundings(CampusModel model, TerrainModel t)
         {
             var log = new List<string>();
@@ -442,58 +501,90 @@ namespace MakeSchool.EditorTools.Generation
             var bundle = BuildingGenerator.LoadOrCreateBundle(SurrMeshes);
             var root = new GameObject("Surroundings");
             var meshes = new List<Mesh>();
-            int made = 0, skipped = 0, tris0 = 0, tris1 = 0;
             var atlasMat = SurroundingFacade.Material();
-            var chunks = new Dictionary<(int, int), List<(SurroundingSpec s, List<Vector2> poly, float baseY)>>();
-            foreach (var s in model.surroundings)
-            {
-                if (float.IsNaN(s.heightM) || s.heightM <= 0 || s.footprint.Count < 3) { skipped++; continue; }
-                var poly = Polygon2D.Clean(s.footprint); if (poly.Count < 3) { skipped++; continue; }
-                float baseY = float.MaxValue;
-                foreach (var p in poly) baseY = Mathf.Min(baseY, t.SurfaceHeight(p.x, p.y));
-                var c = Polygon2D.Centroid(poly);
-                var key = (Mathf.FloorToInt(c.x / ChunkM), Mathf.FloorToInt(c.y / ChunkM));
-                if (!chunks.TryGetValue(key, out var list)) chunks[key] = list = new();
-                list.Add((s, poly, baseY)); made++;
-            }
+            var ground = new GroundSampler(t);
             // 화면 높이 비율 = size / (2·d·tan(시야각/2)) × lodBias
             const float Size = 100f; float k = Size * QualitySettings.lodBias / (2f * Mathf.Tan(30f * Mathf.Deg2Rad));
             float h1 = k / LodPlainM, h2 = k / LodNoShadowM;
-            foreach (var kv in chunks.OrderBy(q => q.Key.Item2).ThenBy(q => q.Key.Item1))
+
+            List<(SurroundingSpec s, List<Vector2> poly, float baseY)> Seat(IEnumerable<SurroundingSpec> specs, out int skipped, out int farOff, out float maxOff)
             {
-                var cen = new Vector2((kv.Key.Item1 + 0.5f) * ChunkM, (kv.Key.Item2 + 0.5f) * ChunkM);
-                float gy = t.SurfaceHeight(cen.x, cen.y); if (float.IsNaN(gy)) gy = 0;
-                var origin = new Vector3(cen.x, 0, cen.y);
-                var mb0 = new MeshBuilder(1) { origin = origin }; var mb1 = new MeshBuilder(1) { origin = origin };
-                foreach (var (s, poly, baseY) in kv.Value)
+                var r = new List<(SurroundingSpec, List<Vector2>, float)>(); skipped = 0; farOff = 0; maxOff = 0;
+                foreach (var s in specs)
                 {
-                    SurroundingFacade.Build(mb0, 0, s, poly, baseY, baseY + s.heightM);
-                    SurroundingFacade.BuildPlain(mb1, 0, s, poly, baseY, baseY + s.heightM);
+                    if (float.IsNaN(s.heightM) || s.heightM <= 0 || s.footprint.Count < 3) { skipped++; continue; }
+                    var poly = Polygon2D.Clean(s.footprint); if (poly.Count < 3) { skipped++; continue; }
+                    float baseY = float.MaxValue;
+                    foreach (var p in poly) { float y = ground.Y(p.x, p.y); if (!float.IsNaN(y)) baseY = Mathf.Min(baseY, y); }
+                    if (baseY == float.MaxValue) { skipped++; continue; }
+                    if (!float.IsNaN(s.p0GroundY)) { float off = Mathf.Abs(baseY - s.p0GroundY); maxOff = Mathf.Max(maxOff, off); if (off > 5f) farOff++; }
+                    r.Add((s, poly, baseY));
                 }
-                string nm = $"SurrChunk_{kv.Key.Item1}_{kv.Key.Item2}";
-                var m0 = mb0.ToMesh(nm + "_LOD0"); var m1 = mb1.ToMesh(nm + "_LOD1");
-                meshes.Add(m0); meshes.Add(m1); tris0 += m0.triangles.Length / 3; tris1 += m1.triangles.Length / 3;
-                var go = new GameObject(nm); go.transform.SetParent(root.transform, false); go.transform.position = origin;
-                Renderer Part(string n, Mesh mesh, bool shadow)
+                return r;
+            }
+
+            (int chunks, int tris0, int tris1) Chunks(string group, List<(SurroundingSpec s, List<Vector2> poly, float baseY)> items)
+            {
+                var g = new GameObject(group); g.transform.SetParent(root.transform, false);
+                var chunks = new Dictionary<(int, int), List<(SurroundingSpec s, List<Vector2> poly, float baseY)>>();
+                foreach (var it in items)
                 {
-                    var g = new GameObject(n); g.transform.SetParent(go.transform, false);
-                    g.AddComponent<MeshFilter>().sharedMesh = mesh;
-                    var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = atlasMat;
-                    r.shadowCastingMode = shadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
-                    GameObjectUtility.SetStaticEditorFlags(g, StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ContributeGI);
-                    return r;
+                    var c = Polygon2D.Centroid(it.poly);
+                    var key = (Mathf.FloorToInt(c.x / ChunkM), Mathf.FloorToInt(c.y / ChunkM));
+                    if (!chunks.TryGetValue(key, out var list)) chunks[key] = list = new();
+                    list.Add(it);
                 }
-                var lg = go.AddComponent<LODGroup>();
-                lg.localReferencePoint = new Vector3(0, gy, 0); lg.size = Size;
-                lg.SetLODs(new[] { new LOD(h1, new[] { Part("LOD0", m0, true) }), new LOD(h2, new[] { Part("LOD1", m1, true) }), new LOD(0f, new[] { Part("LOD2", m1, false) }) });
-                lg.fadeMode = LODFadeMode.None;
+                int tris0 = 0, tris1 = 0;
+                foreach (var kv in chunks.OrderBy(q => q.Key.Item2).ThenBy(q => q.Key.Item1))
+                {
+                    var cen = new Vector2((kv.Key.Item1 + 0.5f) * ChunkM, (kv.Key.Item2 + 0.5f) * ChunkM);
+                    float gy = kv.Value.Average(q => q.baseY);
+                    var origin = new Vector3(cen.x, 0, cen.y);
+                    var mb0 = new MeshBuilder(1) { origin = origin }; var mb1 = new MeshBuilder(1) { origin = origin };
+                    foreach (var (s, poly, baseY) in kv.Value)
+                    {
+                        SurroundingFacade.Build(mb0, 0, s, poly, baseY, baseY + s.heightM);
+                        SurroundingFacade.BuildPlain(mb1, 0, s, poly, baseY, baseY + s.heightM);
+                    }
+                    string nm = $"SurrChunk_{group}_{kv.Key.Item1}_{kv.Key.Item2}";
+                    var m0 = mb0.ToMesh(nm + "_LOD0"); var m1 = mb1.ToMesh(nm + "_LOD1");
+                    meshes.Add(m0); meshes.Add(m1); tris0 += m0.triangles.Length / 3; tris1 += m1.triangles.Length / 3;
+                    var go = new GameObject(nm); go.transform.SetParent(g.transform, false); go.transform.position = origin;
+                    Renderer Part(string n, Mesh mesh, bool shadow)
+                    {
+                        var pg = new GameObject(n); pg.transform.SetParent(go.transform, false);
+                        pg.AddComponent<MeshFilter>().sharedMesh = mesh;
+                        var r = pg.AddComponent<MeshRenderer>(); r.sharedMaterial = atlasMat;
+                        r.shadowCastingMode = shadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+                        GameObjectUtility.SetStaticEditorFlags(pg, StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ContributeGI);
+                        return r;
+                    }
+                    var lg = go.AddComponent<LODGroup>();
+                    lg.localReferencePoint = new Vector3(0, gy, 0); lg.size = Size;
+                    lg.SetLODs(new[] { new LOD(h1, new[] { Part("LOD0", m0, true) }), new LOD(h2, new[] { Part("LOD1", m1, true) }), new LOD(0f, new[] { Part("LOD2", m1, false) }) });
+                    lg.fadeMode = LODFadeMode.None;
+                }
+                return (chunks.Count, tris0, tris1);
+            }
+
+            var osm = Seat(model.surroundings, out int skipped, out int farOff, out float maxOff);
+            var (c0, t0, t1) = Chunks("OSM", osm);
+            log.Add($"주변 블록: OSM·이웃 건물 높이 있는 {osm.Count}동 생성, 높이 없거나 지면 밖인 {skipped}동은 지어내지 않고 생략. 지면 = 모델 지형(범위 안)·원경 고리 메시(밖) 높이, P0 ground_y와 차이 최대 {maxOff:0.0} m, 5 m 넘는 것 {farOff}동");
+
+            string nbPath = ProjectPaths.NeighborhoodJson;
+            if (System.IO.File.Exists(nbPath))
+            {
+                var vr = NeighborhoodVillas.Generate(Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(nbPath)), model);
+                var villas = Seat(vr.villas, out int vs, out _, out _);
+                var (c1, v0, v1) = Chunks("Villas_Procedural", villas);
+                log.Add($"절차 빌라(30단계, 추정, origin=procedural_villa): osm_sparse 칸 {vr.cells}개, 필지 {vr.parcels}개 중 {villas.Count}동(도로 {vr.byRoad}·건물 {vr.byBuilding}·학교·공원·캠퍼스 {vr.byArea}·지형 피복 자료 {vr.byCover}·칸 경계 {vr.byEdge} 피함, 지면 밖 {vs}), 청크 {c1}개, LOD0 삼각형 {v0}개·LOD1 {v1}개");
+                c0 += c1; t0 += v0; t1 += v1;
             }
             BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
             AssetDatabase.SaveAssets();
             PrefabUtility.SaveAsPrefabAsset(root, SurrPrefab);
             Object.DestroyImmediate(root);
-            log.Add($"주변 블록: OSM 높이 있는 {made}동 생성, 높이 없는 {skipped}동은 지어내지 않고 생략");
-            log.Add($"주변 시가지 경로(30단계, 추정): {ChunkM:0} m 청크 {chunks.Count}개(LODGroup), 재질 1개(창 격자 아틀라스). LOD0 창 무늬 삼각형 {tris0}개, LOD1·2 단색 상자 {tris1}개. 청크 중심 {LodPlainM:0} m 밖 단색, {LodNoShadowM:0} m 밖 그림자 off(시야각 60°, lodBias {QualitySettings.lodBias} 기준 화면 비율 {h1:0.000}·{h2:0.000})");
+            log.Add($"주변 시가지 경로(30단계, 추정): {ChunkM:0} m 청크 {c0}개(LODGroup), 재질 1개(창 격자 아틀라스). LOD0 창 무늬 삼각형 {t0}개, LOD1·2 단색 상자 {t1}개. 청크 중심 {LodPlainM:0} m 밖 단색, {LodNoShadowM:0} m 밖 그림자 off(시야각 60°, lodBias {QualitySettings.lodBias} 기준 화면 비율 {h1:0.000}·{h2:0.000})");
             return log;
         }
     }
