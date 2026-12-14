@@ -285,6 +285,24 @@ def road_y(x, z):
             if best is None or d < best[0]:
                 best = (d, round(a['y'] + t * (b['y'] - a['y']), 1))
     return best[1]
+# 2026-12-14: raised level (retaining wall + planters) east of the 누리관 passage, asked by P1 (stair top read Y 11.4 on the terrain).
+NURI_TERRACE = [(-47.5, -56.0), (-41.5, -56.0), (-44.9, -64.2), (-42.1, -70.8), (-43.0, -72.5), (-47.5, -72.5)]
+TERRACES = [dict(
+    id='terrace/nuri_east', name='누리관 통로 동쪽 위 단(옹벽 + 소나무 화단)', kind='단(옹벽·화단)', located=True,
+    outline=[dict(x=x, z=z) for x, z in NURI_TERRACE],
+    outline_conf='추정 (±2~3 m). 서쪽 변 = VWorld 지형이 약 11.0에서 12.7로 뛰는 선(x 약 -48~-45 사이, 1.5 m 격자라 번짐), 동쪽 변 = 지덕관 #75 W변(모델 외곽선), '
+                 '남북 끝은 VWorld DSM에서 누리관·지덕관 사이 빈 띠(DSM - DTM 약 0, x 약 -51~-43, z 약 -53~-74)로 자름. 이 띠는 모델 누리관 #77 동쪽 변보다 약 3~5 m 동쪽',
+    top_y=12.9, top_y_conf='관측 계산 (단 안쪽 VWorld 지형 x -45~-43, z -58~-71의 값 12.7~13.2의 가운데값, ±0.4 m). 지형 격자가 옹벽을 경사로 번지게 하므로 P1은 이 외곽선 안을 12.9 평면으로 올릴 것',
+    low_side_y=11.1, low_side_conf='관측 (서쪽 변 바깥 2~3 m, 누리관 통로 동쪽 띠의 VWorld 지형 10.9~11.4)',
+    retaining_edges=[dict(edge=5, x0=-47.5, z0=-72.5, x1=-47.5, z1=-56.0, drop_m=1.8, kind='옹벽(서쪽, 통로 쪽). 남쪽 부분에 계단 sv/3_pilotis_stairs가 끼어듦')],
+    retaining_conf='높이 = top_y - low_side_y(관측 계산). 재질은 밝은 석재로 보임(거리뷰 3, 화면 인상). 북쪽 끝(z -56 북쪽)은 지형이 11.5~12.3으로 내려가 옹벽이 낮아지는지 경사로인지 미확인',
+    planters=[dict(id='pine_bed', x=-45.0, z=-62.0, kind='소나무 등 나무가 선 화단', xz_conf='추정 (VWorld DSM - DTM이 x -45, z -59~-65에서 1.8~6.8 m로 솟음 = 나무로 봄, ±3 m)',
+                   tree_height_m=6.8, tree_height_conf='관측 (DSM - DTM 최댓값, 가장 큰 나무 하나의 대략 높이)', bed_height_m=-1, bed_height_conf='미확보 (거리뷰 3에서 단 위 화단 테두리는 석재, 높이 못 잼)')],
+    connects='아래(서쪽)는 누리관 필로티 통로 동쪽 띠(약 11.0~11.4), 위는 남동쪽으로 지덕관·배양관 사이 광장(지형 13.5~14.8)과 이어짐',
+    basis='거리뷰 3: 통로 바닥에서 약 14단(±3) 계단을 올라 화단·나무가 있는 위 단에 닿음. VWorld: DTM 단차 약 1.8 m와 DSM 나무 높이. 스카이뷰는 이 띠가 그늘이라 판독 못 함',
+    source='사용자 제공 거리뷰 3(저장소 밖), vw_grid.json(VWorld DSM·DTM), 카카오맵 스카이뷰 2026-12-14 화면(그늘로 판독 불가)',
+    note='모델 좌표가 아니라 지형 격자(실제 지면) 기준. 모델 누리관 #77 동쪽 변이 이 띠 쪽으로 3~5 m 나와 있어 외곽선 일부와 겹칠 수 있음(겹치는 곳은 건물 우선)')]
+
 env = dict(
     meta=dict(updated='2026-12-03', elevation_datum_m=DATUM, y_definition=f'Y = 해발 - {DATUM}', unknown='숫자 -1(폭, 단 수, 높이, 대수), 빈 문자열, conf "미확보" = 모르는 값. located=false인 항목은 좌표가 없음. 좌표의 음수는 정상 값',
               sources='위치: OpenStreetMap (c) OpenStreetMap contributors, ODbL 1.0. 높이: VWorld 지형(2026-12-02에 받은 1.5 m 간격 표본, 실제 지형 해상도는 더 거칠 수 있음)',
@@ -349,6 +367,8 @@ env = dict(
     trees=TREES, trees_conf='추정 (카카오 항공사진에서 따로 보이는 수관만. 캠퍼스 경계와 그 밖 20 m. 숲은 forest_areas). 운동장 서쪽 데크의 작은 어두운 물체 열은 나무인지 탁자인지 몰라 넣지 않음. 누리관 W벽에 붙은 초록 띠는 로드뷰 E1의 자전거 보관대 지붕으로 보여 넣지 않음',
     forest_areas=FORESTS,
     ground_cover=GROUND_COVER,
+    raised_terraces=TERRACES,
+    raised_terraces_rule='지형 격자에 없거나 경사로 번진 단. outline 안을 top_y 평면으로 올리고, retaining_edges 변에는 옹벽(low_side_y에서 top_y까지)을 세움. 건물 외곽선과 겹치는 곳은 건물 우선',
     ground_cover_rule='목록 순서대로 칠하고 뒤의 항목이 앞의 항목을 덮음. 건물·도로·보도(roads, paths)·계단은 그 위에 따로 그림. 어느 항목에도 들지 않은 캠퍼스 안 지면과 cover "미확인" 구역은 P1 기본값. cover 값: 포장, 잔디·관목, 맨흙, 숲, 미확인. ref가 있으면 그 항목(pitch 또는 forest_areas id)의 외곽선을 씀. 숲 구역 안이라도 건물 외곽선 안에는 나무를 두지 않음(forest/2·3·4 외곽선이 세종관·서일관·배양관·도서관 일부와 겹침)',
     ground_cover_conf='추정 (항공사진 판독, 2026-12-10). 캠퍼스 OSM 경계 안만. 개별 화단은 폭 3 m 이상 보이는 것만 넣음. 촬영 시기는 겨울로 보여 잔디와 맨흙의 구분이 약함',
     tree_notes=['배양관 현관 양옆에 소나무류와 침엽수 (공식 사진)', '호천관 출입구 앞 화단에 소나무 여러 그루와 자연석 (로드뷰)', '세종관 앞 잔디 가장자리에 작은 나무들 (공식 사진)', '캠퍼스 동쪽·남쪽은 숲 (위성사진)'])
