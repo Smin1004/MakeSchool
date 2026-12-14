@@ -232,16 +232,33 @@ def extra_shapes(code, out):
     if code == 'B06_Nuri':                         # 2026-12-14: user street views 3 and 4 (outside the repo)
         k, r = at['B06_Nuri#77'], at['B06_Nuri#77']['footprint']
         sv = '사용자 제공 거리뷰 3(2026-03 촬영), 4(2026-06 촬영). 촬영점·방위는 compare_views.json SV3·SV4'
-        k['recess_bands'] = [dict(y0=k['ground_floor_y'], y1=16.1, edges=[dict(edge=i, x0=r[i]['x'], z0=r[i]['z'], x1=r[(i + 1) % len(r)]['x'], z1=r[(i + 1) % len(r)]['z']) for i in (9, 10, 11)], inset_m=-1,
-                                  conf='모양은 관측(아래 2개 층이 기둥으로 받친 열린 층·물린 유리 벽), Y 위끝은 추정(±1 m), 물린 깊이 미확보', source=sv, use='필로티(아래 pilotis 참조)')]
+        ed = lambda ii: [dict(edge=i, x0=r[i]['x'], z0=r[i]['z'], x1=r[(i + 1) % len(r)]['x'], z1=r[(i + 1) % len(r)]['z']) for i in ii]
+        k['recess_bands'] = [dict(y0=k['ground_floor_y'], y1=16.1, edges=ed((9,)), inset_m=2.5,
+                                  inset_conf='추정 (거리뷰 4: 흰 원기둥 앞면에서 유리 벽까지가 기둥 지름 1.2 m의 약 2배, ±1 m)',
+                                  conf='모양은 관측(흰 원기둥 뒤로 물린 2개 층 높이 녹색 유리 벽), y0 = 1층 바닥(유리 출입구가 86길 보도와 거의 같은 높이), Y 위끝은 추정(±1 m)', source=sv,
+                                  use='W면 기둥 회랑(아래 pilotis.glass_edges)', inner_wall='짙은 녹색 유리 커튼월', inner_wall_conf='관측 (거리뷰 4)'),
+                             dict(y0=10.9, y1=16.1, edges=ed((10, 11)), inset_m=6.5,
+                                  inset_conf='추정 (통로 폭 = 동쪽 기둥 중심에서 안쪽 벽까지. 거리뷰 3에서 기둥 e1 지름 1.2 m를 자로 삼아 약 6~7 m, ±1.5 m). 남쪽 변 10은 통로가 끝까지 뚫려 있어 물린 깊이가 아니라 통로 입구',
+                                  conf='모양은 관측(기둥만 있는 열린 통로), y0 = 통로 바닥의 가장 낮은 값(북쪽 끝 10.9, 바닥면은 pilotis.floor_y_south/north), Y 위끝은 추정(±1 m)', source=sv,
+                                  use='필로티 통로(아래 pilotis 참조)', inner_wall='짙은 회색 판(석재인지 금속인지 화면으로 구분 못 함) + 유리문, 일부 세로 루버(셔터)', inner_wall_conf='관측 (거리뷰 3 왼쪽 면. 녹색 유리 커튼월은 W면 쪽이고 통로 안쪽 벽은 아님)')]
         k['pilotis'] = dict(
             status='관측 (거리뷰 3: 86길 끝에서 누리관 탑 아래로 들어가는 기둥 통로, 거리뷰 4: 남쪽 끝 W면의 흰 원기둥과 그 뒤 짙은 녹색 유리)',
-            floor_y=k['ground_floor_y'], soffit_y=16.1,
+            floor_y=11.1, floor_y_south=11.3, floor_y_north=10.9,
+            floor_conf='추정 (±0.4 m). 남쪽 입구 = 86길 끝 지면 10.1 + 계단 약 8단(outdoor_stairs sv/4_nuri_side_stairs 위 끝 11.3). 북쪽 끝 = OSM 보도 way/1416050568 끝점 VWorld 지형 10.9. 열린 동쪽 변 바깥 지형 10.8~11.0',
+            floor_shape='평평에 가까운 완만한 경사(남 11.3 -> 북 10.9, 약 35 m에 0.4 m, 약 1 %). 통로 안에 계단·단 없음',
+            floor_shape_conf='관측 (거리뷰 3: 붉은 벽돌 바닥이 입구에서 북쪽 밝은 출구까지 단 없이 이어지고 끝에서 걷는 사람도 같은 면에 있음). 경사 값은 지형으로 추정',
+            floor_vs_1f='1층 바닥 9.5와 같지 않음: 통로 바닥이 약 1.4~1.8 m 높음. 9.5는 W면(86길 쪽) 유리 출입구 높이이고, 통로는 동쪽 지형 높이. 실내와 통로 사이 연결(안쪽 계단 등)은 미확인. 거리뷰 3 왼쪽의 비스듬한 벽이 아래로 내려가는 계단 옆벽일 수 있으나 판단 못 함',
+            floor_steps='남쪽 입구: 86길 끝(10.1)에서 약 8단 올라옴(거리뷰 4에서 탑 아래 은색 기둥 앞 계단, 거리뷰 3 발밑 오른쪽 계단). 통로 동쪽: 약 14단 계단이 통로 바닥에서 북동쪽 위 단(화단·나무)으로 오름(outdoor_stairs sv/3_pilotis_stairs). 이 계단은 통로 밖이라 통로 바닥을 나누지 않음',
+            floor_note='2026-12-14 정정: 이전 floor_y는 1층 바닥 9.5를 그대로 쓴 값이었음',
+            soffit_y=16.1,
             soffit_conf='추정 (2개 층, 층고 3.3 m. 거리뷰 4의 흰 기둥 윗끝을 시선으로 계산하면 약 Y 15.8, 거리뷰 3은 약 Y 14~16. ±1 m)',
             open_edges=[dict(edge=11, kind='기둥만 (통로 동쪽, 바깥 계단·광장 쪽으로 열림)'), dict(edge=10, kind='통로 남쪽 입구 (위는 "누리관" 탑)')],
             glass_edges=[dict(edge=9, kind='흰 원기둥 뒤로 물린 2개 층 높이 짙은 녹색 유리 벽, 유리 출입구')],
             open_edges_conf='추정 (어느 변인지는 사진 방위와 OSM 보도 way/1416050568로 판단. 이 구역은 모델 외곽선과 항공 화면이 약 5~9 m 어긋남)',
-            passage=dict(osm_id='way/1416050568', note='통로가 #77 긴 막대 부분을 남쪽 끝에서 북쪽 끝까지 지나감(거리뷰 3에서 끝의 밝은 출구가 보임). 통로 서쪽은 유리 실내, 경계선 미확보', width_m=-1, width_conf='미확보 (6~8 m로 보이나 재지 않음)'),
+            passage=dict(osm_id='way/1416050568', note='통로가 #77 긴 막대 부분을 남쪽 끝에서 북쪽 끝까지 지나감(거리뷰 3에서 끝의 밝은 출구가 보임). 통로 서쪽은 짙은 회색 판 벽 + 유리문(실내), 경계선 위치는 아래 width_m로 추정. OSM 보도는 모델 동쪽 변에서 7.6~8.3 m 안쪽을 지나 통로 폭의 가운데(약 3.3 m)와 맞지 않음: 모델 외곽선이 항공 화면과 5~9 m 어긋난 탓으로 봄',
+                         width_m=6.5, width_conf='추정 (거리뷰 3: 기둥 e1(지름 1.2 m, 거리 약 7.6 m)과 같은 깊이의 안쪽 벽까지 약 6~7 m, ±1.5 m)',
+                         clear_height_m=4.8, clear_height_conf='추정 (soffit_y 16.1 - 바닥 11.3. 거리뷰 3에서 기둥 e1의 보이는 높이만 약 4.2 m, ±1 m)',
+                         ceiling='밝은 회색 타공 천장판 + 매입 원형 등', ceiling_conf='관측 (거리뷰 3)', paving='붉은 벽돌', paving_conf='관측 (거리뷰 3)'),
             columns=[dict(id='e1', x=-58.6, z=-68.1, diameter_m=1.2, finish='은회색 금속 마감 원기둥', where='통로 남쪽 입구 동쪽',
                           xz_conf='추정 (거리뷰 3 방위와 밑동 내려본 각도, 통로 방향을 OSM 보도에 맞춤, ±4 m)', diameter_conf='추정 (화면 폭과 거리, ±0.4 m)'),
                      dict(id='e2', x=-49.5, z=-52.7, diameter_m=1.2, finish='은회색 금속 마감 원기둥', where='통로 안쪽 동쪽 열',
