@@ -463,14 +463,24 @@ def apply_official(e):
 # (code, entrance x, z) -> how to find the door: 'ray' = carry the last OSM line direction on to the first wall it meets,
 # 'wall' = a point at fraction t along one wall edge, 'circle' = the point lies on a cylinder block
 DOORS = {
-    ('B01_Heunghak', 44.718, 62.919): dict(how='ray', a=(45.9, 70.25), b=(45.38, 65.11), floor='1F', basis='OSM 계단 way/1416050581이 N벽을 지나는 점(OSM 출입구 노드는 보정 외곽선 안쪽)', conf='추정 (±2 m)'),
+    ('B01_Heunghak', 45.65, 67.85): dict(how='ray', a=(45.9, 70.25), b=(45.38, 65.11), floor='1F', basis='OSM 계단 way/1416050581이 N벽을 지나는 점(OSM 출입구 노드는 보정 외곽선 안쪽)', conf='추정 (±2 m)'),
     ('B05_Jideok', -27.027, -22.52): dict(how='wall', block='B05_Jideok#90', edge=8, t=0.64, floor='1F',
                                          basis='항공사진(2026-12-08): N벽을 따라 약 22 m 길이의 회색 띠(난간 있는 경사로·캐노피로 보임), 공식 사진 N면: 3개 구간 폭 캐노피 아래 유리문. 문은 띠의 가운데로 놓음. 벽 앞 지면은 Y 12.3~12.5라 벽 바로 앞에서는 오르는 높이가 약 1.5~1.7 m',
                                          conf='추정 (벽을 따라 ±4 m)'),
     ('B07_Library', 0.24, -79.0): dict(how='circle', block='B07_Library#cylinder', floor='1F', basis='점이 원통 벽 위에 있음(공식 사진: 원통 아래 유리 출입구)', conf='추정 (±2 m)'),
     ('B08_Baeyang', -39.542, -102.465): dict(how='ray', a=(-38.97, -101.01), b=(-39.54, -102.47), floor='1F', skip=('B08_Baeyang#33',),
                                             basis='OSM 보도 way/1416050571 끝 방향을 이어 포르티코(#33)를 지나 파빌리온 N벽에 닿는 점', conf='추정 (±2 m)'),
-    ('B08_Baeyang', -62.533, -77.847): dict(how='none', note='차량 진입(지면 = B3 레벨). 86길 끝 방향을 이어도 어느 벽에도 닿지 않아 문 위치 근거 없음(비워 둠)'),
+    ('B08_Baeyang', -62.533, -77.847): dict(how='wall', block='B08_Baeyang#26', edge=6, t=0.03, floor='B3',
+                                            basis='사용자 제공 거리뷰 4(2026-06): 86길 끝 정면(방위 약 105~112도)에 서북서를 향한 파란 틀 유리문이 길과 같은 높이로 보임(위 석재 건물에 "배양관" 글자). '
+                                                  '서북서를 향한 변은 #26 W변(변 6)이고 문은 그 북쪽 끝(NW 모서리에서 약 1 m). 문 앞 지형 10.3 = B3 바닥 10.3 (2026-12-14)',
+                                            conf='추정 (변은 사진 방향으로 판정, 위치는 모서리 쪽 ±4 m. 이 구역 모델 외곽선은 실제와 5~9 m 어긋날 수 있음)'),
+    ('B05_Jideok', -33.156, -79.202): dict(how='wall', block='B05_Jideok#75', edge=3, t=0.15, floor='1F',
+                                          basis='OSM 보도 way/1416050570 끝점(남쪽에서 서쪽 통로를 따라 와서 끝남)에서 가장 가까운 S벽(#75 변 3, SW 모서리에서 약 2 m). VWorld DSM에서도 실제 S면이 z 약 -75로 보도 끝 바로 북쪽. 문 앞 지형 14.8, 1층 14.0(공식 마커 기준 추정)과 0.8 m 차 (2026-12-14)',
+                                          conf='추정 (S벽인 것은 보도 끝 위치로 판단, 벽 위 위치 ±4 m. 사진 없음)'),
+    ('B09_Club', -19.35, 17.12): dict(how='wall', block='B09_Club#162', edge=3, t=0.177, floor='B1',
+                                      basis='층 높이 맞춤 추론(2026-12-14): 북측 보도·차로(sv/1_driveway)가 북벽 앞 2.2에서 서쪽으로 계속 올라 W벽 옆 z 약 16.7에서 B1 바닥 4.1과 같아짐(W벽 1 m 밖 VWorld 지형 4.1). '
+                                            '북벽 앞 지면(1.3~3.2)은 B2(0.2)보다 1.1 m 이상, B1(4.1)보다 0.9 m 이상 달라 북벽 위 문으로는 맞지 않음',
+                                      conf='추정 (사진 근거 없음, 높이로만 고른 자리. W벽 위 위치 ±5 m. 문이 실제로 없을 수도 있음)'),
 }
 
 
@@ -685,13 +695,21 @@ for s in SPECS:
                           ground_elev_m=50.1, ground_y=10.1, ground_elev_source=VWG)],
     }
     UPD = {
-        'B01_Heunghak': {0: dict(use='차량 (지하주차장 출입)', use_source='사용자 제공 거리뷰 1(2026-02 촬영)',
+        'B01_Heunghak': {1: dict(x=45.65, z=67.85, osm_x=44.718, osm_z=62.919, ground_y=7.1, ground_elev_m=47.1, ground_elev_source='VWorld 지형 (vw_grid.json, 2026-12-14 읽음, 관측)',
+                                 access='OSM 계단 way/1416050581(북쪽 6.8에서 남쪽 문 쪽으로 오름)', access_conf='OSM',
+                                 point_note='2026-12-14: OSM 출입구 노드(44.7, 62.9)가 모델 외곽선 안이라 문(N벽, 45.56, 66.85) 1 m 밖으로 옮김. 원래 점은 osm_x/osm_z'),
+                         0: dict(use='차량 (지하주차장 출입)', use_source='사용자 제공 거리뷰 1(2026-02 촬영)',
                                  use_conf='관측 (사진에 "OUT / 지하주차장 / IN" 표지와 출구 차단기. 시선과 W벽 교점 약 (7.4, 59.5)로 OSM 점과 1.3 m 차)',
                                  note='서측, 정문 쪽. 지면 레벨 = B2. 거리뷰 1에서 이 자리는 지하주차장 차량 출입구로 보임(보행 문은 확인 못 함)')},
         'B05_Jideok': {0: dict(floor='1F', floor_conf='추정 (공식 사진: 문이 앞 지면보다 높고 흰 난간벽의 경사로 또는 계단이 있음. 벽 앞 지면 Y 12.3~12.5, 1층 14.0)',
                                note='북측. 문은 1층, 앞 지면(Y 11.5~12.5)에서 경사로 또는 계단으로 약 1.5~2.5 m 오름(environment.json structure/jideok_ramp). B1 바닥(10.8)과의 0.7 m 차이는 문 레벨이 아님')},
-        'B09_Club': {0: dict(floor='미확인', floor_conf='미확인 (지면 Y 2.2는 B2 0.2와 B1 4.1 사이. 북측 벽 앞 지면이 서쪽 1.3에서 동쪽 3.2로 오르는 경사로)',
-                             note='북측. 보이는 시점이 없어 문 레벨은 안 보임(comparison.md 5-3, 6)')},
+        'B09_Club': {0: dict(x=-19.35, z=17.12, osm_x=-11.597, osm_z=21.987, ground_y=4.1, ground_elev_m=44.1, ground_elev_source='VWorld 지형 (vw_grid.json, 2026-12-14 읽음, 관측)',
+                             floor='B1', floor_conf='추정 (층 높이 맞춤 추론. 아래 door_basis)',
+                             access='경사 차로 겸 보도(outdoor_stairs sv/1_driveway, 기울기 약 0.1). 계단·다리 없음(거리뷰 1에서 차로와 그 동쪽 난간벽만 보임)', access_conf='추정 (거리뷰 1, VWorld 지형)',
+                             point_note='2026-12-14: 점을 OSM 보도 끝(-11.6, 22.0, 지면 2.2)에서 차로가 B1 높이에 닿는 W벽 1 m 밖으로 옮김. 원래 점은 osm_x/osm_z',
+                             note='북서측. 북쪽 보도·차로를 따라 올라와 W벽 B1 문으로 들어가는 것으로 추정. 문 앞을 보여 주는 사진은 없음(comparison.md 5-3, 6)')},
+        'B08_Baeyang': {1: dict(use='보행 (유리문)', use_source='사용자 제공 거리뷰 4(2026-06 촬영)', use_conf='관측 (86길 끝 정면에 파란 틀 유리문. 차량 출입구는 보이지 않음)',
+                                floor='B3', floor_conf='추정 (문 앞 지형 10.3 = B3 바닥 10.3)', note='북서측, 86길 끝. 길 높이(B3)의 보행 유리문(2026-12-14: 이전 "차량 진입"을 고침)')},
     }
     for i, u in UPD.get(s['code'], {}).items():
         e['entrances'][i] = dict(e['entrances'][i], **u)
