@@ -115,7 +115,10 @@ namespace MakeSchool.Tests
             Assert.IsNotNull(prefab);
             var groups = prefab.GetComponentsInChildren<LODGroup>();
             Assert.Greater(groups.Length, 0, "청크 LODGroup");
-            Assert.AreEqual(groups.Length, prefab.transform.childCount, "루트 자식은 모두 청크");
+            Assert.AreEqual(groups.Length, prefab.GetComponentsInChildren<Transform>().Count(x => x.name.StartsWith("SurrChunk_")), "청크마다 LODGroup");
+            var villas = prefab.transform.Find("Villas_Procedural");
+            Assert.IsNotNull(villas, "절차 빌라는 따로 묶음(나중에 다른 자료로 바꿀 수 있게)");
+            Assert.Greater(villas.GetComponentsInChildren<LODGroup>().Length, 0);
             var mats = prefab.GetComponentsInChildren<MeshRenderer>().SelectMany(r => r.sharedMaterials).Distinct().ToList();
             Assert.AreEqual(1, mats.Count, "재질 1개");
             foreach (var g in groups)

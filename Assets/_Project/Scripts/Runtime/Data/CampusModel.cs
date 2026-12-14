@@ -176,6 +176,10 @@ namespace MakeSchool.Data
         public string id, name, kind, role, heightSource;
         public List<Vector2> footprint = new();
         public float heightM = float.NaN; public float levels = float.NaN;
+        /// <summary>30단계: 생성 출처. "osm"(OSM·P0 자료) / "procedural_villa"(OSM에 빠진 빌라 지역을 채운 절차 생성, 추정 — 다른 자료가 오면 이것만 바꿈).</summary>
+        public string origin = "osm";
+        /// <summary>P0 neighborhood.json ground_y(SRTM, ±5 m). 쓰지 않고 비교용으로만 둠(모델 지형·원경 고리 높이에 앉힘).</summary>
+        public float p0GroundY = float.NaN;
     }
 
     [Serializable]

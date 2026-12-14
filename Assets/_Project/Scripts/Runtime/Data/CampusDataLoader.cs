@@ -409,6 +409,31 @@ namespace MakeSchool.Data
 
         // ------------------------------------------------------------------ helpers
 
+        /// <summary>
+        /// 30단계: P0 neighborhood.json(반경 800 m OSM 건물, 높이 규칙: OSM height → 층수 × 3 m → 유형 기본값(추정)).
+        /// campus_local surrounding_buildings와 osm_id가 같은 것은 이것으로 바꾸고(높이가 채워짐), 없는 것은 더한다. 손배치 이웃 건물(neighbor)은 그대로.
+        /// </summary>
+        public static (int replaced, int added) ParseNeighborhood(string json, CampusModel m)
+        {
+            var root = JObject.Parse(json);
+            var byId = new Dictionary<string, int>();
+            for (int i = 0; i < m.surroundings.Count; i++)
+                if (!string.IsNullOrEmpty(m.surroundings[i].id) && m.surroundings[i].role != "neighbor") byId[m.surroundings[i].id] = i;
+            int rep = 0, add = 0;
+            foreach (JObject b in Arr(root, "buildings"))
+            {
+                var spec = new SurroundingSpec
+                {
+                    id = S(b, "osm_id"), name = S(b, "name"), kind = S(b, "kind"), role = "neighborhood",
+                    heightSource = "neighborhood.json " + (S(b, "height_conf") ?? ""),
+                    footprint = Pts(b["footprint"]), heightM = F(b, "height_m"), levels = F(b, "levels"), p0GroundY = F(b, "ground_y"), origin = "osm",
+                };
+                if (spec.id != null && byId.TryGetValue(spec.id, out int at)) { m.surroundings[at] = spec; rep++; }
+                else { m.surroundings.Add(spec); add++; }
+            }
+            return (rep, add);
+        }
+
         static IEnumerable<JToken> Arr(JObject o, string name) => (o?[name] as JArray) ?? new JArray();
 
         static string S(JObject o, params string[] names)
