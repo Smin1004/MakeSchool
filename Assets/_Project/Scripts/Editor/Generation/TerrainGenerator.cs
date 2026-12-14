@@ -60,7 +60,7 @@ namespace MakeSchool.EditorTools.Generation
                 var go = new GameObject(ring.name);
                 go.transform.SetParent(root.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = ring;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = GreyboxMaterials.GroundForest; // 29단계: 원경 산은 숲 색 + 안개(브레인)
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = FarRingMaterial(); // 30단계: 높이로 시가지 회색 ↔ 숲 색(임시, 추정), 재질 1개
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 log.Add(rlog);
             }
@@ -159,6 +159,8 @@ namespace MakeSchool.EditorTools.Generation
             var cfg = (Newtonsoft.Json.Linq.JObject)CampusLighting.Cfg()["far_ring"];
             var ds = cfg["distances_m"].Select(x => (float)x).ToArray();
             float bFrom = (float)cfg["blend_from_m"], bTo = (float)cfg["blend_to_m"], rim = (float)cfg["rim_rise_m"];
+            // 30단계 임시 피복(추정): 해발 urban_below_elev_m 아래는 시가지 회색, 위는 숲 색. cover_blend_m에 걸쳐 섞음. UV v = 그 비율(가로 그러데이션 텍스처)
+            float datum = CampusGeo.DatumM, coverLo = (float)cfg["urban_below_elev_m"] - datum - (float)cfg["cover_blend_m"] / 2, coverHi = coverLo + (float)cfg["cover_blend_m"];
             var far = FarGrid.Load();
             var edge = new List<Vector2>();
             for (float x = x0; x < x1; x += Cell) edge.Add(new Vector2(x, z0));
@@ -182,7 +184,7 @@ namespace MakeSchool.EditorTools.Generation
                     if (k == ds.Length - 1) y += rim; else maxY = Mathf.Max(maxY, y);
                     if (k == 1) maxStep = Mathf.Max(maxStep, Mathf.Abs(y - h0[i]));
                     ring.Add((v.Count, i));
-                    v.Add(new Vector3(p.x, y, p.y)); uv.Add(p);
+                    v.Add(new Vector3(p.x, y, p.y)); uv.Add(new Vector2(0.5f, Mathf.Lerp(0.03f, 0.97f, Mathf.InverseLerp(coverLo, coverHi, y))));
                     nrm.Add(k == 0 ? new Vector3(t.Height(p.x - Cell, p.y) - t.Height(p.x + Cell, p.y), 2 * Cell, t.Height(p.x, p.y - Cell) - t.Height(p.x, p.y + Cell)).normalized : Vector3.up);
                 }
                 rings.Add(ring);
@@ -213,6 +215,30 @@ namespace MakeSchool.EditorTools.Generation
             log = far == null ? "경고: terrain_far.json 없음 — 원경 고리를 가장자리 높이로 평평하게"
                 : $"원경 지형(29단계): terrain_far.json(SRTM GL1 300 m 격자, 퍼블릭 도메인)으로 고리 {ds.Length}개·꼭짓점 {v.Count}개·삼각형 {tri.Count / 3}개 메시 1개, 지구 곡률·굴절 강하(15 km에서 {FarGrid.Drop(15000):0.0} m) 뺌, 중심 {bFrom}~{bTo} m에서 캠퍼스 지형 가장자리 높이와 섞음(첫 고리 30 m 높이차 최대 {maxStep:0.00} m), 최고 Y {maxY:0}, 맨 바깥 +{rim} m(안개 속, 하늘 아래 반구 가림)";
             return mesh;
+        }
+
+        public const string FarCoverPng = ProjectPaths.Environment + "/Terrain/FarRing_Cover.png";
+
+        /// <summary>30단계: 원경 고리 재질 1개. 4×32 텍스처 아래 = 시가지 회색(GroundUrban 색), 위 = 숲 색(GroundForest 색). 토지피복 자료 전 임시(추정).</summary>
+        public static Material FarRingMaterial()
+        {
+            Color lo = new(0.50f, 0.50f, 0.48f), hi = new(0.31f, 0.33f, 0.20f);
+            var tex = new Texture2D(4, 32, TextureFormat.RGBA32, false);
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 4; x++) tex.SetPixel(x, y, Color.Lerp(lo, hi, Mathf.SmoothStep(0, 1, (y + 0.5f) / 32f)));
+            tex.Apply();
+            string full = System.IO.Path.Combine(ProjectPaths.RepoRoot, FarCoverPng); var bytes = tex.EncodeToPNG(); Object.DestroyImmediate(tex);
+            ProjectPaths.EnsureFolder(ProjectPaths.Environment + "/Terrain");
+            if (!System.IO.File.Exists(full) || !System.IO.File.ReadAllBytes(full).SequenceEqual(bytes)) System.IO.File.WriteAllBytes(full, bytes);
+            AssetDatabase.ImportAsset(FarCoverPng, ImportAssetOptions.ForceUpdate);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(FarCoverPng);
+            if (ti != null && (ti.mipmapEnabled || ti.wrapMode != TextureWrapMode.Clamp || ti.textureCompression != TextureImporterCompression.Uncompressed))
+            { ti.mipmapEnabled = false; ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Bilinear; ti.textureCompression = TextureImporterCompression.Uncompressed; ti.sRGBTexture = true; ti.SaveAndReimport(); }
+            var t2 = AssetDatabase.LoadAssetAtPath<Texture2D>(FarCoverPng);
+            var m = GreyboxMaterials.Get("FarRingCover", Color.white, 0.05f, kind: "none");
+            m.SetTexture("_BaseMap", t2); m.mainTexture = t2; m.SetTextureScale("_BaseMap", Vector2.one); m.SetTextureOffset("_BaseMap", Vector2.zero); m.SetColor("_BaseColor", Color.white);
+            if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null); m.DisableKeyword("_NORMALMAP");
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         /// <summary>P0 terrain_far.json 격자(Y = 해발 − 40). 격자 밖은 가장자리 값.</summary>
@@ -401,6 +427,14 @@ namespace MakeSchool.EditorTools.Generation
 
         // ---------------------------------------------------------------- 주변 블록
 
+        /// <summary>
+        /// 30단계 주변 시가지 대량 경로: 건물을 ChunkM m 격자(중심점 기준)로 묶어 청크마다 LODGroup 하나.
+        ///  LOD0 = 창 격자 아틀라스(27단계), LOD1 = 단색 상자(그림자 드리움), LOD2 = 같은 단색 상자(그림자 안 드리움). 재질은 아틀라스 1개.
+        ///  전환 거리(청크 중심까지, 추정): LodPlainM m 밖 단색, LodNoShadowM m 밖 그림자 off. LODGroup은 화면 높이 비율로 바뀌므로
+        ///  size·시야각 60°·품질 lodBias로 그 거리에 맞는 비율을 계산해 넣는다(시야각이 다른 캡처에서는 조금 달라짐).
+        /// </summary>
+        public const float ChunkM = 200f, LodPlainM = 300f, LodNoShadowM = 600f;
+
         public static List<string> GenerateSurroundings(CampusModel model, TerrainModel t)
         {
             var log = new List<string>();
@@ -408,35 +442,58 @@ namespace MakeSchool.EditorTools.Generation
             var bundle = BuildingGenerator.LoadOrCreateBundle(SurrMeshes);
             var root = new GameObject("Surroundings");
             var meshes = new List<Mesh>();
-            int made = 0, skipped = 0; var floorsLog = new List<string>(); int[] perColor = new int[4];
+            int made = 0, skipped = 0, tris0 = 0, tris1 = 0;
             var atlasMat = SurroundingFacade.Material();
+            var chunks = new Dictionary<(int, int), List<(SurroundingSpec s, List<Vector2> poly, float baseY)>>();
             foreach (var s in model.surroundings)
             {
                 if (float.IsNaN(s.heightM) || s.heightM <= 0 || s.footprint.Count < 3) { skipped++; continue; }
-                var poly = Polygon2D.Clean(s.footprint);
+                var poly = Polygon2D.Clean(s.footprint); if (poly.Count < 3) { skipped++; continue; }
                 float baseY = float.MaxValue;
                 foreach (var p in poly) baseY = Mathf.Min(baseY, t.SurfaceHeight(p.x, p.y));
                 var c = Polygon2D.Centroid(poly);
-                var mb = new MeshBuilder(1) { origin = new Vector3(c.x, baseY, c.y) };
-                // 27단계: 창 격자 아틀라스(추정) — 변마다 3 m 칸 × 층
-                var fi = SurroundingFacade.Build(mb, 0, s, poly, baseY, baseY + s.heightM);
-                perColor[fi.col]++; floorsLog.Add($"{fi.floors}층({fi.floorM:0.0} m)");
-                string nm = $"{(string.IsNullOrEmpty(s.name) ? "bld" : s.name)}_{s.id.Replace('/', '_')}";
-                var mesh = mb.ToMesh(nm); meshes.Add(mesh);
-                var go = new GameObject(nm);
-                go.transform.SetParent(root.transform, false);
-                go.transform.position = new Vector3(c.x, baseY, c.y);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterial = atlasMat;
-                GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
-                made++;
+                var key = (Mathf.FloorToInt(c.x / ChunkM), Mathf.FloorToInt(c.y / ChunkM));
+                if (!chunks.TryGetValue(key, out var list)) chunks[key] = list = new();
+                list.Add((s, poly, baseY)); made++;
+            }
+            // 화면 높이 비율 = size / (2·d·tan(시야각/2)) × lodBias
+            const float Size = 100f; float k = Size * QualitySettings.lodBias / (2f * Mathf.Tan(30f * Mathf.Deg2Rad));
+            float h1 = k / LodPlainM, h2 = k / LodNoShadowM;
+            foreach (var kv in chunks.OrderBy(q => q.Key.Item2).ThenBy(q => q.Key.Item1))
+            {
+                var cen = new Vector2((kv.Key.Item1 + 0.5f) * ChunkM, (kv.Key.Item2 + 0.5f) * ChunkM);
+                float gy = t.SurfaceHeight(cen.x, cen.y); if (float.IsNaN(gy)) gy = 0;
+                var origin = new Vector3(cen.x, 0, cen.y);
+                var mb0 = new MeshBuilder(1) { origin = origin }; var mb1 = new MeshBuilder(1) { origin = origin };
+                foreach (var (s, poly, baseY) in kv.Value)
+                {
+                    SurroundingFacade.Build(mb0, 0, s, poly, baseY, baseY + s.heightM);
+                    SurroundingFacade.BuildPlain(mb1, 0, s, poly, baseY, baseY + s.heightM);
+                }
+                string nm = $"SurrChunk_{kv.Key.Item1}_{kv.Key.Item2}";
+                var m0 = mb0.ToMesh(nm + "_LOD0"); var m1 = mb1.ToMesh(nm + "_LOD1");
+                meshes.Add(m0); meshes.Add(m1); tris0 += m0.triangles.Length / 3; tris1 += m1.triangles.Length / 3;
+                var go = new GameObject(nm); go.transform.SetParent(root.transform, false); go.transform.position = origin;
+                Renderer Part(string n, Mesh mesh, bool shadow)
+                {
+                    var g = new GameObject(n); g.transform.SetParent(go.transform, false);
+                    g.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = atlasMat;
+                    r.shadowCastingMode = shadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+                    GameObjectUtility.SetStaticEditorFlags(g, StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ContributeGI);
+                    return r;
+                }
+                var lg = go.AddComponent<LODGroup>();
+                lg.localReferencePoint = new Vector3(0, gy, 0); lg.size = Size;
+                lg.SetLODs(new[] { new LOD(h1, new[] { Part("LOD0", m0, true) }), new LOD(h2, new[] { Part("LOD1", m1, true) }), new LOD(0f, new[] { Part("LOD2", m1, false) }) });
+                lg.fadeMode = LODFadeMode.None;
             }
             BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
             AssetDatabase.SaveAssets();
             PrefabUtility.SaveAsPrefabAsset(root, SurrPrefab);
             Object.DestroyImmediate(root);
             log.Add($"주변 블록: OSM 높이 있는 {made}동 생성, 높이 없는 {skipped}동은 지어내지 않고 생략");
-            log.Add($"주변 블록 외벽(27단계, 추정): 창 격자 아틀라스 1장·재질 1개. 칸 폭 {SurroundingFacade.BayM:0} m × 층 높이(OSM 높이/levels, 없으면 {SurroundingFacade.FloorM:0} m), 벽색 4종 고정 시드(건물 수 {string.Join("/", perColor)}). 층수: {string.Join(", ", floorsLog)}");
+            log.Add($"주변 시가지 경로(30단계, 추정): {ChunkM:0} m 청크 {chunks.Count}개(LODGroup), 재질 1개(창 격자 아틀라스). LOD0 창 무늬 삼각형 {tris0}개, LOD1·2 단색 상자 {tris1}개. 청크 중심 {LodPlainM:0} m 밖 단색, {LodNoShadowM:0} m 밖 그림자 off(시야각 60°, lodBias {QualitySettings.lodBias} 기준 화면 비율 {h1:0.000}·{h2:0.000})");
             return log;
         }
     }
