@@ -81,6 +81,14 @@ namespace MakeSchool.Validation
             {
                 cam.transform.SetPositionAndRotation(v.pos, Quaternion.Euler(v.euler));
                 yield return new WaitForSecondsRealtime(Warmup);
+                // -hudshot <파일>: 첫 시점에서 HUD(OnGUI)까지 든 화면을 한 장 저장(32단계, 측정 전)
+                int hs = System.Array.IndexOf(args, "-hudshot");
+                if (hs >= 0 && hs + 1 < args.Length && v.name == views[0].name)
+                {
+                    ScreenCapture.CaptureScreenshot(args[hs + 1]);
+                    for (int k = 0; k < 3; k++) yield return new WaitForEndOfFrame();
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
                 var rec = new[] { "Draw Calls Count", "Batches Count", "SetPass Calls Count", "Triangles Count" }
                     .Select(n => ProfilerRecorder.StartNew(ProfilerCategory.Render, n, 1)).ToArray();
                 var sums = new double[rec.Length]; var counts = new int[rec.Length]; var ms = new List<float>();

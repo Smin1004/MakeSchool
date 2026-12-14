@@ -941,3 +941,15 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - 화면 위 건물 이름 HUD는 4부(ExplorationHUD 한 파일이라 같이 커밋).
 - 캡처: Docs/P1/screenshots/sign_*.png(8동). 세종관 글자는 커져서 위층 창 띠에 걸침(자리는 자료값 그대로).
 - 같은 커밋의 건물 외관 프리팹·메시에는 2부의 난간 BoxCollider도 들어 있음(같은 생성에서 나옴).
+
+### 32단계 4부: 조작키·건물 이름 HUD (사용자 지시)
+- ExplorationHUD:
+  - 왼쪽 아래 조작키 상자(항상 표시): W A S D 걷기, Shift 달리기, 마우스 둘러보기(화면 클릭: 마우스 잡기), Space 점프, E 문, M 지도, F 비행(비행 중 E 위 · Q 아래), Esc 마우스 풀기, Alt+F4 끝내기. 키는 FirstPersonController·Interactor·HUD의 실제 키와 같음(HudTests.ControlsListEveryKey).
+  - 글자 15 px, 반투명 어두운 바탕(0.55). 줄 높이는 한글이 든 글자의 실제 높이로 잼(lineHeight만 쓰면 한글 아래가 잘렸음).
+  - 화면 위 건물 이름: 34 px 굵게, 그림자, 글자 폭에 맞춘 반투명 바탕(0.62).
+  - 크기는 1080p 기준이고 화면 높이에 비례(최소 0.75배). 이름 상자(위 가운데)·지도(오른쪽 위)와 겹치지 않음.
+- PerfProbe `-hudshot <파일>`: 빌드 실행 중 첫 시점에서 HUD까지 든 화면 한 장. 결과: Docs/P1/screenshots/hud_gate.png(정문, 1920×1080).
+- 3부 보완: 사진 글자 색이 대비 4.5:1에 못 미치고 밝은색·짙은색 어느 쪽도 4.5:1이 안 되면, 관측 색의 밝음·어두움 쪽을 지킴(도서관: 흰 글자 그대로, #F4F4F1, 3.9:1).
+
+### 32단계 우선순위 (사용자 지시)
+- 실내보다 외관. 실내는 지금 것을 유지만 하고(검사 통과·깨진 곳 고치기) 새 기능을 늘리지 않음. 새 작업은 외관·옥외 시설·걷기에.

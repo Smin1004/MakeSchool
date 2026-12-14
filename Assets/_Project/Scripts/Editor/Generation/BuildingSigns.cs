@@ -119,6 +119,9 @@ namespace MakeSchool.EditorTools.Generation
                     var lm = FacadeConfig.Hex((string)Cfg["low_contrast_color"]);
                     var dk = Cfg["high_contrast_dark"] != null ? FacadeConfig.Hex((string)Cfg["high_contrast_dark"]) : lm;
                     var pick = Contrast(dk, wc) > Contrast(lm, wc) ? dk : lm;
+                    // 둘 다 기준에 못 미치면 관측 색의 밝음·어두움 쪽을 지킨다(작은 대비 차이로 관측과 반대 색이 되지 않게)
+                    if (Mathf.Max(Contrast(dk, wc), Contrast(lm, wc)) < D("min_contrast_ratio"))
+                        pick = Contrast(col, Color.black) > Contrast(col, Color.white) ? lm : dk;
                     colWhy += $" → 벽 #{ColorUtility.ToHtmlStringRGB(wc)}과 대비 {ratio:0.0}:1 < {D("min_contrast_ratio")}:1이라 #{ColorUtility.ToHtmlStringRGB(pick)}(추정, 대비 {Contrast(pick, wc):0.0}:1)";
                     col = pick;
                 }

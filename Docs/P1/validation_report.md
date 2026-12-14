@@ -1306,7 +1306,7 @@ B07_Library: 삼각형 LOD0 24980 / LOD1 5602 / LOD2 196, 관측 입면을 적�
   B07_Library 캐노피: 출입구 0 (0.2, -79.0) 문 점 (0.2, -79.0, door_*) → B07_Library#cylinder 변 8 문 위 (폭 2.76 m, 깊이 1.50 m, 추정)
   B07_Library 외벽 재질(P0 facade_materials 50474dd): N painted_concrete→painted_concrete(관측), E painted_concrete→painted_concrete(추정), S painted_concrete→painted_concrete(추정), W painted_concrete→painted_concrete(추정)
   B07_Library 외관 디테일(추정): 파라펫 캡 2블록, 옥탑 문 2, 환기구 2, 실외기 6대, 물탱크 1, 걸레받이 약 133 m
-  B07_Library 간판: 글자 '도서관'(공식 명칭; 사진 글자 3자는 판독 불가) / 자리: 원통 N쪽 원호(반지름 5.4 m), 윗끝 61.4에서 1 m 아래(관측·추정 (사진 비율로 본 값, 원근 보정 없음)), 가로 가운데(위치 문장 "원통 계단실 맨 위 띠(띠창 위)"에서 추정) / 글자 높이 1.8 m·자간·두께 0.06 m·벽에서 0.08 m는 추정(임시) / 색 "흰 글자" → '흰' #F1F1EE(추정) → 벽 #6E7C8A과 대비 3.8:1 < 4.5:1이라 #1B1E23(추정, 대비 3.9:1) / 근거 https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205943392100.jpg
+  B07_Library 간판: 글자 '도서관'(공식 명칭; 사진 글자 3자는 판독 불가) / 자리: 원통 N쪽 원호(반지름 5.4 m), 윗끝 61.4에서 1 m 아래(관측·추정 (사진 비율로 본 값, 원근 보정 없음)), 가로 가운데(위치 문장 "원통 계단실 맨 위 띠(띠창 위)"에서 추정) / 글자 높이 1.8 m·자간·두께 0.06 m·벽에서 0.08 m는 추정(임시) / 색 "흰 글자" → '흰' #F1F1EE(추정) → 벽 #6E7C8A과 대비 3.8:1 < 4.5:1이라 #F4F4F1(추정, 대비 3.9:1) / 근거 https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705205943392100.jpg
   B07_Library B07_Library#53: 보류(hold) → 매스 생성 안 함. 원통을 가로지르는 폭 약 3 m, 주 지붕보다 12.3 m 높은 띠. 공식 사진과 항공사진에 모두 보이지 않아 모형 오류일 수 있음(정체 미확인, 삭제하지 않고 보류)
   B07_Library 창 안쪽 가짜 실내(추정): 유리 재질 1종, 방 높이 3.65 m(주 블록 B07_Library#31 층고), 바닥 기준 16.40
 B08_Baeyang: 삼각형 LOD0 21508 / LOD1 6944 / LOD2 988, 관측 입면을 적용한 벽 28개(색만 포함), 창 138개(벽에 들인 창 130개) → Assets/_Project/Buildings/B08_Baeyang/Prefabs/B08_Baeyang_Exterior.prefab
