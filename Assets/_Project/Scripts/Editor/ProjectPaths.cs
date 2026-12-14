@@ -10,6 +10,7 @@ namespace MakeSchool.EditorTools
         public const string Root = "Assets/_Project";
         public const string Data = Root + "/Data";
         public const string CampusJson = Data + "/campus_local.json";
+        public const string NeighborhoodJson = Data + "/neighborhood.json";
         public const string VWorldJson = Data + "/vworld_measurements.json";
         public const string DemJson = Data + "/terrain_dem30m.json";
         public const string EnvironmentJson = Data + "/environment.json";

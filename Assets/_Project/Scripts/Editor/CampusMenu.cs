@@ -175,6 +175,12 @@ namespace MakeSchool.EditorTools
             string c = Read(ProjectPaths.CampusJson);
             if (c == null) throw new FileNotFoundException("campus_local.json 없음. 메뉴 '1 데이터 가져오기'를 먼저 실행하세요.", ProjectPaths.CampusJson);
             var m = CampusDataLoader.Load(c, Read(ProjectPaths.VWorldJson), Read(ProjectPaths.DemJson), Read(ProjectPaths.EnvironmentJson));
+            string nbh = Read(ProjectPaths.NeighborhoodJson);
+            if (nbh != null)
+            {
+                var (rep, add) = CampusDataLoader.ParseNeighborhood(nbh, m);
+                m.warnings.Add($"neighborhood.json(30단계): 주변 건물 {rep}동 바꿈·{add}동 더함(OSM 반경 800 m, 높이 규칙 포함)");
+            }
             string views = Read(ProjectPaths.CompareViewsJson);
             if (views != null)
                 foreach (Newtonsoft.Json.Linq.JObject v in Newtonsoft.Json.Linq.JObject.Parse(views)["views"])
