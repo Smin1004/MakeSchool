@@ -45,6 +45,11 @@ namespace MakeSchool.EditorTools.Validation
             files.Add(FirstPerson(new Vector3(-150, 90, 140), new Vector3(25, 135, 0), "aerial_northwest.png", 50));
             files.Add(FirstPerson(Eye(0f, -20f), new Vector3(-25, 20, 0), "fp_playground_sky.png")); // 24단계 구름층 확인
             files.Add(FirstPerson(new Vector3(30, 75, 30), new Vector3(22, 233, 0), "aerial_west_apartments.png", 50)); // 27단계 주변 아파트 창 격자
+            // 28단계: 대계단(아래에서 위 끝 쪽), 흥학관 테라스(테라스 위 눈높이, 동쪽 브리지 방향), 브리지 안(호천관 쪽 끝에서 남쪽), 거리뷰 2 자리에서 올려다봄
+            files.Add(FirstPerson(Eye(10.5f, 88.2f), new Vector3(-6, 112, 0), "fp_grand_stair.png", 75));
+            files.Add(FirstPerson(new Vector3(30f, 11.3f + 1.6f, 66.8f), new Vector3(0, 85, 0), "fp_heunghak_terrace.png", 75, occlusion: false));
+            files.Add(FirstPerson(new Vector3(44.2f, 10.65f + 1.6f, 84.3f), new Vector3(3, 180, 0), "fp_bridge_inside.png", 75, occlusion: false));
+            files.Add(FirstPerson(new Vector3(2.0f, 2.1f, 87f), new Vector3(-22, 100, 0), "fp_sv2_lookup.png", 75));
             // 22단계 건물명 간판: 간판마다 벽 앞 25 m, 간판보다 4 m 아래에서 올려다봄
             foreach (var sg in MakeSchool.EditorTools.Generation.BuildingSigns.Last.Values.OrderBy(x => x.code))
             {

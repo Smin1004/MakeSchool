@@ -159,6 +159,7 @@ namespace MakeSchool.EditorTools.Generation
                 }
                 nStairs++;
             }
+            TerraceBridge.AddLanding(m, t);
             t.log.Add($"옥외 높이차(28단계, P0 outdoor_stairs.json 우선, 분류 규칙 추정): 계단 {nStairs}곳(environment.json과 같은 id {replaced}곳은 이 자료로 바꿈), 경사로 {nRamps}곳(지형 그대로 + 난간벽·난간), 그대로 경사면 {nSurface}곳(기울기 8% 이하)"
                 + (skipped.Count > 0 ? $", 뺌: {string.Join(", ", skipped)}" : "")
                 + (snapped.Count > 0 ? $". 끝 높이를 걷는 땅에 맞춤(자료→생성): {string.Join(", ", snapped)}" : "")

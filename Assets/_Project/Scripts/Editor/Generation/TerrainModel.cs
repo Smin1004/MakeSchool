@@ -282,6 +282,9 @@ namespace MakeSchool.EditorTools.Generation
             var raw = new float[n]; var valid = new float[n]; var w = new float[n]; var cap = new float[n];
             var obs = controls.Take(observedCount).Select(c => new Vector2(c.x, c.z)).ToList();
             var doors = m.buildings.SelectMany(b => b.entrances).Where(e => !e.IsCandidate).Select(e => e.pos).ToList();
+            // 28단계 건물 앞 포장: 땅에 닿는 블록 외곽선 3 m 안은 그 블록의 층 바닥 중 지형과 1 m 안의 높이로 평평하게(5 m까지 줄어듦, 추정)
+            var aprons = m.buildings.SelectMany(b => b.blocks.Where(k => !MakeSchool.EditorTools.Validation.SupportCheck.IsElevated(b, k) && k.Outline().Count >= 3).Select(k => (o: k.Outline(), lv: k.FloorLevels()))).ToList();
+            var apron = new float[n]; var apronW = new float[n];
             for (int iz = 0; iz < _pnz; iz++)
                 for (int ix = 0; ix < _pnx; ix++)
                 {
@@ -294,8 +297,15 @@ namespace MakeSchool.EditorTools.Generation
                             if (p.x < Mathf.Min(a.x, b.x) - half - reach || p.x > Mathf.Max(a.x, b.x) + half + reach || p.y < Mathf.Min(a.y, b.y) - half - reach || p.y > Mathf.Max(a.y, b.y) + half + reach) continue;
                             edge = Mathf.Min(edge, Polygon2D.DistanceToSegment(p, a, b) - half);
                         }
-                    if (edge > reach + 2 * paths.smoothR) { raw[i] = 0; valid[i] = 0; w[i] = 0; continue; } // 띠에서 멀어 필터에 안 쓰임
+                    float bd = float.MaxValue; List<float> blv = null;
+                    foreach (var (o, lv) in aprons) { float dd0 = Polygon2D.Contains(o, p) ? 0 : Polygon2D.DistanceToEdges(o, p); if (dd0 < bd) { bd = dd0; blv = lv; } }
+                    if (edge > reach + 2 * paths.smoothR && bd > 5f) { raw[i] = 0; valid[i] = 0; w[i] = 0; continue; } // 띠에서 멀어 필터에 안 쓰임
                     raw[i] = RawHeight(p.x, p.y);
+                    if (bd > 0 && bd <= 5f && blv != null && blv.Count > 0)
+                    {
+                        float fl = blv.OrderBy(y => Mathf.Abs(y - raw[i])).First(), diff = Mathf.Abs(fl - raw[i]);
+                        apron[i] = fl; apronW[i] = Mathf.Clamp01((5f - bd) / 2f) * Mathf.Clamp01((1f - diff) / 0.4f);
+                    }
                     bool inPlatform = TryPlatform(p, out _) || platforms.Any(pl => Polygon2D.DistanceToEdges(pl.poly, p) < 1.5f);
                     bool nearStair = stairs.Any(s => s.Local(p, 1.5f, out _, out _));
                     valid[i] = inPlatform || nearStair ? 0 : 1;
@@ -318,6 +328,21 @@ namespace MakeSchool.EditorTools.Generation
             for (int pass = 0; pass < 2; pass++) { Box(num, R); Box(den, R); }
             _pave = new float[n];
             for (int i = 0; i < n; i++) _pave[i] = den[i] > 1e-4f ? num[i] / den[i] : raw[i];
+            // 건물 앞 평평하게: 관측점 1.5 m 안은 그대로, 단·계단 근처도 그대로
+            int aproned = 0; float apronMax = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if (apronW[i] <= 0) continue;
+                var p = new Vector2(_px0 + i % _pnx, _pz0 + i / _pnx);
+                if (TryPlatform(p, out _) || stairs.Any(st => st.Local(p, 1.5f, out _, out _))) continue;
+                float dObs = obs.Count > 0 ? obs.Min(o => (o - p).magnitude) : float.MaxValue;
+                float aw = apronW[i] * Mathf.Clamp01((dObs - 1.5f) / 2f); if (aw <= 0) continue;
+                float cur = w[i] > 0 ? raw[i] + Mathf.Clamp(_pave[i] - raw[i], -cap[i], cap[i]) * w[i] : raw[i];
+                float target = Mathf.Lerp(cur, apron[i], aw);
+                _pave[i] = target; w[i] = 1; cap[i] = Mathf.Max(cap[i], Mathf.Abs(target - raw[i]) + 0.01f);
+                aproned++; apronMax = Mathf.Max(apronMax, Mathf.Abs(target - raw[i]));
+            }
+            log.Add($"건물 앞 포장(28단계, 추정): 땅에 닿는 블록 외곽선 3 m 안 격자 {aproned}개를 지형과 1 m 안의 층 바닥 높이로 평평하게(5 m까지 줄어듦, 관측점 1.5 m·단·계단 근처 제외). 최대 높이 변화 {apronMax:0.00} m");
             _paveW = w; _paveCap = cap;
             int capped = 0, farNodes = 0;
             for (int i = 0; i < n; i++) if (w[i] > 0) { paveNodes++; float d = Mathf.Abs(_pave[i] - raw[i]); if (d > cap[i]) capped++; if (cap[i] > paths.smoothMaxShift) farNodes++; paveMaxShift = Mathf.Max(paveMaxShift, Mathf.Min(d, cap[i]) * w[i]); }

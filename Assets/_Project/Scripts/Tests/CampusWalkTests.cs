@@ -56,7 +56,8 @@ namespace MakeSchool.Tests
                 if (pts[0].y > pts[pts.Count - 1].y) pts.Reverse();
                 Vector3 d0 = pts[1] - pts[0]; d0.y = 0;
                 Vector3 start = pts[0] - d0.normalized;
-                Assert.IsTrue(Physics.Raycast(new Vector3(start.x, 200, start.z), Vector3.down, out var hit, 300f));
+                // 28단계: 계단 위로 브리지가 지나갈 수 있어 계단 아래 끝 2 m 위에서 쏜다
+                Assert.IsTrue(Physics.Raycast(new Vector3(start.x, pts[0].y + 2f, start.z), Vector3.down, out var hit, 10f));
                 cc.enabled = false; fp.transform.position = hit.point + Vector3.up * 0.1f; cc.enabled = true;
                 Physics.SyncTransforms();
                 for (int i = 0; i + 1 < pts.Count; i++)
@@ -137,6 +138,44 @@ namespace MakeSchool.Tests
             Directory.CreateDirectory("Docs/P1");
             File.WriteAllText("Docs/P1/walk_test.md", sb.ToString(), new UTF8Encoding(false));
             Assert.AreEqual(0, failed, $"{data.routes.Count}개 경로 중 {failed}개 막힘 (Docs/P1/walk_test.md)");
+        }
+
+        [System.Serializable] class SvPt { public float x, y, z; }
+        [System.Serializable] class SvItem { public string id; public SvPt[] points; public float north_floor_y, south_floor_y; }
+        [System.Serializable] class SvFile { public SvItem[] items; }
+
+        /// <summary>28단계: 호천관 4층 쪽 브리지 끝 → 브리지 → 흥학관 테라스(서쪽으로 10 m). 호천관 실내 문은 아직 없어 브리지 북쪽 끝 안에서 출발.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator WalksAcrossBridgeToTerrace()
+        {
+            var f = JsonUtility.FromJson<SvFile>(File.ReadAllText("Assets/_Project/Data/streetview_features.json"));
+            var br = System.Array.Find(f.items, i => i.id == "feature/glass_bridge");
+            if (br == null) Assert.Ignore("feature/glass_bridge 없음");
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(Scene,
+                new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
+            yield return null;
+            foreach (var st in Object.FindObjectsByType<MakeSchool.Interiors.InteriorStreamer>(FindObjectsSortMode.None)) st.enabled = false;
+            var fp = Object.FindFirstObjectByType<FirstPersonController>(); fp.enabled = false;
+            var cc = fp.GetComponent<CharacterController>();
+            Vector2 a = new(br.points[0].x, br.points[0].z), b = new(br.points[1].x, br.points[1].z);
+            if (a.y < b.y) (a, b) = (b, a); // a = 북쪽(호천관)
+            Vector2 d = (b - a).normalized;
+            var start = a + d * 1.2f;
+            cc.enabled = false; fp.transform.position = new Vector3(start.x, br.north_floor_y + 0.2f, start.y); cc.enabled = true;
+            Physics.SyncTransforms();
+            // 브리지 남쪽 끝 너머 1.5 m(테라스 위), 그다음 테라스를 따라 서쪽 10 m
+            var p1 = b + d * 1.5f; var p2 = p1 + new Vector2(-10f, 0.9f);
+            foreach (var t in new[] { p1, p2 })
+            {
+                float time = 0;
+                while (new Vector2(t.x - fp.transform.position.x, t.y - fp.transform.position.z).magnitude > 0.2f && time < 30f)
+                {
+                    fp.transform.rotation = Quaternion.LookRotation(new Vector3(t.x - fp.transform.position.x, 0, t.y - fp.transform.position.z));
+                    fp.Step(new Vector2(0, 1), false, false, 1f / 60f); time += 1f / 60f;
+                }
+                Assert.Less(time, 30f, $"브리지·테라스에서 막힘: {fp.transform.position} → ({t.x:0.0}, {t.y:0.0})");
+                Assert.AreEqual(br.south_floor_y, fp.transform.position.y, 0.4f, $"테라스 높이가 아님: {fp.transform.position}");
+            }
         }
     }
 }

@@ -199,6 +199,7 @@ namespace MakeSchool.EditorTools.Generation
                     foreach (var kv in found)
                     {
                         var fb = new FacadeBuilder(fm, subs[kv.Key].g, subs[kv.Key].f);
+                        if (terrain != null && !SupportCheck.IsElevated(b, k)) fb.Ground = (p, q) => GroundAlong(terrain, p, q);
                         if (kv.Key == -2)
                             for (int i = 0; i < outline.Count; i++) fb.Wall(k, kv.Value, outline[i], outline[(i + 1) % outline.Count], y => 0, res.notes, true);
                         else
@@ -438,6 +439,7 @@ namespace MakeSchool.EditorTools.Generation
             {
                 var e = b.entrances[i];
                 if (e.IsCandidate) continue;
+                if (e.IsVehicle) { res.notes.Add($"문: 출입구 {i} ({e.pos.x:0.0}, {e.pos.y:0.0})는 차량 출입구(use: {e.use}) → 보행 문 없음, 주차장 개구부는 StreetFeatures"); continue; }
                 // door_*(P0)가 있으면 그 블록 벽 위 문 점을 쓴다. 없으면 출입구 점에서 2.5 m 안의 가장 가까운 블록 벽
                 var ep = e.DoorPoint;
                 var near = b.blocks.Where(k => !SupportCheck.IsElevated(b, k) && k.Outline().Count >= 3 && (!e.HasDoor || k.id == e.doorBlock))

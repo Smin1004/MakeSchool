@@ -22,6 +22,9 @@ namespace MakeSchool.EditorTools.Generation
         public readonly List<Placement> modules = new();
         readonly float liteMax, stW, stH, stPitch;
 
+        /// <summary>28단계: 변 바깥 지면(최저). 있으면 지면 위로 드러난 지하층에도 1층과 같은 입면을 단다(거리뷰 1: 흥학관 W면 B1·B2 커튼월).</summary>
+        public System.Func<Vector2, Vector2, float> Ground;
+        public int exposedBasementFloors;
         public FacadeBuilder(MeshBuilder mb, int glassSub, int frameSub)
         {
             _mb = mb; _glass = glassSub; _frame = frameSub;
@@ -59,11 +62,14 @@ namespace MakeSchool.EditorTools.Generation
             var levels = k.FloorLevels(); float slab = k.RoofSlabY;
             float len = (b - a).magnitude; if (len < 0.3f) return;
             Vector2 dir = (b - a) / len, n = Polygon2D.OutwardNormal(a, b);
-            for (int f = 1; f <= k.floorsAbove; f++)
+            float gnd = Ground != null && k.floorsBelow > 0 ? Ground(a, b) : float.MaxValue;
+            for (int f = Ground != null ? 1 - k.floorsBelow : 1; f <= k.floorsAbove; f++)
             {
                 int li = k.floorsBelow + f - 1;
                 float y0 = levels[li], y1 = li + 1 < levels.Count ? levels[li + 1] : slab;
-                var (kind, bays) = w.At(f);
+                if (f <= 0 && gnd > y0 + 0.5f) continue; // 묻힌 지하층은 창 없음
+                var (kind, bays) = w.At(f <= 0 ? 1 : f);
+                if (f <= 0 && kind != FacadePlan.Kind.None) exposedBasementFloors++;
                 if (kind == FacadePlan.Kind.None || y1 - y0 < 1.5f) continue;
                 if (y0 < w.minY - 0.05f) continue; // above_neighbor: 이웃 블록 꼭대기보다 낮은 층은 가려짐
                 float o = off - inset((y0 + y1) * 0.5f);

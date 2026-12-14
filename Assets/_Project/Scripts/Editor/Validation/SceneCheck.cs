@@ -156,6 +156,16 @@ namespace MakeSchool.EditorTools.Validation
             }
             foreach (var b in m.buildings) foreach (var e in b.entrances) if (!e.IsCandidate) Row("출입구 " + b.code, e.pos);
             foreach (var s in m.spots) Row(s.name, s.pos);
+            // 28단계: 거리뷰 높이차 연결의 위 끝(P0 outdoor_stairs). 정문 진입로·보행 경사로·대계단·누리관 옆 계단을 실제로 걸어 오르는지
+            var osPath = System.IO.Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.Data + "/outdoor_stairs.json");
+            if (System.IO.File.Exists(osPath))
+                foreach (Newtonsoft.Json.Linq.JObject o in (Newtonsoft.Json.Linq.JArray)Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(osPath))["items"])
+                {
+                    string id = (string)o["id"]; if (!new[] { "sv/1_driveway", "sv/1_side_ramp", "stairs/grand", "sv/4_nuri_side_stairs" }.Contains(id)) continue;
+                    var pts = ((Newtonsoft.Json.Linq.JArray)o["points"]).Select(q => (p: new Vector2((float)q["x"], (float)q["z"]), y: (float)q["y"])).ToList();
+                    var hi = pts[^1].y < 0 || pts[^1].y >= pts[0].y ? pts[^1] : pts[0]; // y -1 = 미확보(보통 위 끝)
+                    Row($"높이차 위 끝 {id}", hi.p);
+                }
             sb.AppendLine();
             System.IO.File.WriteAllText(System.IO.Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.WalkRoutes), JsonUtility.ToJson(routes, true) + "\n");
         }

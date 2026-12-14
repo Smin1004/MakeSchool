@@ -95,10 +95,13 @@
      "z": 59.013,
      "source": "OSM node/13013239350 (entrance=yes)",
      "conf": "OSM",
-     "note": "서측, 정문 쪽. 지면 레벨 = B2",
+     "note": "서측, 정문 쪽. 지면 레벨 = B2. 거리뷰 1에서 이 자리는 지하주차장 차량 출입구로 보임(보행 문은 확인 못 함)",
      "ground_elev_m": 40.5,
      "ground_y": 0.5,
-     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)"
+     "ground_elev_source": "VWorld DEM 2026-12-02 (관측)",
+     "use": "차량 (지하주차장 출입)",
+     "use_source": "사용자 제공 거리뷰 1(2026-02 촬영)",
+     "use_conf": "관측 (사진에 \"OUT / 지하주차장 / IN\" 표지와 출구 차단기. 시선과 W벽 교점 약 (7.4, 59.5)로 OSM 점과 1.3 m 차)"
     },
     {
      "x": 44.718,
@@ -118,6 +121,20 @@
      "door_rise_m": 0.9,
      "door_basis": "OSM 계단 way/1416050581이 N벽을 지나는 점(OSM 출입구 노드는 보정 외곽선 안쪽)",
      "door_conf": "추정 (±2 m)"
+    },
+    {
+     "x": 15.0,
+     "z": 77.0,
+     "status": "candidate",
+     "source": "사용자 제공 거리뷰 2(2026-02 촬영)",
+     "floor": "B2",
+     "floor_conf": "추정 (문 앞 지면 Y 0.4 = B2 0.2 부근, 도로와 같은 높이)",
+     "conf": "추정 (±3 m. 시선 방위 118~140도와 흥학관 W벽 연장선의 교점)",
+     "use": "보행",
+     "note": "흰 석재 저층 매스(\"知行結合 初志一貫\" 글자) 아래 서쪽을 향한 유리 출입구. 대계단 남쪽 바로 옆. 이 매스는 모델 외곽선(북쪽 끝 z 70) 밖이라 모델에 없음(streetview_features.json feature/motto_mass)",
+     "ground_elev_m": 40.4,
+     "ground_y": 0.4,
+     "ground_elev_source": "VWorld 지형 2026-12-02 (관측, vw_grid.json에서 읽음)"
     }
    ],
    "basement_floor_height_conf": "관측 계산 (B2 = 도로 40.3, 1F 48.5)",
@@ -476,7 +493,12 @@
        ],
        "inset_m": -1,
        "conf": "모양은 관측(기둥만 보이는 열린 층), Y 경계는 추정(±1 m), 물린 깊이 미확보",
-       "source": "카카오 로드뷰 2026-07 (comparison.md A2, A3)"
+       "source": "카카오 로드뷰 2026-07 (comparison.md A2, A3), 사용자 설명(2026-12-11), 사용자 제공 항공 사진 7",
+       "use": "옥외 휴게 테라스",
+       "use_conf": "관측: 사용자 설명 (2026-12-11, 브레인 전달)",
+       "open_edges": "N, W",
+       "open_edges_conf": "N: 관측 (사용자 제공 항공 사진 7, 보이는 구간 전체에 기둥만 있는 열린 층), W: 관측 (로드뷰 A2·A3), S·E: 미확인 (보이는 사진 없음)",
+       "connects": "N변 x 42~46.5 지점에 호천관 4층 연결 브리지가 닿음(streetview_features.json feature/glass_bridge). W 끝은 운동장 높이(Y 12.0)의 낮은 루버 매스 지붕과 이어져 보임(사진 7, 추정)"
       }
      ]
     }
@@ -5464,7 +5486,36 @@
    "ground_floor_elev_max_m": 51.0,
    "ground_floor_y": 9.5,
    "ground_floor_elev_conf": "관측 (VWorld DEM/3D, vworld_measurements.json)",
-   "entrances": [],
+   "entrances": [
+    {
+     "x": -65.5,
+     "z": -66.0,
+     "status": "candidate",
+     "source": "사용자 제공 거리뷰 4(2026-06 촬영)",
+     "floor": "미확인",
+     "floor_conf": "미확인 (문 앞 지면 Y 8.3, 1층 9.5와 1.2 m 차. 문 앞 단차는 사진에서 안 보임)",
+     "conf": "추정 (±5 m. 시선 방위 약 76~88도와 모델 W벽의 교점)",
+     "use": "보행",
+     "note": "86길 쪽 흰 둥근 기둥 2개 뒤 유리 출입구(길과 같은 높이로 보임). 위는 유리 커튼월 매스",
+     "ground_elev_m": 48.3,
+     "ground_y": 8.3,
+     "ground_elev_source": "VWorld 지형 2026-12-02 (관측, vw_grid.json에서 읽음)"
+    },
+    {
+     "x": -60.5,
+     "z": -73.0,
+     "status": "candidate",
+     "source": "사용자 제공 거리뷰 3(2026-03 촬영)",
+     "floor": "미확인",
+     "floor_conf": "미확인 (문 앞 지면 Y 10.1)",
+     "conf": "추정 (±5 m. 어느 건물 문인지도 추정: 누리관 남쪽 끝 또는 배양관 북서 모서리)",
+     "use": "보행",
+     "note": "86길 끝 필로티 통로 입구 오른쪽, 석재 기둥 + 파란 틀 유리 벽 아래 유리문. 출입 경로: 86길 끝 문틀 -> 필로티 통로(OSM 보도 way/1416050568) -> 오른쪽 계단(outdoor_stairs sv/3_pilotis_stairs)",
+     "ground_elev_m": 50.1,
+     "ground_y": 10.1,
+     "ground_elev_source": "VWorld 지형 2026-12-02 (관측, vw_grid.json에서 읽음)"
+    }
+   ],
    "lowest_exposed_floor": "B1(추정)",
    "lowest_exposed_elev_m": 48.1,
    "lowest_exposed_y": 8.1,
@@ -5966,7 +6017,7 @@
    "outline_axes_source": "OSM 외곽선의 긴 변",
    "outline_chord_axis_deg": 67.0,
    "blocks_note": "blocks[]: P1 생성기 규격. kind = main/wing/pavilion/rooftop/stair_core, shape = prism/cylinder. 관측 지붕고 = 벽 윗끝 = top_y (2026-12-04 규칙). 지붕 슬래브 = top_y - parapet_m, floor_height_m = (슬래브 Y - ground_floor_y) / floors_above, 즉 top_y = ground_floor_y + floors_above x floor_height_m + parapet_m. 박공은 top_y = ridge_y, 파라펫 0. mass_status가 hold인 블록은 압출하지 않음(hold_reason 참조). 원통은 center + radius_m, footprint 생략. supported_by = 옥탑을 받치는 지상 블록의 block_id(지상 블록은 빈 문자열). 지상 블록 footprint는 옥탑 아래까지 포함하고, 이웃 지상 블록과 같은 경계를 쓴다(틈·겹침 없음). footprint_measured = 정리 전 칸 경계.",
-   "entrance_note": "공식 사진 N면에 \"창 없는 코어 아래 유리 현관, 옆에 둥근 기둥의 필로티\"가 있으나 어느 벽인지 근거가 없어 출입구를 비움. N면은 공공도로에서 보이지 않음",
+   "entrance_note": "공식 사진 N면에 \"창 없는 코어 아래 유리 현관, 옆에 둥근 기둥의 필로티\"가 있으나 어느 벽인지 근거가 없어 출입구를 비웠음. N면은 공공도로에서 보이지 않음. 2026-12-11 사용자 제공 거리뷰 3·4: 86길 끝(남서쪽)에 \"누리관\" 글자의 창 없는 짙은 회색 탑, 그 아래 둥근 기둥 필로티 통로, 길가 유리 출입구가 있어 공식 사진과 같은 곳일 수 있음(추정). 후보 출입구 2개를 넣음(status=candidate)",
    "blocks": [
     {
      "block_id": "B06_Nuri#77",
