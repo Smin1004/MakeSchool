@@ -141,7 +141,9 @@ namespace MakeSchool.Data
     [Serializable]
     public class RecessBand
     {
-        public float y0, y1, inset = -1; public string conf, source, use = "", openEdges = "";
+        public float y0, y1, inset = -1; public string conf, source, use = "", openEdges = "", innerWall = "", insetConf = "";
+        /// <summary>기둥만 있는 열린 층(use에 "필로티" 또는 "기둥 회랑", P0 099c097).</summary>
+        public bool IsPilotis => (use ?? "").Contains("필로티") || (use ?? "").Contains("회랑");
         public List<EdgeRef> edges = new();
         [Serializable] public class EdgeRef { public string label; public Vector2 a, b; }
     }

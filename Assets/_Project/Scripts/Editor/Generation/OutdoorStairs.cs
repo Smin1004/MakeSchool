@@ -70,11 +70,45 @@ namespace MakeSchool.EditorTools.Generation
         {
             if (t.paths == null) return; // 길 자료 없이 만든 지형(테스트)은 계단도 없음
             var items = Load(); if (items.Count == 0) return;
-            int nStairs = 0, nRamps = 0, nSurface = 0, replaced = 0; var skipped = new List<string>(); var snapped = new List<string>(); var flat = new List<string>(); var moved = new List<string>();
+            int nStairs = 0, nRamps = 0, nSurface = 0, replaced = 0; var skipped = new List<string>(); var snapped = new List<string>(); var flat = new List<string>(); var moved = new List<string>(); var anchored = new List<string>();
+            // P0 099c097: 필로티 통로 남쪽 바닥 높이(floor_y_south)에 한 끝이 닿는 계단은 그 끝을 통로 입구에 붙인다(가정).
+            // 이 구역은 모델 외곽선이 항공 화면과 5~9 m 어긋나(P0) 자료 좌표 그대로면 통로 입구에서 떨어지거나 외곽선 안에 들어감.
+            // 위 끝이 통로 바닥이면 입구 앞 가운데, 아래 끝이 통로 바닥이면 입구 옆(계단이 향하는 쪽 모서리) 바깥에 둔다. 방향·길이는 자료 그대로
+            var ents = new List<(Vector2 c, Vector2 a, Vector2 s, Vector2 o, Vector2 side, float y)>();
+            foreach (var b in m.buildings) foreach (var k in b.blocks)
+            {
+                if (!k.recessBands.Any(r => r.IsPilotis) || k.Outline().Count < 3) continue;
+                var (ys0, _) = TerraceBridge.PilotisFloor(k.id); if (float.IsNaN(ys0)) continue;
+                foreach (var bd in BlockShapes.Bands(k, Polygon2D.Clean(k.Outline()), k.BottomY, k.RoofSlabY, new List<string>()).Where(x => (x.src?.use ?? "").Contains("통로")))
+                    foreach (var q in bd.ledges)
+                    {
+                        Vector2 dq = (q[1] - q[0]).normalized;
+                        ents.Add(((q[0] + q[3]) / 2, q[0], q[3], -dq, Polygon2D.OutwardNormal(q[0], q[1]), ys0));
+                    }
+            }
             foreach (var it in items)
             {
                 string kind = Classify(it);
                 if (kind == null) { if (!it.type.StartsWith("entrance")) nSurface++; continue; }
+                if (it.pts.Count >= 2)
+                    foreach (var en in ents)
+                    {
+                        int lo = it.pts[0].y <= it.pts[^1].y ? 0 : it.pts.Count - 1, hi = it.pts.Count - 1 - lo;
+                        int ke = Mathf.Abs(it.pts[hi].y - en.y) < 0.05f ? hi : Mathf.Abs(it.pts[lo].y - en.y) < 0.05f ? lo : -1;
+                        if (ke < 0 || (it.P(ke) - en.c).magnitude > 12f) continue;
+                        float hw = (it.width > 0 ? it.width : t.paths.width["stairs"]) / 2;
+                        Vector2 target;
+                        if (ke == hi) target = en.c + en.o * 0.3f;
+                        else
+                        {
+                            Vector2 dir = (it.P(hi) - it.P(lo)).normalized; bool sideA = Vector2.Dot(dir, en.side) >= 0;
+                            target = (sideA ? en.a + en.side * (hw + 0.3f) : en.s - en.side * (hw + 0.3f)) + en.o * (hw + 0.3f);
+                        }
+                        Vector2 dl = target - it.P(ke);
+                        for (int i = 0; i < it.pts.Count; i++) it.pts[i] = new Vector3(it.pts[i].x + dl.x, it.pts[i].y, it.pts[i].z + dl.y);
+                        anchored.Add($"{it.id} {(ke == hi ? "위" : "아래")} 끝을 필로티 통로 입구{(ke == hi ? " 앞" : " 옆")}에 붙여 {dl.magnitude:0.0} m(가정)");
+                        break;
+                    }
                 // 건물 안·단 안 점이 있으면 뺀다(외곽선 안 계단은 실내 규칙 몫)
                 if (it.pts.Any(p => m.buildings.Any(b => b.blocks.Any(k => Polygon2D.Contains(k.Outline(), new Vector2(p.x, p.z)))))) { skipped.Add($"{it.id}(건물 외곽선 안)"); continue; }
                 float half = (it.width > 0 ? it.width : t.paths.width["stairs"]) / 2;
@@ -164,6 +198,7 @@ namespace MakeSchool.EditorTools.Generation
                 + (skipped.Count > 0 ? $", 뺌: {string.Join(", ", skipped)}" : "")
                 + (snapped.Count > 0 ? $". 끝 높이를 걷는 땅에 맞춤(자료→생성): {string.Join(", ", snapped)}" : "")
                 + (moved.Count > 0 ? $". 건물 벽과 끼여 위치 오차 안에서 옮김: {string.Join(", ", moved)}" : "")
+                + (anchored.Count > 0 ? $". 필로티 통로 입구에 붙임(P0 099c097, 외곽선 어긋남 5~9 m): {string.Join(", ", anchored)}" : "")
                 + (flat.Count > 0 ? $". 땅에 맞추니 높이차 0.15 m 미만이라 경사면으로 둠: {string.Join(", ", flat)}" : ""));
         }
     }

@@ -139,7 +139,21 @@ namespace MakeSchool.EditorTools.Generation
                 if (k == null) continue;
                 float inset = k.recessBands.Where(r => r.y0 <= k.BottomY + 0.5f || (r.use ?? "").Contains("필로티") && r.y0 <= k.groundFloorY + 0.5f).Select(r => r.inset > 0 ? r.inset : (r.use ?? "").Contains("테라스") ? ShapeDefaults.TerraceInset : (r.use ?? "").Contains("필로티") ? ShapeDefaults.PilotisInset : ShapeDefaults.RecessInset).DefaultIfEmpty(0).Max();
                 var o = Polygon2D.Clean(k.Outline());
-                t.cuts.Add(inset > 0 ? Polygon2D.Offset(o, -(inset + 0.05f)) : o);
+                var pil = k.recessBands.Any(r => r.IsPilotis) ? BlockShapes.Bands(k, o, k.BottomY, k.RoofSlabY, new List<string>()).Where(b => b.pilotis || b.y0 <= k.BottomY + 0.5f).ToList() : null;
+                if (pil != null && pil.Count > 0 && BlockShapes.OutlineOf(o, pil) is { Count: >= 3 } pol)
+                {
+                    // P0 099c097: 필로티 블록은 물린 변만 안으로(회랑 2.5 m·통로 6.5 m). 통로 바닥은 pilotis.floor_y_south → floor_y_north 완만한 면으로 고정
+                    t.cuts.Add(Polygon2D.Offset(pol, -0.05f));
+                    var (ys, yn) = TerraceBridge.PilotisFloor(k.id);
+                    foreach (var pb in pil.Where(b => (b.src?.use ?? "").Contains("통로")))
+                        if (!float.IsNaN(ys + yn) && pb.ledges.Count > 0)
+                        {
+                            var pts = pb.ledges.SelectMany(q => q).ToList(); float zS = pts.Min(q => q.y), zN = pts.Max(q => q.y);
+                            foreach (var q in pb.ledges.Concat(pb.extra)) t.fixedFloors.Add((q.ToList(), zS, zN, ys, yn));
+                            t.log.Add($"필로티 통로 바닥(P0 099c097): {k.id} 남 Y {ys:0.0}(z {zS:0.0}) → 북 Y {yn:0.0}(z {zN:0.0}) 완만한 면으로 고정, 둘레 {FixBlend} m에서 지형으로 이음");
+                        }
+                }
+                else t.cuts.Add(inset > 0 ? Polygon2D.Offset(o, -(inset + 0.05f)) : o);
                 // 다른 블록을 지나는 연결 통로(가정) 바닥 밑도 비운다
                 var L = InteriorGenerator.TryPlan(m, code);
                 if (L?.via != null) t.cuts.Add(InteriorGenerator.PassageRect(L, InteriorGenerator.Cfg.Load()));
@@ -177,6 +191,8 @@ namespace MakeSchool.EditorTools.Generation
                 foreach (JObject c in (JObject.Parse(platformsJson)["control_points"] as JArray) ?? new JArray())
                     Add(new Vector2(c["x"].Value<float>(), c["z"].Value<float>()), CampusGeo.ElevToY(c["elev_m"].Value<float>()), (string)c["basis"]);
             int observed = t.observedCount = t.controls.Count;
+            // 고정 바닥면은 관측점을 덮지 않는다(관측점 우선): 둘레 FixBlend + 2 m 안 관측점 목록
+            t._fixObs = t.fixedFloors.Count == 0 ? new List<Vector2>() : t.controls.Select(c => new Vector2(c.x, c.z)).Where(p => t.fixedFloors.Any(f => Polygon2D.Contains(f.poly, p) || Polygon2D.DistanceToEdges(f.poly, p) < FixBlend + 2f)).ToList();
 
             // DEM 편차 보정 + 원경 채움
             if (m.dem != null)
@@ -236,11 +252,31 @@ namespace MakeSchool.EditorTools.Generation
         public float BaseHeight(float x, float z)
         {
             float h = RawHeight(x, z);
-            if (_pave == null) return h;
-            float w = Bilinear(_paveW, x, z);
-            if (w <= 0) return h;
-            float cap = Bilinear(_paveCap, x, z);
-            return h + Mathf.Clamp(Bilinear(_pave, x, z) - h, -cap, cap) * w;
+            if (_pave != null)
+            {
+                float w = Bilinear(_paveW, x, z);
+                if (w > 0) { float cap = Bilinear(_paveCap, x, z); h += Mathf.Clamp(Bilinear(_pave, x, z) - h, -cap, cap) * w; }
+            }
+            return FixedFloor(new Vector2(x, z), h);
+        }
+
+        /// <summary>P0 099c097 고정 바닥면(필로티 통로): 조각 안은 남→북 면 높이, 둘레 FixBlend m에서 지형으로 이음.</summary>
+        public readonly List<(List<Vector2> poly, float zS, float zN, float yS, float yN)> fixedFloors = new();
+        // FixBlend: 고정 바닥면 둘레에서 지형으로 잇는 폭(추정. 1.5 m로는 북동쪽 출구 바깥 지형 11.8까지의 비탈이 걷기 한계를 넘어 3 m). FixObsR: 관측점 둘레에서 지형으로 돌아가는 반경(추정)
+        public const float FixBlend = 3f, FixObsR = 1.5f;
+        List<Vector2> _fixObs = new();
+        float FixedFloor(Vector2 p, float h)
+        {
+            if (fixedFloors.Count == 0) return h;
+            float ow = 1f; foreach (var q in _fixObs) ow = Mathf.Min(ow, Mathf.Clamp01(((q - p).magnitude - 0.2f) / FixObsR));
+            if (ow <= 0) return h;
+            float best = float.MaxValue, fy = h;
+            foreach (var f in fixedFloors)
+            {
+                float dd = Polygon2D.Contains(f.poly, p) ? 0 : Polygon2D.DistanceToEdges(f.poly, p);
+                if (dd < best) { best = dd; fy = Mathf.Lerp(f.yS, f.yN, Mathf.InverseLerp(f.zS, f.zN, p.y)); }
+            }
+            return best >= FixBlend ? h : Mathf.Lerp(h, Mathf.Lerp(fy, h, best / FixBlend), ow);
         }
 
         float RawHeight(float x, float z)
