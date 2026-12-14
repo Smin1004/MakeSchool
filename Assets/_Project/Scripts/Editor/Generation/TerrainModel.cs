@@ -331,6 +331,19 @@ namespace MakeSchool.EditorTools.Generation
             return Mathf.Lerp(Mathf.Lerp(g[i], g[i + 1], u), Mathf.Lerp(g[i + _pnx], g[i + _pnx + 1], u), v);
         }
 
+        /// <summary>12부: 단 사면 변 1.5 m 안이거나 옹벽 변 0.3 m 안(옹벽 바깥 땅은 벽 아래까지 고르게 펴도 단차가 그대로 남음).</summary>
+        bool NearPlatformEdge(Vector2 p)
+        {
+            foreach (var pl in platforms)
+                for (int e = 0; e < pl.poly.Count; e++)
+                {
+                    if (pl.edges[e] == Edge.Building) continue;
+                    float d = Polygon2D.DistanceToSegment(p, pl.poly[e], pl.poly[(e + 1) % pl.poly.Count]);
+                    if (d < (pl.edges[e] == Edge.Wall ? 0.3f : 1.5f)) return true;
+                }
+            return false;
+        }
+
         void SmoothPaved(CampusModel m)
         {
             if (paths == null || paths.smoothR <= 0) return;
@@ -351,6 +364,10 @@ namespace MakeSchool.EditorTools.Generation
             // 28단계 건물 앞 포장: 땅에 닿는 블록 외곽선 3 m 안은 그 블록의 층 바닥 중 지형과 1 m 안의 높이로 평평하게(5 m까지 줄어듦, 추정)
             var aprons = m.buildings.SelectMany(b => b.blocks.Where(k => !MakeSchool.EditorTools.Validation.SupportCheck.IsElevated(b, k) && k.Outline().Count >= 3).Select(k => (o: k.Outline(), lv: k.FloorLevels()))).ToList();
             var apron = new float[n]; var apronW = new float[n];
+            // 28단계 12부(브레인): 캠퍼스 안 모든 포장·도로 피복에 완만한 면. 포장 피복(ground_cover "포장") 외곽선과 캠퍼스 경계
+            var pavedCover = m.groundCover.Where(g => g.cover == "포장" && g.outline.Count >= 3).Select(g => g.outline).ToList();
+            var campusPoly = campus?.footprint;
+            var cov = new float[n];
             for (int iz = 0; iz < _pnz; iz++)
                 for (int ix = 0; ix < _pnx; ix++)
                 {
@@ -365,7 +382,10 @@ namespace MakeSchool.EditorTools.Generation
                         }
                     float bd = float.MaxValue; List<float> blv = null;
                     foreach (var (o, lv) in aprons) { float dd0 = Polygon2D.Contains(o, p) ? 0 : Polygon2D.DistanceToEdges(o, p); if (dd0 < bd) { bd = dd0; blv = lv; } }
-                    if (edge > reach + 2 * paths.smoothR && bd > 5f) { raw[i] = 0; valid[i] = 0; w[i] = 0; continue; } // 띠에서 멀어 필터에 안 쓰임
+                    bool inCampus = campusPoly == null || Polygon2D.Contains(campusPoly, p);
+                    bool covHere = inCampus && pavedCover.Any(o => Polygon2D.Contains(o, p));
+                    if (inCampus && (covHere || edge <= 0)) cov[i] = 1;
+                    if (edge > reach + 2 * paths.smoothR && bd > 5f && !covHere) { raw[i] = 0; valid[i] = 0; w[i] = 0; continue; } // 띠에서 멀어 필터에 안 쓰임
                     raw[i] = RawHeight(p.x, p.y);
                     if (bd > 0 && bd <= 5f && blv != null && blv.Count > 0)
                     {
@@ -413,18 +433,31 @@ namespace MakeSchool.EditorTools.Generation
             // 면 = 포장 격자만의 상자 필터(반경 3 m, 3회) + 관측점 잔차를 가우스(σ 2 m)로 더해 관측점 높이는 지킴(관측점 우선). 옮김 최대 GateMaxShift, 바깥 3 m에서 줄임, 단·계단 근처 제외(추정)
             int gateN = 0; float gateMax = 0, obsMax = 0;
             var spots = StreetPaving.Spots(); float GR = StreetPaving.Radius;
-            if (spots.Count > 0)
             {
                 float Cur(int i) => w[i] > 0 ? raw[i] + Mathf.Clamp(_pave[i] - raw[i], -cap[i], cap[i]) * w[i] : raw[i];
                 var cur = new float[n]; var mask = new float[n]; var gw = new float[n];
                 for (int i = 0; i < n; i++)
                 {
                     cur[i] = Cur(i);
-                    if (w[i] <= 0 && apronW[i] <= 0) continue;
                     var p = new Vector2(_px0 + i % _pnx, _pz0 + i / _pnx);
-                    float dS = spots.Min(sp => (sp.p - p).magnitude); if (dS > GR + 4) continue;
+                    float dS = spots.Count > 0 ? spots.Min(sp => (sp.p - p).magnitude) : float.MaxValue;
+                    bool spot = dS <= GR + 4 && (w[i] > 0 || apronW[i] > 0);
+                    if (!spot && cov[i] <= 0) continue; // 12부: 보도 무늬 자리 밖은 캠퍼스 안 포장·도로 피복 격자
                     if (TryPlatform(p, out _) || stairs.Any(st => st.Local(p, 1.5f, out _, out _))) continue;
-                    mask[i] = 1; gw[i] = Mathf.Clamp01((GR - dS) / 3f);
+                    if (!spot && NearPlatformEdge(p)) continue;
+                    if (!spot && doors.Count > 0 && doors.Min(d => (d - p).magnitude) < 3f) continue; // 확정 출입구 3 m 안은 문턱 높이(관측) 그대로
+                    mask[i] = 1; gw[i] = spot ? Mathf.Clamp01((GR - dS) / 3f) : 0;
+                }
+                // 12부: 보도 무늬 자리 밖 무게 = 포장 격자 비율(반경 2 m 상자)로 가장자리 2 m에서 0으로(포장 밖 지형과 접힘 없이 이음, 추정)
+                var mb2 = (float[])mask.Clone(); Box(mb2, 2);
+                for (int i = 0; i < n; i++) if (mask[i] > 0) gw[i] = Mathf.Max(gw[i], Mathf.Clamp01((mb2[i] - 0.55f) / 0.4f));
+                // 관측점 우선: 관측점 1.5 m 안 격자는 원래 높이(관측을 그대로 지남), 3.5 m까지 늘림(26단계 평활과 같은 규칙). 관측점끼리 가까우면 잔차 평균이 관측 높이를 흐리기 때문
+                for (int i = 0; i < n; i++)
+                {
+                    if (mask[i] <= 0 || gw[i] <= 0) continue;
+                    var p = new Vector2(_px0 + i % _pnx, _pz0 + i / _pnx);
+                    float dO = float.MaxValue; foreach (var o in obs) { float dx = o.x - p.x, dz = o.y - p.y; if (dx * dx + dz * dz < dO) dO = dx * dx + dz * dz; }
+                    gw[i] *= Mathf.Clamp01((Mathf.Sqrt(dO) - 1.5f) / 2f);
                 }
                 var gnum = new float[n]; var gden = (float[])mask.Clone();
                 for (int i = 0; i < n; i++) gnum[i] = cur[i] * mask[i];
@@ -434,7 +467,7 @@ namespace MakeSchool.EditorTools.Generation
                 var res = new List<(Vector2 p, float r)>();
                 foreach (var c in controls.Take(observedCount))
                 {
-                    var q = new Vector2(c.x, c.z); if (spots.Min(sp => (sp.p - q).magnitude) > GR + 2) continue;
+                    var q = new Vector2(c.x, c.z);
                     int ix = Mathf.RoundToInt(q.x - _px0), iz = Mathf.RoundToInt(q.y - _pz0); if (ix < 0 || iz < 0 || ix >= _pnx || iz >= _pnz) continue;
                     int k = iz * _pnx + ix; if (mask[k] <= 0) continue;
                     res.Add((q, c.y - sm[k]));
@@ -450,7 +483,7 @@ namespace MakeSchool.EditorTools.Generation
                     gateN++; gateMax = Mathf.Max(gateMax, Mathf.Abs(t2 - cur[i]));
                 }
                 foreach (var (q, _) in res) { int k = Mathf.RoundToInt(q.y - _pz0) * _pnx + Mathf.RoundToInt(q.x - _px0); var c = controls.Take(observedCount).First(c2 => (new Vector2(c2.x, c2.z) - q).sqrMagnitude < 1e-6f); obsMax = Mathf.Max(obsMax, Mathf.Abs(_pave[k] - c.y)); }
-                if (gateN > 0) log.Add($"보도 무늬 자리 완만한 면(28단계, 추정): 관측 자리 반경 {GR} m 안 포장 격자 {gateN}개를 포장 격자 상자 필터(반경 3 m·3회) + 관측점 {res.Count}곳 잔차(가우스 σ 2 m) 면으로(최대 {GateMaxShift} m, 바깥 3 m에서 줄임, 단·계단 근처 제외), 최대 옮김 {gateMax:0.00} m, 관측점 자리 격자 높이차 최대 {obsMax:0.00} m");
+                if (gateN > 0) log.Add($"포장 완만한 면(28단계 12부, 추정): 보도 무늬 자리(반경 {GR} m)와 캠퍼스 안 포장 피복·도로·보도 띠 격자 {gateN}개를(출입구 3 m 안 제외, 포장 가장자리 2 m에서 줄임) 포장 격자 상자 필터(반경 3 m·3회) + 관측점 {res.Count}곳 잔차(가우스 σ 2 m) 면으로(최대 {GateMaxShift} m, 바깥 3 m에서 줄임, 단·계단 근처 제외), 최대 옮김 {gateMax:0.00} m, 관측점 자리 격자 높이차 최대 {obsMax:0.00} m");
             }
             _paveW = w; _paveCap = cap;
             int capped = 0, farNodes = 0;
