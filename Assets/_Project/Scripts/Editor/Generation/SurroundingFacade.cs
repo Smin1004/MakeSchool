@@ -139,6 +139,23 @@ namespace MakeSchool.EditorTools.Generation
             return info;
         }
 
+        /// <summary>30단계 먼 LOD: 창 무늬 없는 단색 상자(변마다 사각형 1장 + 지붕). 색은 Build와 같은 벽색 칸.</summary>
+        public static void BuildPlain(MeshBuilder mb, int sub, SurroundingSpec s, List<Vector2> poly, float baseY, float topY)
+        {
+            int col = (int)(Hash(s.id ?? s.name ?? "") % Cols);
+            bool ccw = Polygon2D.SignedArea(poly) > 0;
+            for (int i = 0; i < poly.Count; i++)
+            {
+                Vector2 a = poly[i], b = poly[(i + 1) % poly.Count];
+                if ((b - a).sqrMagnitude < 1e-6f) continue;
+                Vector2 on = Polygon2D.OutwardNormal(a, b); if (!ccw) on = -on;
+                Quad(mb, sub, a, b, baseY - 1f, topY, new Vector3(on.x, 0, on.y), col, RowPlain, 1);
+            }
+            var tri = Polygon2D.Triangulate(poly); var ru = UV(col, RowRoof, 0.5f, 0.5f);
+            for (int i = 0; i + 2 < tri.Count; i += 3)
+                mb.Tri(sub, V(mb, poly[tri[i]], topY), V(mb, poly[tri[i + 1]], topY), V(mb, poly[tri[i + 2]], topY), Vector3.up, ru, ru, ru);
+        }
+
         static Vector3 V(MeshBuilder mb, Vector2 p, float y) => new Vector3(p.x, y, p.y);
 
         static void Quad(MeshBuilder mb, int sub, Vector2 a, Vector2 b, float y0, float y1, Vector3 n, int col, int row, int _)

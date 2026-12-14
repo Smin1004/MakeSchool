@@ -789,3 +789,26 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 
 ### 4부: SV3 카메라 (P0 dab09b0)
 - compare_views.json을 반영해 SV3를 다시 찍었습니다. 이제 누리관 필로티 통로 축을 따라 봅니다.
+
+## 30단계 준비 (주변 시가지, P0 자료 전)
+
+### 1부: 주변 건물 대량 경로
+- TerrainGenerator.GenerateSurroundings가 건물마다 GameObject를 만들던 것을 바꿨습니다. 이제 건물 중심점 기준 200 m 청크로 묶고, 청크마다 LODGroup을 하나 둡니다.
+  - LOD0: 창 격자 아틀라스(27단계 SurroundingFacade.Build).
+  - LOD1: 창 무늬 없는 단색 상자(SurroundingFacade.BuildPlain, 변마다 사각형 1장 + 지붕). 그림자를 드리웁니다.
+  - LOD2: 같은 단색 상자이고 그림자는 드리우지 않습니다.
+  - 재질은 아틀라스 1개입니다. 충돌체는 없습니다(이전과 같음).
+- 전환은 청크 중심까지의 거리로 정합니다(추정): 300 m 밖은 단색, 600 m 밖은 그림자 off.
+  - LODGroup은 화면 높이 비율로 바뀌므로, size 100·시야각 60°·품질 lodBias(PC 2)로 그 거리에 해당하는 비율(0.577·0.289)을 계산해 넣었습니다.
+  - 시야각이 다른 캡처(75°)에서는 전환 거리가 조금 짧아집니다.
+  - 청크 안 건물은 청크 중심 거리로 함께 바뀝니다(청크 200 m라 ±100 m 차이).
+- 지금 자료는 OSM 높이가 있는 10동뿐이라 청크가 2개입니다. P0의 반경 800 m 건물 자료가 오면 같은 경로로 수천 동을 그립니다.
+- GroundCoverTests.SurroundingsAreChunkedWithLodsAndOneMaterial: 루트 자식이 모두 청크 LODGroup이고, 재질이 1개이고, LOD 3단과 먼 LOD 그림자 off를 확인합니다.
+
+### 2부: 캠퍼스 밖 지면·원경 고리 색
+- 캠퍼스 밖 지형 피복은 이미 시가지 회색(GroundUrban, #807F7A 근사)이었습니다. 초록 평지로 보이던 것은 원경 고리(29단계 숲 색)였습니다.
+- 원경 고리 임시 규칙(브레인, 토지피복 자료 전, 추정):
+  - 해발 60 m 아래는 시가지 회색, 위는 숲 색이고, 20 m에 걸쳐 섞습니다.
+  - 재질은 1개입니다. 4×32 세로 그러데이션 텍스처(Environment/Terrain/FarRing_Cover.png)를 쓰고, UV v = 높이 비율입니다.
+  - 값은 lighting_defaults far_ring.urban_below_elev_m·cover_blend_m에 둡니다.
+- A1에서 서쪽 평지가 회색으로 바뀌었고, 동쪽 산과 북서쪽 먼 능선은 숲 색입니다.

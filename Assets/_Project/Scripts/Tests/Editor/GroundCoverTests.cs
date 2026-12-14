@@ -107,6 +107,28 @@ namespace MakeSchool.Tests
             Object.DestroyImmediate(mesh);
         }
 
+        /// <summary>30단계: 주변 건물은 200 m 청크마다 LODGroup(창 무늬 → 단색 → 그림자 off), 재질은 아틀라스 1개.</summary>
+        [Test]
+        public void SurroundingsAreChunkedWithLodsAndOneMaterial()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TerrainGenerator.SurrPrefab);
+            Assert.IsNotNull(prefab);
+            var groups = prefab.GetComponentsInChildren<LODGroup>();
+            Assert.Greater(groups.Length, 0, "청크 LODGroup");
+            Assert.AreEqual(groups.Length, prefab.transform.childCount, "루트 자식은 모두 청크");
+            var mats = prefab.GetComponentsInChildren<MeshRenderer>().SelectMany(r => r.sharedMaterials).Distinct().ToList();
+            Assert.AreEqual(1, mats.Count, "재질 1개");
+            foreach (var g in groups)
+            {
+                var lods = g.GetLODs();
+                Assert.AreEqual(3, lods.Length);
+                Assert.Greater(lods[0].screenRelativeTransitionHeight, lods[1].screenRelativeTransitionHeight, "가까울수록 자세히");
+                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, lods[2].renderers[0].shadowCastingMode, "먼 청크는 그림자 off");
+                Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.On, lods[1].renderers[0].shadowCastingMode);
+                Assert.Less(lods[1].renderers[0].GetComponent<MeshFilter>().sharedMesh.triangles.Length, lods[0].renderers[0].GetComponent<MeshFilter>().sharedMesh.triangles.Length + 1, "단색 상자가 창 무늬보다 가벼움");
+            }
+        }
+
         [Test]
         public void FarRingHidesTheLowerSkyWithoutColliders()
         {
@@ -114,7 +136,7 @@ namespace MakeSchool.Tests
             var ring = prefab.transform.Find("Terrain_FarRing");
             Assert.IsNotNull(ring);
             Assert.IsNull(ring.GetComponent<Collider>(), "원경 고리는 걷는 땅이 아님");
-            Assert.AreEqual("Greybox_GroundForest", ring.GetComponent<MeshRenderer>().sharedMaterial.name);
+            Assert.AreEqual("Greybox_FarRingCover", ring.GetComponent<MeshRenderer>().sharedMaterial.name); // 30단계: 높이로 시가지 회색·숲 색(재질 1개)
             Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, ring.GetComponent<MeshRenderer>().shadowCastingMode, "원경은 그림자 안 드리움");
             var b = ring.GetComponent<MeshFilter>().sharedMesh.bounds;
             float outer = (float)CampusLighting.Cfg()["far_ring"]["outer_m"];
