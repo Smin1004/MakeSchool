@@ -60,9 +60,9 @@ namespace MakeSchool.EditorTools.Generation
                 var go = new GameObject(ring.name);
                 go.transform.SetParent(root.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = ring;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = FarRingMaterial(); // 30단계: P0 토지피복(300 m 칸) 색 텍스처, 재질 1개
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = new[] { FarRingMaterial(), FarRingNearMaterial(model) }; // 30단계: P0 토지피복(300 m 칸) 색 텍스처. 31단계: 중심 ±NearHalf m 안 삼각형은 도로·골목을 칠한 근거리 텍스처(같은 UV, 타일링만 다름)
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                log.Add(rlog);
+                log.Add(rlog); log.Add(NearLog);
             }
 
             // 단 덮개(전면) + 옹벽
@@ -206,7 +206,11 @@ namespace MakeSchool.EditorTools.Generation
                 }
             }
             var mesh = new Mesh { name = "Terrain_FarRing", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0);
+            // 31단계: 세 꼭짓점이 모두 중심 ±NearHalf 안인 삼각형은 둘째 서브메시(근거리 도로 텍스처). 메시·꼭짓점은 그대로
+            var near = new List<int>(); var farT = new List<int>();
+            bool In(int i) => Mathf.Abs(v[i].x) < NearHalf - 1 && Mathf.Abs(v[i].z) < NearHalf - 1;
+            for (int i = 0; i < tri.Count; i += 3) (In(tri[i]) && In(tri[i + 1]) && In(tri[i + 2]) ? near : farT).AddRange(new[] { tri[i], tri[i + 1], tri[i + 2] });
+            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.subMeshCount = 2; mesh.SetTriangles(farT, 0); mesh.SetTriangles(near, 1);
             mesh.RecalculateNormals();
             var rn = mesh.normals; for (int i = 0; i < rings[0].Count; i++) rn[i] = nrm[i]; mesh.normals = rn; // 안쪽 고리는 지형 가장자리 법선
             mesh.RecalculateBounds(); mesh.RecalculateTangents();
@@ -254,6 +258,92 @@ namespace MakeSchool.EditorTools.Generation
             return m;
         }
 
+        public const string FarNearPng = ProjectPaths.Environment + "/Terrain/FarRing_Near.png";
+        public const float NearHalf = 1024f; const int NearPx = 2048;
+        /// <summary>31단계 시가지 도로 폭(추정, 자료에 폭 없음): 간선도로(P0 major_roads) 10 m, campus_local 동네 도로 6 m, 서비스 도로 4 m. 빌라 골목은 생성 폭(4~6 m).</summary>
+        public const float MajorRoadW = 10f, LocalRoadW = 6f, ServiceRoadW = 4f;
+
+        /// <summary>
+        /// 31단계: 원경 고리 근거리(중심 ±1024 m, 2048 px = 1 m/px) 텍스처. 바탕 = 토지피복 색(원경 텍스처와 같은 값을 쌍선형),
+        /// 위에 P0 간선도로 중심선·campus_local 동네 도로·절차 빌라 골목을 아스팔트(Road 색)로 칠함(2×2 표본 덮임 비율로 가장자리 섞음).
+        /// 중앙선은 넣지 않음: 1 m/px에서 폭 0.15 m 선은 1 px 띠(실제의 6배 굵기)가 되어 오히려 틀린 모양이 됨(판단).
+        /// </summary>
+        public static Material FarRingNearMaterial(CampusModel model)
+        {
+            var cfg = (Newtonsoft.Json.Linq.JObject)CampusLighting.Cfg()["far_ring"]["cover_colors_srgb"];
+            Color Col(string k) { ColorUtility.TryParseHtmlString((string)cfg[k], out var c); return c; }
+            var far = FarGrid.Load();
+            var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(ProjectPaths.Data + "/terrain_far.json"));
+            int gnx = (int)j["grid"]["nx"], gnz = (int)j["grid"]["nz"];
+            var cls = j["landcover"]["class_rows"].Select(x => (string)x).ToArray(); var votes = j["landcover"]["urban_votes_rows"].Select(x => (string)x).ToArray();
+            var cover = new Texture2D(gnx, gnz, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            for (int z = 0; z < gnz; z++) for (int x = 0; x < gnx; x++)
+                { char c = cls[z][x]; cover.SetPixel(x, z, Color.Lerp(c == 'U' ? Col("F") : Col(c.ToString()), Col("U"), c == 'W' ? 0 : (votes[z][x] - '0') / 9f)); }
+            cover.Apply();
+            var road = new Color(0.30f, 0.30f, 0.32f); // GreyboxMaterials.Road의 정의 색(재질 _BaseColor는 아스팔트 텍스처가 색을 맡아 흰색)
+            var cov = new float[NearPx * NearPx]; float mpp = 2 * NearHalf / NearPx;
+            void Mark(Rect bb, System.Func<Vector2, bool> inside)
+            {
+                int x0 = Mathf.Max(0, Mathf.FloorToInt((bb.xMin + NearHalf) / mpp)), x1 = Mathf.Min(NearPx - 1, Mathf.CeilToInt((bb.xMax + NearHalf) / mpp));
+                int z0 = Mathf.Max(0, Mathf.FloorToInt((bb.yMin + NearHalf) / mpp)), z1 = Mathf.Min(NearPx - 1, Mathf.CeilToInt((bb.yMax + NearHalf) / mpp));
+                for (int pz = z0; pz <= z1; pz++) for (int px = x0; px <= x1; px++)
+                {
+                    int hits = 0;
+                    for (int s = 0; s < 4; s++) if (inside(new Vector2(-NearHalf + (px + 0.25f + 0.5f * (s & 1)) * mpp, -NearHalf + (pz + 0.25f + 0.5f * (s >> 1)) * mpp))) hits++;
+                    int i = pz * NearPx + px; cov[i] = Mathf.Max(cov[i], hits / 4f);
+                }
+            }
+            void Seg(Vector2 a, Vector2 b, float half)
+            {
+                var bb = Rect.MinMaxRect(Mathf.Min(a.x, b.x) - half, Mathf.Min(a.y, b.y) - half, Mathf.Max(a.x, b.x) + half, Mathf.Max(a.y, b.y) + half);
+                Mark(bb, q => Polygon2D.DistanceToSegment(q, a, b) <= half);
+            }
+            int majors = 0, locals = 0;
+            var nbPath = ProjectPaths.NeighborhoodJson; NeighborhoodVillas.Result vr = null;
+            if (System.IO.File.Exists(nbPath))
+            {
+                var nb = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(nbPath));
+                foreach (Newtonsoft.Json.Linq.JObject r in (nb["major_roads"] as Newtonsoft.Json.Linq.JArray) ?? new Newtonsoft.Json.Linq.JArray())
+                { var pts = CampusDataLoader.Pts(r["points"]); for (int i = 0; i + 1 < pts.Count; i++) Seg(pts[i], pts[i + 1], MajorRoadW / 2); majors++; }
+                vr = NeighborhoodVillas.Generate(nb, model);
+                foreach (var (cell, q) in vr.alleys)
+                {
+                    var bb = Polygon2D.Bounds(q); var qq = q.ToList(); var cr = new Rect(cell.x - 50, cell.y - 50, 100, 100);
+                    Mark(Rect.MinMaxRect(Mathf.Max(bb.xMin, cr.xMin), Mathf.Max(bb.yMin, cr.yMin), Mathf.Min(bb.xMax, cr.xMax), Mathf.Min(bb.yMax, cr.yMax)), p => cr.Contains(p) && Polygon2D.Contains(qq, p));
+                }
+            }
+            foreach (var l in model.lines)
+            {
+                float w = l.kind is "residential" or "unclassified" or "living_street" or "tertiary" ? LocalRoadW : l.kind == "service" ? ServiceRoadW : l.kind is "primary" or "secondary" ? MajorRoadW : 0;
+                if (w <= 0) continue; locals++;
+                for (int i = 0; i + 1 < l.points.Count; i++) Seg(l.points[i], l.points[i + 1], w / 2);
+            }
+            var px32 = new Color32[NearPx * NearPx];
+            for (int pz = 0; pz < NearPx; pz++) for (int px = 0; px < NearPx; px++)
+            {
+                float wx = -NearHalf + (px + 0.5f) * mpp, wz = -NearHalf + (pz + 0.5f) * mpp;
+                var uv = far.UV(wx, wz); var baseC = cover.GetPixelBilinear(uv.x, uv.y);
+                px32[pz * NearPx + px] = Color.Lerp(baseC, road, cov[pz * NearPx + px]);
+            }
+            Object.DestroyImmediate(cover);
+            var tex = new Texture2D(NearPx, NearPx, TextureFormat.RGBA32, false); tex.SetPixels32(px32); tex.Apply();
+            string full = System.IO.Path.Combine(ProjectPaths.RepoRoot, FarNearPng); var bytes = tex.EncodeToPNG(); Object.DestroyImmediate(tex);
+            if (!System.IO.File.Exists(full) || !System.IO.File.ReadAllBytes(full).SequenceEqual(bytes)) System.IO.File.WriteAllBytes(full, bytes);
+            AssetDatabase.ImportAsset(FarNearPng, ImportAssetOptions.ForceUpdate);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(FarNearPng);
+            if (ti != null && (!ti.mipmapEnabled || ti.wrapMode != TextureWrapMode.Clamp || ti.maxTextureSize < NearPx || ti.anisoLevel < 4))
+            { ti.mipmapEnabled = true; ti.wrapMode = TextureWrapMode.Clamp; ti.filterMode = FilterMode.Trilinear; ti.anisoLevel = 4; ti.maxTextureSize = NearPx; ti.textureCompression = TextureImporterCompression.Compressed; ti.sRGBTexture = true; ti.alphaSource = TextureImporterAlphaSource.None; ti.SaveAndReimport(); }
+            var t2 = AssetDatabase.LoadAssetAtPath<Texture2D>(FarNearPng);
+            var m = GreyboxMaterials.Get("FarRingNear", Color.white, 0.05f, kind: "none");
+            var (sc, off) = far.NearST(NearHalf);
+            m.SetTexture("_BaseMap", t2); m.mainTexture = t2; m.SetTextureScale("_BaseMap", sc); m.SetTextureOffset("_BaseMap", off); m.SetColor("_BaseColor", Color.white);
+            if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null); m.DisableKeyword("_NORMALMAP");
+            EditorUtility.SetDirty(m);
+            NearLog = $"원경 근거리 도로 텍스처(31단계): 중심 ±{NearHalf:0} m, {NearPx} px(1 m/px), 간선도로 {majors}줄(폭 {MajorRoadW} m, 추정)·동네·서비스 도로 {locals}줄(폭 {LocalRoadW}·{ServiceRoadW} m, 추정)·빌라 골목 {vr?.alleys.Count ?? 0}개를 아스팔트 색으로. 중앙선 없음(1 m/px에서 0.15 m 선은 6배 굵어짐). 메시는 그대로(고리 삼각형만 서브메시 2개로 나눔)";
+            return m;
+        }
+        public static string NearLog = "";
+
         /// <summary>P0 terrain_far.json 격자(Y = 해발 − 40). 격자 밖은 가장자리 값.</summary>
         public sealed class FarGrid
         {
@@ -271,6 +361,9 @@ namespace MakeSchool.EditorTools.Generation
                 for (int jz = 0; jz < f.nz; jz++) for (int ix = 0; ix < f.nx; ix++) { var e = rows[jz][ix]; f.y[jz * f.nx + ix] = (e == null || e.Type == Newtonsoft.Json.Linq.JTokenType.Null ? datum : (float)e) - datum; }
                 return f;
             }
+            /// <summary>31단계: 같은 UV를 중심 (0,0) ±half m 정사각형 텍스처 좌표로 바꾸는 타일링·오프셋.</summary>
+            public (Vector2 scale, Vector2 offset) NearST(float half) => (new Vector2(nx * step / (2 * half), nz * step / (2 * half)),
+                new Vector2((x0 - 0.5f * step + half) / (2 * half), (z0 - 0.5f * step + half) / (2 * half)));
             /// <summary>토지피복 텍스처 UV(칸 중심 = 텍셀 중심).</summary>
             public Vector2 UV(float x, float z) => new Vector2(((x - x0) / step + 0.5f) / nx, ((z - z0) / step + 0.5f) / nz);
             public float Y(float x, float z)
@@ -479,6 +572,13 @@ namespace MakeSchool.EditorTools.Generation
                         }
                 }
             }
+            /// <summary>31단계: 기초용 보수적 높이. 지형 모델 안은 그 점을 둘러싼 1 m 격자 꼭짓점 4개 중 최저(메시 보간이 어떻게 되든 그보다 낮지 않음), 밖은 고리 메시 값.</summary>
+            public float YMin(float x, float z)
+            {
+                if (!inner.Contains(new Vector2(x, z))) return Y(x, z);
+                float gx = Mathf.Floor(x - inner.xMin) + inner.xMin, gz = Mathf.Floor(z - inner.yMin) + inner.yMin;
+                return Mathf.Min(Mathf.Min(t.Height(gx, gz), t.Height(gx + Cell, gz)), Mathf.Min(t.Height(gx, gz + Cell), t.Height(gx + Cell, gz + Cell)));
+            }
             public float Y(float x, float z)
             {
                 if (inner.Contains(new Vector2(x, z))) return t.Height(x, z);
@@ -507,6 +607,9 @@ namespace MakeSchool.EditorTools.Generation
             const float Size = 100f; float k = Size * QualitySettings.lodBias / (2f * Mathf.Tan(30f * Mathf.Deg2Rad));
             float h1 = k / LodPlainM, h2 = k / LodNoShadowM;
 
+            // 31단계 기초 연장: 바닥 = 외곽선 아래 그려지는 지면의 최저점(꼭짓점·변 위 2 m 간격·중심·안쪽 4 m 격자, 지형 모델 안은 1 m 격자 꼭짓점 최저).
+            // 그 아래로 땅속 띠 FootingM. P0 ground_y(SRTM 30 m)와의 차이 상위 10동은 로그로.
+            var gaps = new List<(SurroundingSpec s, Vector2 c, float centerY, float baseY, float diff)>();
             List<(SurroundingSpec s, List<Vector2> poly, float baseY)> Seat(IEnumerable<SurroundingSpec> specs, out int skipped, out int farOff, out float maxOff)
             {
                 var r = new List<(SurroundingSpec, List<Vector2>, float)>(); skipped = 0; farOff = 0; maxOff = 0;
@@ -514,10 +617,23 @@ namespace MakeSchool.EditorTools.Generation
                 {
                     if (float.IsNaN(s.heightM) || s.heightM <= 0 || s.footprint.Count < 3) { skipped++; continue; }
                     var poly = Polygon2D.Clean(s.footprint); if (poly.Count < 3) { skipped++; continue; }
+                    var samples = new List<Vector2>(poly) { Polygon2D.Centroid(poly) };
+                    for (int i = 0; i < poly.Count; i++)
+                    {
+                        Vector2 a = poly[i], b = poly[(i + 1) % poly.Count]; int n = Mathf.FloorToInt((b - a).magnitude / 2f);
+                        for (int k2 = 1; k2 <= n; k2++) samples.Add(Vector2.Lerp(a, b, k2 / (n + 1f)));
+                    }
+                    var bb = Polygon2D.Bounds(poly);
+                    for (float x = bb.xMin + 2; x < bb.xMax; x += 4) for (float z = bb.yMin + 2; z < bb.yMax; z += 4) if (Polygon2D.Contains(poly, new Vector2(x, z))) samples.Add(new Vector2(x, z));
                     float baseY = float.MaxValue;
-                    foreach (var p in poly) { float y = ground.Y(p.x, p.y); if (!float.IsNaN(y)) baseY = Mathf.Min(baseY, y); }
+                    foreach (var p in samples) { float y = ground.YMin(p.x, p.y); if (!float.IsNaN(y)) baseY = Mathf.Min(baseY, y); }
                     if (baseY == float.MaxValue) { skipped++; continue; }
-                    if (!float.IsNaN(s.p0GroundY)) { float off = Mathf.Abs(baseY - s.p0GroundY); maxOff = Mathf.Max(maxOff, off); if (off > 5f) farOff++; }
+                    if (!float.IsNaN(s.p0GroundY))
+                    {
+                        var c = samples[poly.Count]; float cy = ground.Y(c.x, c.y), off = Mathf.Abs(cy - s.p0GroundY);
+                        maxOff = Mathf.Max(maxOff, off); if (off > 5f) farOff++;
+                        gaps.Add((s, c, cy, baseY, s.p0GroundY - cy));
+                    }
                     r.Add((s, poly, baseY));
                 }
                 return r;
@@ -569,7 +685,9 @@ namespace MakeSchool.EditorTools.Generation
 
             var osm = Seat(model.surroundings, out int skipped, out int farOff, out float maxOff);
             var (c0, t0, t1) = Chunks("OSM", osm);
-            log.Add($"주변 블록: OSM·이웃 건물 높이 있는 {osm.Count}동 생성, 높이 없거나 지면 밖인 {skipped}동은 지어내지 않고 생략. 지면 = 모델 지형(범위 안)·원경 고리 메시(밖) 높이, P0 ground_y와 차이 최대 {maxOff:0.0} m, 5 m 넘는 것 {farOff}동");
+            foreach (var gq in gaps.OrderByDescending(q => Mathf.Abs(q.diff)).Take(10))
+                log.Add($"주변 건물 지면 차이 상위(31단계): {gq.s.id} {gq.s.kind} ({gq.c.x:0}, {gq.c.y:0}) P0 ground_y {gq.s.p0GroundY:0.0}, 그려지는 지면(중심) {gq.centerY:0.0}, 차이 {gq.diff:+0.0;-0.0} m → 바닥 {gq.baseY:0.0}(기초가 외곽선 아래 최저 지면까지 내려가 뜨지 않음)");
+            log.Add($"주변 블록: OSM·이웃 건물 높이 있는 {osm.Count}동 생성, 높이 없거나 지면 밖인 {skipped}동은 지어내지 않고 생략. 지면 = 모델 지형(범위 안)·원경 고리 메시(밖) 높이, P0 ground_y와 중심 차이 최대 {maxOff:0.0} m, 5 m 넘는 것 {farOff}동");
 
             string nbPath = ProjectPaths.NeighborhoodJson;
             if (System.IO.File.Exists(nbPath))
