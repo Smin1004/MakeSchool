@@ -18,6 +18,9 @@ namespace MakeSchool.EditorTools.Generation
     /// </summary>
     public static class BuildingGenerator
     {
+        /// <summary>28단계 규칙 b 기록: (건물, 출입구, 문 점, 문 바닥 Y, 문 앞 1.5 m 지면 Y, 만든 단 수, 자료 계단 id). 재생성마다 비운다.</summary>
+        public static readonly List<(string code, int entrance, Vector2 door, float doorY, float groundY, int steps, string dataStair)> RuleB = new();
+
         public const float BandHeight = 0.30f;     // 층 구분선(슬래브 끝) 띠 높이
         public const float ParapetThickness = 0.25f;
         const int SubWall = 0, SubBand = 1, SubRoof = 2, SubBasement = 3;
@@ -472,16 +475,21 @@ namespace MakeSchool.EditorTools.Generation
                 float w = ic.entranceW, h = ic.entranceH;
                 if (len < w + 2 * d.frame + 0.1f) { res.notes.Add($"문: {tag} {k.id} 변 {ei} 길이 {len:0.0} m가 문 폭보다 짧음 → 문 없음"); continue; }
                 float sc = Mathf.Clamp(Vector2.Dot(ep - a, (bb - a) / len), w / 2 + d.frame, len - w / 2 - d.frame);
-                // 문 앞 외부 계단(추정): door_*가 있고 문 바닥이 문 앞 지면보다 한 단 넘게 높을 때 (문 종류 자료와 무관)
-                if (e.HasDoor)
+                // 문 앞 외부 계단(추정): 28단계 규칙 b — 문이 놓이는 모든 출입구에서 문 바닥이 문 앞 지면보다 approach_min_rise_m(0.1 m) 넘게 높을 때.
+                // outdoor_stairs 자료의 계단 끝이 문 앞 3 m 안이고 그 끝 높이가 문 바닥과 0.3 m 안이면 그 자료를 우선(문 앞 계단을 만들지 않음)
                 {
                     Vector2 dc = a + (bb - a) / len * sc, on = Polygon2D.OutwardNormal(a, bb);
                     if (k.shape == "cylinder") on = (dc - Polygon2D.Centroid(o)).normalized;
-                    var ap = EntranceApproach.Make(b, i, dc, on, lv[li], terrain, w + 2 * FacadeConfig.D("approach_side_m"), o);
+                    var dataStair = terrain?.stairs.FirstOrDefault(s => !s.id.StartsWith("rule_c/") && ((s.a - dc).magnitude < 3f && Mathf.Abs(s.ya - lv[li]) < 0.3f || (s.b - dc).magnitude < 3f && Mathf.Abs(s.yb - lv[li]) < 0.3f));
+                    var ap = dataStair != null ? null : EntranceApproach.Make(b, i, dc, on, lv[li], terrain, w + 2 * FacadeConfig.D("approach_side_m"), o);
+                    float g0 = terrain != null ? terrain.SurfaceHeight(dc.x + on.x * 1.5f, dc.y + on.y * 1.5f) : float.NaN;
+                    if (dataStair != null) res.notes.Add($"{tag}: 문 앞 계단 = outdoor_stairs 자료 {dataStair.id}(규칙 b, 자료 우선)");
+                    else if (ap == null && lv[li] - g0 < -0.1f) res.notes.Add($"{tag}: 규칙 b 확인 필요 — 문 앞 지면 Y {g0:0.00}가 문 바닥 {lv[li]:0.00}보다 {g0 - lv[li]:0.00} m 높음(내려가는 계단 자료 없음)");
+                    RuleB.Add((b.code, i, dc, lv[li], g0, ap?.steps ?? 0, dataStair?.id));
                     if (ap != null)
                     {
                         if (parent == null) { parent = new GameObject("Doors").transform; parent.SetParent(lod0, false); }
-                        EntranceApproach.Place(ap, parent, pivot, meshes, i); EntranceApproach.Last[b.code] = ap;
+                        EntranceApproach.Place(ap, parent, pivot, meshes, i); if (e.HasDoor || !EntranceApproach.Last.ContainsKey(b.code)) EntranceApproach.Last[b.code] = ap;
                         lods[0].AddRange(parent.Find($"Approach_{i}").GetComponentsInChildren<Renderer>());
                         res.notes.Add($"{tag}: {ap.note}");
                     }

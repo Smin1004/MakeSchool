@@ -24,6 +24,8 @@ namespace MakeSchool.EditorTools.Generation
 
         /// <summary>이번 재생성의 건물별 문 앞 계단 (실내 보행 경로의 시작점으로 쓴다).</summary>
         public static readonly Dictionary<string, Plan> Last = new();
+        /// <summary>28단계 규칙 f: 이번 재생성에서 놓은 문 앞 계단 전부(캡처용). Last와 함께 비운다.</summary>
+        public static readonly List<Plan> All = new();
 
         [System.Serializable] class Store { public List<Plan> plans = new(); }
         static string CachePath => System.IO.Path.Combine(ProjectPaths.RepoRoot, "Library", "MakeSchool", "entrance_approach.json");
@@ -64,7 +66,7 @@ namespace MakeSchool.EditorTools.Generation
             for (int it = 0; it < 4; it++)
             {
                 float rise = doorY - gy;
-                steps = rise > 0.35f ? Mathf.CeilToInt(rise / riserMax) : 0;
+                steps = rise > FacadeConfig.D("approach_min_rise_m") ? Mathf.CeilToInt(rise / riserMax) : 0; // 28단계 규칙 b: 0.1 m 넘으면 계단(이전 0.35 m)
                 foot = top + dir * (steps * tread);
                 gy = Ground(foot + dir * 0.3f);
             }
@@ -106,7 +108,7 @@ namespace MakeSchool.EditorTools.Generation
         /// <summary>건물 프리팹 아래에 계단(충돌체 포함)과, 계단이면 양옆 난간(23단계, 이전에는 1 m 넘을 때만)(공용 모듈)을 둔다.</summary>
         public static void Place(Plan p, Transform parent, Vector3 pivot, List<Mesh> meshes, int idx)
         {
-            var mesh = Build(p, pivot, $"{p.code}_Approach_{idx}"); meshes.Add(mesh);
+            var mesh = Build(p, pivot, $"{p.code}_Approach_{idx}"); meshes.Add(mesh); All.RemoveAll(q => q.code == p.code && q.entrance == p.entrance); All.Add(p);
             var go = new GameObject($"Approach_{idx}"); go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = GreyboxMaterials.Stairs;

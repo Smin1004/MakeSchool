@@ -55,6 +55,18 @@ namespace MakeSchool.EditorTools.Validation
             files.Add(FirstPerson(new Vector3(-66.0f, 9.5f + 1.6f, -78.0f), new Vector3(2, 22, 0), "fp_nuri_pilotis.png", 75)); // 28단계 누리관 필로티(P0 e8c5d78)
             files.Add(FirstPerson(Eye(-58.6f, -70.9f), new Vector3(0, 23.5f, 0), "fp_nuri_passage.png", 75)); // 28단계 누리관 필로티 통로 안, 남쪽 입구에서 북쪽(P0 099c097, 거리뷰 3 방향)
             files.Add(FirstPerson(Eye(-68.0f, -75.5f) + Vector3.up * 1.6f, new Vector3(-6, 262, 0), "fp_86gil_poles.png", 75)); // 28단계 86길 전신주·가공선·향군회관·남쪽 보도
+            // 28단계 규칙 f: 사람 눈높이(1.6 m) 계단 캡처. 대계단은 fp_grand_stair.
+            //  - 문 앞 계단(규칙 b): 계단 아래 끝에서 바깥으로 4 m 물러나 문 쪽을 봄(단 수 많은 순)
+            //  - 자료 출입구 계단 obs/seoil_porch(서일관 북쪽 현관 포치 앞): 계단 아래 5 m 북쪽에서 남쪽
+            //  - 운동장: 운동장 옹벽(흥학관 남서쪽 ~ 동아리관, 높이차 약 12 m)을 지나는 보행 경로·계단 자료가 없어 계단이 없음 → 운동장 남쪽 끝 높이차 calc/16 아래에서 남쪽, 옹벽은 정문 쪽에서 올려다봄
+            foreach (var ap in MakeSchool.EditorTools.Generation.EntranceApproach.All.OrderByDescending(q => q.steps).Take(3))
+            {
+                var at = ap.foot + ap.dir * 4f; var look = -ap.dir;
+                files.Add(FirstPerson(new Vector3(at.x, terrain.SurfaceHeight(at.x, at.y) + 1.6f, at.y), new Vector3(-8, Mathf.Atan2(look.x, look.y) * Mathf.Rad2Deg, 0), $"fp_entr_stair_{ap.code}_{ap.entrance}.png", 75));
+            }
+            files.Add(FirstPerson(Eye(14.4f, -26.5f), new Vector3(-6, 180, 0), "fp_entr_stair_seoil_porch.png", 75));
+            files.Add(FirstPerson(Eye(20.5f, -21.5f), new Vector3(-4, 180, 0), "fp_pitch_south_step.png", 75));
+            files.Add(FirstPerson(Eye(-2.0f, 40.0f), new Vector3(-18, 200, 0), "fp_pitch_wall.png", 75));
             // 22단계 건물명 간판: 간판마다 벽 앞 25 m, 간판보다 4 m 아래에서 올려다봄
             foreach (var sg in MakeSchool.EditorTools.Generation.BuildingSigns.Last.Values.OrderBy(x => x.code))
             {

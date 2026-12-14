@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text;
 using MakeSchool.Data;
 using MakeSchool.EditorTools.Generation;
@@ -36,18 +37,26 @@ namespace MakeSchool.EditorTools
             var model = LoadModel();
             var terrain = LoadTerrain(model);
             var log = new List<string>();
-            FacadeModules.Begin(); EntranceApproach.Last.Clear(); SurfaceTextures.Reset(); SurfaceTextures.PrepareAll(); SurroundingFacade.Reset(); TerraceBridge.Reset(); StreetPaving.Reset();
+            FacadeModules.Begin(); EntranceApproach.Last.Clear(); EntranceApproach.All.Clear(); BuildingGenerator.RuleB.Clear(); SurfaceTextures.Reset(); SurfaceTextures.PrepareAll(); SurroundingFacade.Reset(); TerraceBridge.Reset(); StreetPaving.Reset();
             log.AddRange(model.warnings.ConvertAll(w => "데이터: " + w));
             log.AddRange(TerrainGenerator.GenerateTerrain(model, terrain));
             log.AddRange(TerrainGenerator.GenerateSurroundings(model, terrain));
             log.AddRange(PathGenerator.Generate(model, terrain));
             log.AddRange(OutdoorGenerator.Generate(model, terrain));
+            var doorless = new List<string>();
             foreach (var r in BuildingGenerator.GenerateAll(model, terrain))
             {
                 log.Add($"{r.code}: 삼각형 LOD0 {r.lod0} / LOD1 {r.lod1} / LOD2 {r.lod2}, 관측 입면을 적용한 벽 {r.facadeWalls}개(색만 포함), 창 {r.windows}개(벽에 들인 창 {r.recessed}개) → {r.prefabPath}");
                 foreach (var n in r.notes) log.Add($"  {r.code} {n}");
+                foreach (var n in r.notes) if (n.StartsWith("문: ") && n.Contains("문 없음") && !n.Contains("차량")) doorless.Add($"{r.code} {n.Substring(3)}");
             }
             log.Add(FacadeModules.End()); EntranceApproach.Save();
+            {
+                var rb = BuildingGenerator.RuleB;
+                log.Add($"28단계 규칙 b(출입구 문턱 {FacadeConfig.D("approach_min_rise_m"):0.0} m 넘으면 문 앞 계단, 추정): 문 {rb.Count}곳, 계단 {rb.Count(q => q.steps > 0)}곳, 자료 계단 우선 {rb.Count(q => q.dataStair != null)}곳, 지면이 문보다 높음 {rb.Count(q => q.groundY - q.doorY > 0.1f)}곳 | "
+                    + string.Join("; ", rb.Select(q => $"{q.code}#{q.entrance} 문 Y {q.doorY:0.00}·앞 지면 {q.groundY:0.00}(차 {q.doorY - q.groundY:+0.00;-0.00}) → " + (q.dataStair != null ? "자료 " + q.dataStair : q.steps > 0 ? q.steps + "단" : q.groundY - q.doorY > 0.1f ? "확인 필요(지면이 높음)" : "계단 없음(0.1 m 이하)")))
+                    + (doorless.Count > 0 ? $" | 문을 못 놓아 규칙 b를 적용 못 한 출입구 {doorless.Count}곳(확인 필요): " + string.Join("; ", doorless) : ""));
+            }
             foreach (var e in SupportCheck.Run(model)) if (!e.Ok) { log.Add("경고 " + e); Debug.LogWarning("[MakeSchool] " + e); }
             log.AddRange(CampusSceneBuilder.Build(model, terrain));
             log.AddRange(InteriorGenerator.GenerateAll(model));
