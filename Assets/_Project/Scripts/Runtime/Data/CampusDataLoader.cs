@@ -348,6 +348,17 @@ namespace MakeSchool.Data
             foreach (JObject w in Arr(e, "walls"))
                 if ((bool?)w["located"] != false && Pts(w["points"]).Count >= 2)
                     m.retainingWalls.Add(new LineFeatureSpec { id = S(w, "id"), name = S(w, "name"), note = S(w, "note"), points = Pts(w["points"]), dropMin = F(w, "terrain_drop_min_m"), dropMax = F(w, "terrain_drop_max_m"), heightM = F(w, "height_m") });
+            foreach (var w in m.retainingWalls)
+            {
+                var src = Arr(e, "walls").Cast<JObject>().First(x => S(x, "id") == w.id);
+                if (S(src, "kind") != "낮은 옹벽(단)") continue;
+                var ps = Arr(src, "points").Cast<JObject>().ToList();
+                if (ps.Any(q => q["top_y"] == null || q["bottom_y"] == null)) { m.warnings.Add($"{w.id}: 낮은 옹벽인데 top_y·bottom_y 없음"); continue; }
+                string hs = S(src, "high_side") ?? "";
+                w.highDir = hs.StartsWith("서") ? Vector2.left : hs.StartsWith("동") ? Vector2.right : hs.StartsWith("북") ? Vector2.up : hs.StartsWith("남") ? Vector2.down : Vector2.zero;
+                if (w.highDir == Vector2.zero) { m.warnings.Add($"{w.id}: high_side 방향 해석 불가"); continue; }
+                w.step = true; w.topY = ps.Select(q => F(q, "top_y") + corr).ToList(); w.bottomY = ps.Select(q => F(q, "bottom_y") + corr).ToList();
+            }
             foreach (JObject f in Arr(e, "fences"))
                 if ((bool?)f["located"] != false && Pts(f["outline"]).Count >= 3)
                     m.fences.Add(new FenceSpec { id = S(f, "id"), name = S(f, "name"), outline = Pts(f["outline"]), heightM = F(f, "height_m") });

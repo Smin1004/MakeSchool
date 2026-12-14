@@ -206,13 +206,15 @@ namespace MakeSchool.EditorTools.Validation
             if (Mathf.Abs(h1 - h0) > 1f) return false;
             // 칸 사이에 펜스·옹벽처럼 얇은 장애물이 있으면 몸 높이(지면 + 0.9 m)에서 막힘
             if (outdoor != null && Physics.Linecast(new Vector3(a.x, h0 + 0.9f, a.y), new Vector3(b.x, h1 + 0.9f, b.y), out var hit) && hit.collider.transform.IsChildOf(outdoor)) return false;
-            float prev = h0;
+            float prev = h0; var gs = new float[11]; gs[0] = h0;
             for (int s = 1; s <= 10; s++)
             {
                 Vector2 p = Vector2.Lerp(a, b, s / 10f);
                 float g = Ground(eRoot, p.x, p.y);
                 if (Mathf.Abs(g - prev) > 0.35f) return false;
-                prev = g;
+                prev = g; gs[s] = g;
+                // 29단계: 0.5 m 안에 0.45 m 넘게 오르내리면(약 42°, FirstPersonController slopeLimit 45°보다 조금 엄격) 막힘. 계단(디딤판 0.3·챌판 0.17)은 0.5 m에 약 0.3
+                if (s >= 5 && Mathf.Abs(g - gs[s - 5]) > 0.45f * (a - b).magnitude) return false;
             }
             return true;
         }

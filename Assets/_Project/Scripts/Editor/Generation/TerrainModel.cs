@@ -192,6 +192,8 @@ namespace MakeSchool.EditorTools.Generation
             if (!string.IsNullOrEmpty(platformsJson))
                 foreach (JObject c in (JObject.Parse(platformsJson)["control_points"] as JArray) ?? new JArray())
                     Add(new Vector2(c["x"].Value<float>(), c["z"].Value<float>()), CampusGeo.ElevToY(c["elev_m"].Value<float>()), (string)c["basis"]);
+            t.stepWalls.AddRange(m.retainingWalls.Where(w => w.step));
+            t.SplitStepPoints(); // 29단계 P0 fa23ee9 point_rule: 낮은 옹벽 선 가까운 관측점을 높이로 위·아래 쪽에 나눔
             int observed = t.observedCount = t.controls.Count;
             // 고정 바닥면은 관측점을 덮지 않는다(관측점 우선): 둘레 FixBlend + 2 m 안 관측점 목록
             t._fixObs = t.fixedFloors.Count == 0 ? new List<Vector2>() : t.controls.Select(c => new Vector2(c.x, c.z)).Where(p => t.fixedFloors.Any(f => Polygon2D.Contains(f.poly, p) || Polygon2D.DistanceToEdges(f.poly, p) < FixBlend + 2f)).ToList();
@@ -235,6 +237,21 @@ namespace MakeSchool.EditorTools.Generation
                 t.extent = Rect.MinMaxRect(xs.Min(), zs.Min(), xs.Max(), zs.Max());
             }
 
+            // 29단계: 낮은 옹벽 선 양쪽 0.3 m에 위·아래 높이 꺾임 제어점(1 m 간격, 높이는 P0 관측 top_y·bottom_y 선형 보간)
+            int brk0 = t.controls.Count;
+            foreach (var w in t.stepWalls)
+                for (int i = 0; i + 1 < w.points.Count; i++)
+                {
+                    Vector2 a = w.points[i], b = w.points[i + 1]; float len = (b - a).magnitude; if (len < 0.1f) continue;
+                    var nH = StepNormal(w, a, b); int k = Mathf.CeilToInt(len);
+                    for (int j = 0; j <= k; j++)
+                    {
+                        float u = (float)j / k; var p = Vector2.Lerp(a, b, u);
+                        Add(p + nH * 0.3f, Mathf.Lerp(w.topY[i], w.topY[i + 1], u), $"낮은 옹벽 {w.id} 위(꺾임선)");
+                        Add(p - nH * 0.3f, Mathf.Lerp(w.bottomY[i], w.bottomY[i + 1], u), $"낮은 옹벽 {w.id} 아래(꺾임선)");
+                    }
+                }
+            if (t.stepWalls.Count > 0) t.log.Add($"낮은 옹벽(29단계, P0 fa23ee9) {t.stepWalls.Count}개: 선 양쪽 0.3 m 꺾임 제어점 {t.controls.Count - brk0}개(위 = top_y, 아래 = bottom_y, 관측). {t.stepSplitLog}");
             t._tin = new Delaunay(t.controls.Select(c => new Vector2(c.x, c.z)).ToList());
             foreach (var pl in t.platforms)
                 for (int i = 0; i < pl.poly.Count; i++)
@@ -344,6 +361,75 @@ namespace MakeSchool.EditorTools.Generation
             return false;
         }
 
+        // ---------------------------------------------------------------- 29단계 낮은 옹벽(단)
+        public readonly List<LineFeatureSpec> stepWalls = new();
+        public const float StepDrop = 1.0f, StepCap = 2.0f; // 높은 쪽 내리는 띠, 벽 덮개 깊이(추정)
+        string stepSplitLog = "";
+        public static Vector2 StepNormal(LineFeatureSpec w, Vector2 a, Vector2 b) { var d = (b - a).normalized; var n = new Vector2(-d.y, d.x); return Vector2.Dot(n, w.highDir) >= 0 ? n : -n; }
+
+        /// <summary>가장 가까운 낮은 옹벽 구간(투영이 구간 안 + 0.5 m): s = 높은 쪽 방향 거리(+ 위, − 아래), 그 자리 위·아래 Y.</summary>
+        public bool StepLocal(Vector2 p, out LineFeatureSpec wall, out float s, out float top, out float bot, float ext = 0.5f)
+        {
+            wall = null; s = top = bot = 0; float best = float.MaxValue;
+            foreach (var w in stepWalls)
+                for (int i = 0; i + 1 < w.points.Count; i++)
+                {
+                    Vector2 a = w.points[i], b = w.points[i + 1]; float len = (b - a).magnitude; if (len < 0.1f) continue;
+                    var d = (b - a) / len; float along = Vector2.Dot(p - a, d); if (along < -ext || along > len + ext) continue;
+                    var nH = StepNormal(w, a, b); float sd = Vector2.Dot(p - a, nH);
+                    float dist = Polygon2D.DistanceToSegment(p, a, b);
+                    if (dist < best) { best = dist; wall = w; s = sd; float u = Mathf.Clamp01(along / len); top = Mathf.Lerp(w.topY[i], w.topY[i + 1], u); bot = Mathf.Lerp(w.bottomY[i], w.bottomY[i + 1], u); }
+                }
+            return wall != null;
+        }
+
+        /// <summary>point_rule: 선 1.2 m 안 관측점은 위·아래 중 가까운 높이 쪽으로, 그 쪽 0.8 m 자리로 옮긴다(위치 ±1 m 자료, 높이는 관측 그대로).</summary>
+        void SplitStepPoints()
+        {
+            if (stepWalls.Count == 0) return;
+            int moved = 0, up = 0, down = 0;
+            for (int i = 0; i < controls.Count; i++)
+            {
+                var c = controls[i]; var p = new Vector2(c.x, c.z);
+                if (!StepLocal(p, out var w, out float s, out float top, out float bot, 0f) || Mathf.Abs(s) > 1.2f) continue;
+                bool high = Mathf.Abs(c.y - top) < Mathf.Abs(c.y - bot);
+                if (high) up++; else down++;
+                float want = high ? 0.8f : -0.8f;
+                if (high ? s >= 0.8f : s <= -0.8f) continue;
+                int seg = 0; float bd = float.MaxValue;
+                for (int k = 0; k + 1 < w.points.Count; k++) { float dd = Polygon2D.DistanceToSegment(p, w.points[k], w.points[k + 1]); if (dd < bd) { bd = dd; seg = k; } }
+                var nH = StepNormal(w, w.points[seg], w.points[seg + 1]);
+                var q = p + nH * (want - s);
+                controls[i] = new Vector3(q.x, c.y, q.y); controlSources[i] += $" (29단계 낮은 옹벽 {(high ? "위" : "아래")}로 {Mathf.Abs(want - s):0.0} m 옮김)";
+                moved++;
+            }
+            stepSplitLog = $"선 1.2 m 안 관측점 {up + down}개를 높이로 나눔(위 {up}·아래 {down}), 반대쪽이나 선 0.8 m 안에 있던 {moved}개는 그 쪽 0.8 m로 옮김(높이는 그대로)";
+        }
+
+        /// <summary>평활 묶음: 낮은 옹벽 근처(투영 구간 + 3 m, 15 m 안)는 위(1)·아래(2)로 나눠 따로 고른다. 선 1.5 m 안은 −1(평활 안 함).</summary>
+        int StepGroup(Vector2 p)
+        {
+            if (stepWalls.Count == 0 || !StepLocal(p, out _, out float s, out _, out _, 3f) || Mathf.Abs(s) > 15f) return 0;
+            if (Mathf.Abs(s) < 1.5f) return -1;
+            return s > 0 ? 1 : 2;
+        }
+
+        void BoxGroups(float[] num, float[] den, int R, int passes, int[] grp)
+        {
+            if (grp == null) { for (int k = 0; k < passes; k++) { Box(num, R); Box(den, R); } return; }
+            int n = num.Length; var oN = new float[n]; var oD = new float[n];
+            for (int g = 0; g <= 2; g++)
+            {
+                var a = new float[n]; var b = new float[n]; bool any = false;
+                for (int i = 0; i < n; i++) if (grp[i] == g) { a[i] = num[i]; b[i] = den[i]; any = true; }
+                if (!any) continue;
+                for (int k = 0; k < passes; k++) { Box(a, R); Box(b, R); }
+                for (int i = 0; i < n; i++) if (grp[i] == g) { oN[i] = a[i]; oD[i] = b[i]; }
+            }
+            for (int i = 0; i < n; i++) if (grp[i] < 0) { oN[i] = num[i]; oD[i] = den[i]; }
+            System.Array.Copy(oN, num, n); System.Array.Copy(oD, den, n);
+        }
+
         void SmoothPaved(CampusModel m)
         {
             if (paths == null || paths.smoothR <= 0) return;
@@ -368,6 +454,8 @@ namespace MakeSchool.EditorTools.Generation
             var pavedCover = m.groundCover.Where(g => g.cover == "포장" && g.outline.Count >= 3).Select(g => g.outline).ToList();
             var campusPoly = campus?.footprint;
             var cov = new float[n];
+            int[] grp = null;
+            if (stepWalls.Count > 0) { grp = new int[n]; for (int i = 0; i < n; i++) grp[i] = StepGroup(new Vector2(_px0 + i % _pnx, _pz0 + i / _pnx)); }
             for (int iz = 0; iz < _pnz; iz++)
                 for (int ix = 0; ix < _pnx; ix++)
                 {
@@ -394,7 +482,7 @@ namespace MakeSchool.EditorTools.Generation
                     }
                     bool inPlatform = TryPlatform(p, out _) || platforms.Any(pl => Polygon2D.DistanceToEdges(pl.poly, p) < 1.5f);
                     bool nearStair = stairs.Any(s => s.Local(p, 1.5f, out _, out _));
-                    valid[i] = inPlatform || nearStair ? 0 : 1;
+                    valid[i] = inPlatform || nearStair || (grp != null && grp[i] < 0) ? 0 : 1;
                     float wi = edge <= 0 ? 1 : Mathf.Clamp01(1 - edge / Mathf.Max(paths.smoothFade, 1e-3f));
                     float dd = doors.Count > 0 ? doors.Min(d => (d - p).magnitude) : float.MaxValue;
                     wi *= Mathf.Clamp01((dd - 3f) / 2f);
@@ -411,7 +499,7 @@ namespace MakeSchool.EditorTools.Generation
             int R = Mathf.Max(1, Mathf.RoundToInt(paths.smoothR));
             var num = new float[n]; var den = new float[n];
             for (int i = 0; i < n; i++) { num[i] = raw[i] * valid[i]; den[i] = valid[i]; }
-            for (int pass = 0; pass < 2; pass++) { Box(num, R); Box(den, R); }
+            BoxGroups(num, den, R, 2, grp); // 29단계: 낮은 옹벽 위·아래는 따로
             _pave = new float[n];
             for (int i = 0; i < n; i++) _pave[i] = den[i] > 1e-4f ? num[i] / den[i] : raw[i];
             // 건물 앞 평평하게: 관측점 1.5 m 안은 그대로, 단·계단 근처도 그대로
@@ -445,6 +533,7 @@ namespace MakeSchool.EditorTools.Generation
                     if (!spot && cov[i] <= 0) continue; // 12부: 보도 무늬 자리 밖은 캠퍼스 안 포장·도로 피복 격자
                     if (TryPlatform(p, out _) || stairs.Any(st => st.Local(p, 1.5f, out _, out _))) continue;
                     if (!spot && NearPlatformEdge(p)) continue;
+                    if (grp != null && grp[i] < 0) continue; // 낮은 옹벽 선 1.5 m 안은 꺾임 그대로
                     if (!spot && doors.Count > 0 && doors.Min(d => (d - p).magnitude) < 3f) continue; // 확정 출입구 3 m 안은 문턱 높이(관측) 그대로
                     mask[i] = 1; gw[i] = spot ? Mathf.Clamp01((GR - dS) / 3f) : 0;
                 }
@@ -461,22 +550,22 @@ namespace MakeSchool.EditorTools.Generation
                 }
                 var gnum = new float[n]; var gden = (float[])mask.Clone();
                 for (int i = 0; i < n; i++) gnum[i] = cur[i] * mask[i];
-                for (int pass = 0; pass < 3; pass++) { Box(gnum, 3); Box(gden, 3); }
+                BoxGroups(gnum, gden, 3, 3, grp);
                 var sm = new float[n]; for (int i = 0; i < n; i++) sm[i] = gden[i] > 1e-4f ? gnum[i] / gden[i] : cur[i];
                 // 관측점 잔차(관측점 자리 격자의 부드러운 면과 관측 높이 차)
-                var res = new List<(Vector2 p, float r)>();
+                var res = new List<(Vector2 p, float r)>(); var resG = new List<int>();
                 foreach (var c in controls.Take(observedCount))
                 {
                     var q = new Vector2(c.x, c.z);
                     int ix = Mathf.RoundToInt(q.x - _px0), iz = Mathf.RoundToInt(q.y - _pz0); if (ix < 0 || iz < 0 || ix >= _pnx || iz >= _pnz) continue;
                     int k = iz * _pnx + ix; if (mask[k] <= 0) continue;
-                    res.Add((q, c.y - sm[k]));
+                    res.Add((q, c.y - sm[k])); resG.Add(grp != null ? grp[k] : 0);
                 }
                 for (int i = 0; i < n; i++)
                 {
                     if (mask[i] <= 0 || gw[i] <= 0) continue;
                     var p = new Vector2(_px0 + i % _pnx, _pz0 + i / _pnx);
-                    float sg = 0, sr = 0; foreach (var (q, rr) in res) { float g = Mathf.Exp(-(q - p).sqrMagnitude / 8f); sg += g; sr += rr * g; }
+                    float sg = 0, sr = 0; for (int ri = 0; ri < res.Count; ri++) { if (grp != null && resG[ri] != grp[i]) continue; var (q, rr) = res[ri]; float g = Mathf.Exp(-(q - p).sqrMagnitude / 8f); sg += g; sr += rr * g; }
                     float target = sm[i] + sr / Mathf.Max(sg, 1f);
                     float t2 = cur[i] + Mathf.Clamp(target - cur[i], -GateMaxShift, GateMaxShift) * gw[i];
                     _pave[i] = t2; w[i] = 1; cap[i] = Mathf.Max(cap[i], Mathf.Abs(t2 - raw[i]) + 0.01f);
@@ -622,6 +711,8 @@ namespace MakeSchool.EditorTools.Generation
         public float Height(float x, float z)
         {
             float h = BaseHeight(x, z);
+            // 29단계 낮은 옹벽: 높은 쪽 1 m 띠는 낮은 쪽 높이로 내린다(지형 메시 1 m 격자가 꺾임을 벽 앞 비탈로 번지게 하지 않게, 벽 덮개 2 m가 가림)
+            if (StepLocal(new Vector2(x, z), out _, out float sH, out _, out float botY, 0f) && sH >= -0.05f && sH <= StepDrop) // 벽 끝 너머는 덮개가 없으니 내리지 않음 h = Mathf.Min(h, botY - 0.05f);
             if (TryPlatform(new Vector2(x, z), out var pl)) h = Mathf.Min(h, pl.y) - UnderCap;
             // 계단 밑과 옆 1.42 m(격자 한 칸의 대각선)는 지형이 디딤판 위로 나오지 않게 계단 경사선 아래로만 둔다.
             // 28단계: 그 바깥은 1 m당 0.6 m(약 31°, 걸을 수 있는 기울기) 비탈로 이어 붙인다. 가로 경사가 큰 곳의 계단 옆이 수직에 가까운 도랑이 되지 않게(추정)
