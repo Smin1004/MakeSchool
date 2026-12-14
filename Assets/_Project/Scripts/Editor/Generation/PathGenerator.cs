@@ -51,7 +51,7 @@ namespace MakeSchool.EditorTools.Generation
                 if (mb.TriangleCount == 0) { log.Add($"경고: {l.id} 띠 없음"); continue; }
                 tris += mb.TriangleCount;
                 string n = $"{(l.group == "roads" ? "Road" : "Path")}_{l.kind}_{l.id.Replace('/', '_')}";
-                Place(n, mb.ToMesh(n), l.group == "roads" ? GreyboxMaterials.Road : GreyboxMaterials.Footway, false);
+                Place(n, mb.ToMesh(n), l.group == "roads" ? GreyboxMaterials.Road : StreetPaving.UsePattern(l) ? StreetPaving.Pattern() : GreyboxMaterials.Footway, false); // 28단계: 관측 자리 근처 보행 띠는 블록 무늬
             }
             foreach (var g in t.stairs.GroupBy(s => s.id))
             {
@@ -63,9 +63,9 @@ namespace MakeSchool.EditorTools.Generation
             }
             // 23단계 연석·중앙선·횡단보도(추정)
             {
-                var cb = new MeshBuilder(1); var mk = new MeshBuilder(2);
+                var cb = new MeshBuilder(3); var mk = new MeshBuilder(2);
                 var rm = RoadMarkings.Build(model, t, cb, mk, RoadMarkings.JCfg.Load());
-                if (cb.TriangleCount > 0) Place("RoadCurbs", cb.ToMesh("RoadCurbs"), GreyboxMaterials.Get("RoadCurb", new Color(0.66f, 0.65f, 0.62f), 0.1f), false);
+                if (cb.TriangleCount > 0) { Place("RoadCurbs", cb.ToMesh("RoadCurbs"), null, false); root.transform.Find("RoadCurbs").GetComponent<MeshRenderer>().sharedMaterials = StreetPaving.CurbMaterials; } // 28단계: 연석 도색(노랑·빨강)
                 if (mk.TriangleCount > 0)
                 {
                     Place("RoadMarkings", mk.ToMesh("RoadMarkings"), null, false);
@@ -121,6 +121,7 @@ namespace MakeSchool.EditorTools.Generation
             log.Add($"경사로(28단계): {t.ramps.Count}곳({string.Join(", ", t.ramps.Select(r => r.id))}), 난간 {rampRails}개. 경사로는 관측 지형을 그대로 걷는 면으로 둠");
             StreetFeatures.Build(root.transform, model, t, meshes, log);
             TerraceBridge.Build(root.transform, model, t, meshes, log);
+            StreetPaving.Build(root.transform, model, t, meshes, log);
 
             BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
             AssetDatabase.SaveAssets();

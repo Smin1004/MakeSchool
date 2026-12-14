@@ -1,0 +1,178 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using MakeSchool.Data;
+using MakeSchool.Geo;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace MakeSchool.EditorTools.Generation
+{
+    /// <summary>
+    /// 28단계 보도 무늬·연석 도색·점자블록. 자리는 P0 streetview_features paving/* (관측: 사용자 제공 거리뷰 1·2),
+    /// 무늬(0.3 m 사각 블록, 밝은 회색 + 짙은 회색·붉은·노란 블록 드문드문)는 사진 설명대로, 블록 크기·섞는 비율·반경은 추정.
+    /// </summary>
+    public static class StreetPaving
+    {
+        const string Json = ProjectPaths.Data + "/streetview_features.json";
+        const string Png = ProjectPaths.Greybox + "/GatePaving_Pattern.png";
+        public const float Radius = 14f, BlockM = 0.3f, TileM = 4.8f, TactileW = 0.3f;
+        const int Seed = 28, Px = 32; // 블록 하나 32 px → 16 블록 = 512 px
+
+        public class Spot { public string id, note; public Vector2 p; }
+        static List<Spot> _spots;
+        public static void Reset() { _spots = null; _mat = null; }
+
+        /// <summary>캠퍼스 안 보도 포장 관측 자리(캠퍼스 밖·필로티 바닥 제외).</summary>
+        public static List<Spot> Spots()
+        {
+            if (_spots != null) return _spots;
+            _spots = new List<Spot>();
+            string full = Path.Combine(ProjectPaths.RepoRoot, Json); if (!File.Exists(full)) return _spots;
+            foreach (JObject o in (JArray)JObject.Parse(File.ReadAllText(full))["items"])
+            {
+                string id = (string)o["id"], note = (string)o["note"] ?? "";
+                if (!id.StartsWith("paving/") || o["located"]?.Value<bool>() != true || note.Contains("참고만") || !note.Contains("블록")) continue;
+                if (!note.Contains("회색")) continue; // 회색 블록 무늬로 적힌 곳만(필로티 붉은 벽돌 바닥은 따로)
+                var p = o["points"][0]; _spots.Add(new Spot { id = id, note = note, p = new Vector2(p["x"].Value<float>(), p["z"].Value<float>()) });
+            }
+            return _spots;
+        }
+
+        public static Spot Near(Vector2 q, float r = Radius) => Spots().Where(s => (s.p - q).magnitude <= r).OrderBy(s => (s.p - q).magnitude).FirstOrDefault();
+
+        static Material _mat;
+        public static Material Pattern()
+        {
+            if (_mat != null) return _mat;
+            int n = Mathf.RoundToInt(TileM / BlockM), W = n * Px;
+            var rnd = new System.Random(Seed); var px = new Color32[W * W];
+            Color32 baseC = new(196, 196, 192, 255), dark = new(92, 92, 94, 255), red = new(150, 88, 72, 255), yel = new(196, 164, 80, 255), grout = new(150, 150, 146, 255);
+            for (int by = 0; by < n; by++)
+                for (int bx = 0; bx < n; bx++)
+                {
+                    double r = rnd.NextDouble(); int v = rnd.Next(-8, 9);
+                    Color32 c = r < 0.07 ? dark : r < 0.10 ? red : r < 0.115 ? yel : new Color32((byte)(baseC.r + v), (byte)(baseC.g + v), (byte)(baseC.b + v), 255);
+                    for (int y = 0; y < Px; y++)
+                        for (int x = 0; x < Px; x++)
+                            px[(by * Px + y) * W + bx * Px + x] = x < 1 || y < 1 ? grout : c;
+                }
+            var t = new Texture2D(W, W, TextureFormat.RGBA32, false); t.SetPixels32(px); t.Apply();
+            ProjectPaths.EnsureFolder(ProjectPaths.Greybox);
+            string full = Path.Combine(ProjectPaths.RepoRoot, Png); var bytes = t.EncodeToPNG(); Object.DestroyImmediate(t);
+            if (!File.Exists(full) || !File.ReadAllBytes(full).SequenceEqual(bytes)) File.WriteAllBytes(full, bytes);
+            AssetDatabase.ImportAsset(Png, ImportAssetOptions.ForceUpdate);
+            var ti = (TextureImporter)AssetImporter.GetAtPath(Png);
+            ti.textureType = TextureImporterType.Default; ti.sRGBTexture = true; ti.alphaSource = TextureImporterAlphaSource.None;
+            ti.mipmapEnabled = true; ti.wrapMode = TextureWrapMode.Repeat; ti.filterMode = FilterMode.Bilinear; ti.textureCompression = TextureImporterCompression.Compressed; ti.SaveAndReimport();
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Png);
+            var m = GreyboxMaterials.Get("GatePaving", Color.white, 0.05f, kind: "none");
+            var sc = Vector2.one / TileM;
+            m.SetTexture("_BaseMap", tex); m.mainTexture = tex; m.SetTextureScale("_BaseMap", sc); m.mainTextureScale = sc; m.SetTextureOffset("_BaseMap", Vector2.zero); m.SetColor("_BaseColor", Color.white); m.color = Color.white;
+            if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null);
+            m.DisableKeyword("_NORMALMAP");
+            EditorUtility.SetDirty(m);
+            return _mat = m;
+        }
+
+        /// <summary>보행 띠가 관측 자리 반경 안을 지나면 무늬 재질.</summary>
+        public static bool UsePattern(PathSpec l) => l.group != "roads" && Enumerable.Range(0, l.points.Count).Any(i => Near(l.P(i)) != null);
+
+        /// <summary>연석 조각의 서브메시: 0 회색, 1 노랑, 2 빨강(관측 메모에 "빨강·노랑"이면 1 m마다 번갈아).</summary>
+        public static int CurbSub(Vector2 q)
+        {
+            var s = Near(q, 10f); if (s == null || !s.note.Contains("연석")) return 0;
+            if (s.note.Contains("빨강") && Mathf.FloorToInt((q.x + q.y) / 1f) % 2 == 0) return 2;
+            return s.note.Contains("노랑") ? 1 : 0;
+        }
+        public static Material[] CurbMaterials => new[] { GreyboxMaterials.Get("RoadCurb", new Color(0.66f, 0.65f, 0.62f), 0.1f), GreyboxMaterials.Get("CurbYellow", new Color(0.88f, 0.72f, 0.12f), 0.25f), GreyboxMaterials.Get("CurbRed", new Color(0.70f, 0.20f, 0.16f), 0.25f) };
+
+        /// <summary>점자블록 줄(노랑, 폭 0.3 m)과 끝의 점형 블록(0.6 m 사각), 차도 가장자리 붉은 띠. 땅 위 0.03 m.</summary>
+        public static void Build(Transform root, CampusModel m, TerrainModel t, List<Mesh> meshes, List<string> log)
+        {
+            if (Spots().Count == 0) return;
+            var mb = new MeshBuilder(2); var notes = new List<string>();
+            var roads = m.paths.Where(l => l.group == "roads").ToList();
+            Vector2 KerbPoint(Vector2 from, out Vector2 roadDir)
+            {
+                float best = float.MaxValue; Vector2 bp = from; roadDir = Vector2.right;
+                foreach (var r in roads)
+                {
+                    float half = t.paths.Width(r) / 2;
+                    for (int i = 0; i + 1 < r.points.Count; i++)
+                    {
+                        Vector2 a = r.P(i), b = r.P(i + 1), d = (b - a).normalized; float u = Mathf.Clamp01(Vector2.Dot(from - a, b - a) / (b - a).sqrMagnitude);
+                        Vector2 c = a + (b - a) * u, off = from - c; float dist = off.magnitude - half;
+                        if (dist < best && dist > 0) { best = dist; bp = c + off.normalized * (half + 0.35f); roadDir = d; }
+                    }
+                }
+                return bp;
+            }
+            float Y(Vector2 p) => t.SurfaceHeight(p.x, p.y) + 0.03f; // 지형 삼각형 보간 차이에 묻히지 않게
+            void Strip(int sub, Vector2 a, Vector2 b, float w)
+            {
+                float L = (b - a).magnitude; if (L < 0.1f) return; Vector2 d = (b - a) / L, nn = new(-d.y, d.x);
+                int k = Mathf.Max(1, Mathf.CeilToInt(L / 0.5f));
+                for (int i = 0; i < k; i++)
+                {
+                    Vector2 p0 = a + d * (L * i / k), p1 = a + d * (L * (i + 1) / k);
+                    Vector2 l0 = p0 + nn * w / 2, r0 = p0 - nn * w / 2, l1 = p1 + nn * w / 2, r1 = p1 - nn * w / 2;
+                    mb.Quad(sub, new Vector3(r0.x, Y(r0), r0.y), new Vector3(l0.x, Y(l0), l0.y), new Vector3(l1.x, Y(l1), l1.y), new Vector3(r1.x, Y(r1), r1.y), Vector3.up, r0, l0, l1, r1);
+                    mb.Quad(sub, new Vector3(r0.x, Y(r0), r0.y), new Vector3(r1.x, Y(r1), r1.y), new Vector3(l1.x, Y(l1), l1.y), new Vector3(l0.x, Y(l0), l0.y), Vector3.up, r0, r1, l1, l0);
+                }
+            }
+            // 점자블록 시작점: 관측 메모가 가리키는 곳 = 흰 매스 유리 출입구(campus_local 후보 출입구 중 메모에 "유리 출입구"), 대계단 아래 끝, 흥학관 모서리 자리
+            var starts = new List<(string, Vector2)>();
+            foreach (var s in Spots())
+            {
+                if (!s.note.Contains("점자")) continue;
+                if (s.note.Contains("유리 출입구"))
+                    foreach (var e in m.buildings.SelectMany(b => b.entrances).Where(e => (e.note ?? "").Contains("유리 출입구") && (e.pos - s.p).magnitude < Radius)) starts.Add(($"{s.id} 유리 출입구", e.pos));
+                if (s.note.Contains("대계단"))
+                    foreach (var st in t.stairs.Where(st => st.id == "stairs/grand").Take(1)) starts.Add(($"{s.id} 대계단 아래", st.ya <= st.yb ? st.a : st.b));
+                if (starts.All(x => !x.Item1.StartsWith(s.id))) starts.Add((s.id, s.p));
+            }
+            foreach (var (name, p0) in starts)
+            {
+                var k = KerbPoint(p0, out var rd);
+                Strip(0, p0, k, TactileW);
+                var nn = new Vector2(-rd.y, rd.x);
+                Strip(0, k - rd * 0.3f, k + rd * 0.3f, 0.6f); // 연석 앞 점형 블록
+                notes.Add($"{name} → 연석 ({k.x:0.0}, {k.y:0.0}) {(k - p0).magnitude:0.0} m");
+            }
+            // 차도 가장자리 붉은 띠(메모에 "붉은 띠"): 관측 자리 반경 안 도로 가장자리 안쪽 0.5 m
+            int redM = 0;
+            foreach (var s in Spots().Where(s => s.note.Contains("붉은 띠")))
+                foreach (var r in roads)
+                {
+                    float half = t.paths.Width(r) / 2;
+                    for (int i = 0; i + 1 < r.points.Count; i++)
+                    {
+                        Vector2 a = r.P(i), b = r.P(i + 1), d = (b - a).normalized, nn = new(-d.y, d.x); float L = (b - a).magnitude;
+                        for (float u = 0; u < L; u += 1f)
+                        {
+                            Vector2 c = a + d * u, c1 = a + d * Mathf.Min(u + 1f, L);
+                            foreach (float e in new[] { 1f, -1f })
+                            {
+                                Vector2 q0 = c + nn * e * (half - 0.3f), q1 = c1 + nn * e * (half - 0.3f);
+                                if ((q0 - s.p).magnitude > Radius * 0.8f) continue;
+                                if ((q0 - s.p).magnitude > (c - s.p).magnitude) continue; // 관측 자리 쪽 가장자리만
+                                Strip(1, q0, q1, 0.5f); redM++;
+                            }
+                        }
+                    }
+                }
+            if (mb.TriangleCount > 0)
+            {
+                var mesh = mb.ToMesh("StreetTactile"); meshes.Add(mesh);
+                var go = new GameObject("StreetTactile"); go.transform.SetParent(root, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = new[] { GreyboxMaterials.Get("TactileYellow", new Color(0.92f, 0.74f, 0.10f), 0.2f), GreyboxMaterials.Get("RoadRedBand", new Color(0.62f, 0.22f, 0.18f), 0.15f) };
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+            }
+            log.Add($"보도 무늬·점자블록(28단계, 자리 관측·치수 추정): 무늬 자리 {Spots().Count}곳(반경 {Radius} m 안 보행 띠는 0.3 m 회색 블록 + 짙은 회색 7%·붉은 3%·노란 1.5%), 점자블록 줄 {starts.Count}개({string.Join("; ", notes)}), 차도 가장자리 붉은 띠 약 {redM} m, 연석 도색은 관측 자리 10 m 안");
+        }
+    }
+}
