@@ -114,7 +114,8 @@ namespace MakeSchool.Tests
             var ring = prefab.transform.Find("Terrain_FarRing");
             Assert.IsNotNull(ring);
             Assert.IsNull(ring.GetComponent<Collider>(), "원경 고리는 걷는 땅이 아님");
-            Assert.AreEqual("Greybox_GroundUrban", ring.GetComponent<MeshRenderer>().sharedMaterial.name);
+            Assert.AreEqual("Greybox_GroundForest", ring.GetComponent<MeshRenderer>().sharedMaterial.name);
+            Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, ring.GetComponent<MeshRenderer>().shadowCastingMode, "원경은 그림자 안 드리움");
             var b = ring.GetComponent<MeshFilter>().sharedMesh.bounds;
             float outer = (float)CampusLighting.Cfg()["far_ring"]["outer_m"];
             Assert.Greater(b.extents.x, outer, "가장자리에서 outer_m 넘게 퍼짐");
