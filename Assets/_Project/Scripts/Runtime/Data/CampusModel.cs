@@ -34,6 +34,8 @@ namespace MakeSchool.Data
         public List<GroundCoverSpec> groundCover = new();
         public string groundCoverRule = "";
         public List<LineFeatureSpec> retainingWalls = new();
+        /// <summary>P0 environment.json raised_terraces(9d8cc4a): 지형 격자에 없거나 번진 단.</summary>
+        public List<RaisedTerraceSpec> raisedTerraces = new();
         public List<FenceSpec> fences = new();
         public List<GatePartSpec> gateParts = new();
         /// <summary>외부 환경 중 만들지 않는 것(hold, 크기 미확보 등)과 이유.</summary>
@@ -196,6 +198,7 @@ namespace MakeSchool.Data
     [Serializable] public class ForestSpec { public string id, name; public List<Vector2> outline = new(); }
     [Serializable] public class GroundCoverSpec { public string id, cover, name, refId, outlineFrom; public List<Vector2> outline = new(); }
     [Serializable] public class LineFeatureSpec { public string id, name, note; public List<Vector2> points = new(); public float dropMin, dropMax, heightM = -1; }
+    [Serializable] public class RaisedTerraceSpec { public string id, topConf; public float topY; public List<Vector2> outline = new(); public List<int> wallEdges = new(); }
     [Serializable] public class FenceSpec { public string id, name; public List<Vector2> outline = new(); public float heightM = -1; }
     [Serializable] public class GatePartSpec { public string name; public Vector2 pos; }
 
