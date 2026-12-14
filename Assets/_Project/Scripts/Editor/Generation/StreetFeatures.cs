@@ -143,10 +143,26 @@ namespace MakeSchool.EditorTools.Generation
                 int wi = Enumerable.Range(0, poly.Count).OrderBy(i => (poly[i].x + poly[(i + 1) % poly.Count].x)).First();
                 Vector2 wa = poly[wi], wb = poly[(wi + 1) % poly.Count], wn = Polygon2D.OutwardNormal(wa, wb), wd = (wb - wa).normalized, wc = (wa + wb) / 2;
                 float gy = t.SurfaceHeight(wc.x, wc.y), wl = (wb - wa).magnitude;
-                var gm = new MeshBuilder(1); Panel(gm, 0, wc + wn * 0.02f, wd, wn, wl * 0.7f, gy, gy + 3.2f);
-                var gmesh = gm.ToMesh("StreetFeature_motto_glass"); meshes.Add(gmesh);
-                var gg = new GameObject("StreetFeature_motto_glass"); gg.transform.SetParent(root, false);
-                gg.AddComponent<MeshFilter>().sharedMesh = gmesh; gg.AddComponent<MeshRenderer>().sharedMaterial = GreyboxMaterials.Get("Glass", new Color(0.25f, 0.32f, 0.36f), 0.85f);
+                // 유리 출입구(브레인: 평평한 판 → 기존 출입구 모듈): 유리 띠 = 커튼월 모듈(멀리언 1.5 m), 가운데 유리문(실내 출입구 폭·높이) + 손잡이 + 캐노피. 치수 추정
+                {
+                    var ic = InteriorGenerator.Cfg.Load(); var fd = FacadeModules.D;
+                    var frameM = GreyboxMaterials.Get("BridgeFrame", new Color(0.16f, 0.17f, 0.19f), 0.35f); var glassM = GreyboxMaterials.Get("Glass", new Color(0.25f, 0.32f, 0.36f), 0.85f);
+                    var ent = new GameObject("StreetFeature_motto_entrance").transform; ent.SetParent(root, false);
+                    float gw = wl * 0.7f, s0 = (wl - gw) / 2, gh = 3.2f;
+                    FacadeModules.PlaceOnWall(ent, Vector3.zero, FacadeModules.Curtain(gw, gh, Mathf.Max(1, Mathf.RoundToInt(gw / 1.5f)), false), new[] { frameM, glassM }, wa, wb, s0, s0 + gw, gy, -0.03f,
+                        new MakeSchool.Buildings.FacadeModule { kind = "curtain", blockId = (string)o["id"], floor = "1", edge = wi, s = s0, width = gw, height = gh, basis = "흰 매스 유리 출입구 띠(관측: 거리뷰 2, 치수 추정)" }, "MottoGlass");
+                    float dw = ic.entranceW, dh = ic.entranceH, sc = wl / 2;
+                    FacadeModules.PlaceOnWall(ent, Vector3.zero, FacadeModules.Door(dw, dh, true), new[] { frameM, glassM }, wa, wb, sc - dw / 2, sc + dw / 2, gy, -0.08f,
+                        new MakeSchool.Buildings.FacadeModule { kind = "door_glass", blockId = (string)o["id"], floor = "1", edge = wi, s = sc - dw / 2, width = dw, height = dh, basis = "흰 매스 유리문(관측: 거리뷰 2, 폭·높이는 실내 출입구 값)" }, "MottoDoor");
+                    float cw = dw + 2 * fd.frame + 2 * fd.canopySide;
+                    FacadeModules.PlaceOnWall(ent, Vector3.zero, FacadeModules.Canopy(cw, fd.canopyDepth, fd.canopyThick), new[] { frameM }, wa, wb, sc - cw / 2, sc + cw / 2, gy + dh + fd.frame + fd.canopyGap, 0,
+                        new MakeSchool.Buildings.FacadeModule { kind = "canopy", blockId = (string)o["id"], floor = "1", edge = wi, s = sc - cw / 2, width = cw, height = fd.canopyThick, basis = "흰 매스 출입구 캐노피(추정)" }, "MottoCanopy");
+                    // 손잡이: 문 가운데 양쪽 세로 막대(스테인리스, 추정)
+                    var hm = new MeshBuilder(1); var hq = Quaternion.LookRotation(new Vector3(wn.x, 0, wn.y));
+                    foreach (float e in new[] { -0.12f, 0.12f }) { var hp = wa + wd * (sc + e) + wn * 0.16f; hm.Box(0, V(hp, gy + 1.05f), new Vector3(0.03f, 0.9f, 0.03f), hq); }
+                    var hmesh = hm.ToMesh("StreetFeature_motto_handles"); meshes.Add(hmesh);
+                    var hg = new GameObject("MottoHandles"); hg.transform.SetParent(ent, false); hg.AddComponent<MeshFilter>().sharedMesh = hmesh; hg.AddComponent<MeshRenderer>().sharedMaterial = GreyboxMaterials.Get("BrushedSteel", new Color(0.72f, 0.73f, 0.74f), 0.55f, kind: "metal_panel");
+                }
                 if (((string)o["name"] ?? "").Contains("知行")) Label(root, "知行結合   初志一貫", new Vector3(wc.x + wn.x * 0.05f, gy + 5.0f, wc.y + wn.y * 0.05f), wn, new Color(0.80f, 0.64f, 0.25f), 0.09f, (string)o["id"]);
                 masses++;
                 log.Add($"거리뷰 매스 {(string)o["id"]}: 위치 P0(±3 m), 바닥 {y0:0.0} ~ 위 {top:0.0}(지면 + {MottoTopAboveGround} m, 추정), 흰 석재(관측: 사용자 제공 거리뷰 2). 대계단과 겹친 꼭짓점은 계단 옆면 밖으로 옮김");
