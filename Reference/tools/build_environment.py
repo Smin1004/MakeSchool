@@ -226,6 +226,22 @@ for n, (cover, nm, pts, basis, mat, note) in enumerate(GROUND, 1):
 for f in FORESTS:
     GROUND_COVER.append(dict(id=f'ground/{len(GROUND_COVER) + 1:02d}', cover='숲', name=f['name'], ref=f['id'], outline=f['outline'], outline_conf=f['outline_conf'],
                              cover_conf='추정 (항공사진 판독)', basis='forest_areas와 같은 외곽선', material_note='', source=f['source'], note='forest_areas의 복사본'))
+# 2026-12-14: P1 asked what the terrain slope (Y 5 -> 10) east of the 호천관-흥학관 bridge is. Appended after the forests so earlier ids keep their numbers
+# and this entry paints over the forest/1 edge.
+GROUND_COVER.append(dict(
+    id=f'ground/{len(GROUND_COVER) + 1:02d}', cover='잔디·관목', name='브리지 동쪽 계단식 화단(흥학관 북동쪽 사면 아래쪽)', ref='',
+    outline=[dict(x=x, z=z) for x, z in ((46.5, 67.0), (52.0, 66.2), (54.5, 66.0), (53.5, 72.0), (57.5, 79.5), (46.5, 79.5))],
+    outline_conf='추정 (스카이뷰에서 브리지 동쪽 변과 수관 가장자리 사이를 손으로 그림, ±3 m. 동쪽 변은 수관 끝이라 실제 화단은 나무 아래로 더 이어질 수 있음)',
+    cover_conf='추정 (사진 판독: 건물 아님은 관측, 화단·옹벽·보도 구성은 추정)',
+    judgment='건물 아님. 계단식 화단(낮은 옹벽으로 나뉜 식재 단) + 사이 포장 보도. 그 동쪽(x 약 54~57 너머, 지형 Y 약 7 -> 10 이상)은 숲(forest/1, ground/14)이고 잔디 언덕이 아님',
+    basis='(1) VWorld: 이 범위의 DSM - DTM이 -0.5~0.5 m로 지붕이 없음(지형 Y는 서쪽 약 5에서 동쪽 약 10으로 오름). '
+          '(2) 사용자 제공 항공 사진 7: 흥학관 왼쪽(북동쪽) 브리지 너머에 낮은 옹벽으로 나뉜 식재 단, 밝은 포장 길, 붉은 꽃 관목이 보이고 그 위는 숲. '
+          '(3) 카카오맵 스카이뷰(2026-12-14 화면, 저장 안 함): 브리지 동쪽에 폭 약 5~7 m의 밝은 포장 + 화분·작은 식재 띠, 그 동쪽은 수관. '
+          '(4) 사용자 제공 거리뷰 2: 브리지 너머로는 낙엽수 윗부분만 보이고 사면 바닥은 브리지와 흰 저층 매스에 가려 안 보임',
+    material_note='식재 단 사이 낮은 옹벽(밝은 회색, 높이 미확보), 포장 보도(밝은 회색 블록으로 보임), 관목·화초',
+    steps_note='단 사이 계단은 사진 해상도로 확인 못 함(outdoor_stairs에 넣지 않음). OSM 보도 way/1416050580이 브리지 아래에서 이 화단 쪽 (54.0, 69.6)까지 들어오고, 흥학관 동쪽 출입구로 내려가는 OSM 계단 way/1416050581이 서쪽 끝에 있음',
+    source='사용자 제공 항공 사진 7, 거리뷰 2 (저장소 밖), 카카오맵 스카이뷰 2026-12-14 화면, vw_grid.json(VWorld DSM·DTM)',
+    note='streetview_features.json roof/heunghak_ne_plants(지붕 위 화분으로 보았던 것)는 이 화단의 서쪽 부분으로 판정. 북쪽(x 49~57.5, z 79.5~85.5)의 브리지 T자 끝 동쪽 낮은 평지붕 매스는 이 항목에 넣지 않음(높이 미확보, 거리뷰 2의 "BMW Technical Apprentice" 간판 띠가 이 매스인지 브리지인지 미확인)'))
 
 
 
