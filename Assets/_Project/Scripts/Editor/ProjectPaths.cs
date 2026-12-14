@@ -84,7 +84,9 @@ namespace MakeSchool.EditorTools
         public static Material GroundForest => Get("GroundForest", new Color(0.31f, 0.33f, 0.20f));
         public static Material GroundUrban => Get("GroundUrban", new Color(0.50f, 0.50f, 0.48f)); // 캠퍼스 밖 도시 지면
         public static Material RetainingWall => Get("RetainingWall", new Color(0.62f, 0.60f, 0.56f));
-        public static Material Pitch => Get("Pitch", new Color(0.36f, 0.48f, 0.34f));
+        // 28단계 항공 7: "밝은 연두색 고른 바닥(인조잔디로 보임)"(P0 feature/pitch_turf, 색만으로 판정한 추정) → 밝은 연두색 인조잔디(색 값 추정)
+        public static Material Pitch => Get("PitchTurf", new Color(0.42f, 0.60f, 0.25f), 0.15f);
+        public static Material PitchLine => Get("PitchLine", new Color(0.93f, 0.93f, 0.90f), 0.1f);
         public static Material Road => Get("Road", new Color(0.30f, 0.30f, 0.32f));
         public static Material Footway => Get("Footway", new Color(0.66f, 0.60f, 0.50f));
         public static Material Stairs => Get("Stairs", new Color(0.74f, 0.73f, 0.70f));

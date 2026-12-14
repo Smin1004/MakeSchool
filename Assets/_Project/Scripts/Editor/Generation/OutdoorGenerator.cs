@@ -126,6 +126,63 @@ namespace MakeSchool.EditorTools.Generation
                 rep.rows.Add($"| {f.id} | 숲 | 구역 외곽선 (데이터, {f.outline.Count}점) | **나무 {pts.Count}그루는 관측이 아니라 구역 안 임의 배치**(간격 {F(c.forestSpacing)} m, 지름 {F(c.forestCrownMin)}~{F(c.forestCrownMax)} m, 고정 난수) | {f.name} |");
             }
 
+            // ---------------------------------------------------------------- 28단계 항공 7: 옥상 녹화·화분(P0 streetview_features kind green_roof, 위치가 있는 것만)
+            {
+                var sfPath = System.IO.Path.Combine(ProjectPaths.RepoRoot, "Assets/_Project/Data/streetview_features.json");
+                var sfItems = System.IO.File.Exists(sfPath) ? (Newtonsoft.Json.Linq.JArray)Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(sfPath))["items"] : new Newtonsoft.Json.Linq.JArray();
+                List<Vector2> XZ(Newtonsoft.Json.Linq.JToken o2) => ((Newtonsoft.Json.Linq.JArray)o2["points"]).Select(q => new Vector2(q["x"].Value<float>(), q["z"].Value<float>())).ToList();
+                var greens = new GameObject("GreenRoofs"); greens.transform.SetParent(root.transform, false);
+                var potM = new MeshBuilder(1); var gb0 = new TreeBuilder(); var gb1 = new TreeBuilder(); int shrubs = 0, pots = 0; var gnotes = new List<string>();
+                foreach (var g in sfItems.OfType<Newtonsoft.Json.Linq.JObject>().Where(o2 => (string)o2["kind"] == "green_roof"))
+                {
+                    string gid = (string)g["id"];
+                    if (g["located"]?.Value<bool>() != true || ((Newtonsoft.Json.Linq.JArray)g["points"]).Count < 2) { gnotes.Add($"{gid}: 위치 미확보라 넣지 않음"); continue; }
+                    var gp = XZ(g); var refs = (g["refs"] as Newtonsoft.Json.Linq.JArray)?.Select(x => (string)x).ToList() ?? new List<string>();
+                    var host = refs.Select(rid => sfItems.OfType<Newtonsoft.Json.Linq.JObject>().FirstOrDefault(o2 => (string)o2["id"] == rid && (string)o2["kind"] == "low_mass" && o2["located"]?.Value<bool>() == true)).FirstOrDefault(x => x != null);
+                    if (host != null && (string)host["id"] != "feature/glass_box")
+                    {
+                        // 흰 매스 지붕 화단 띠: 지붕(= 바닥 + StreetFeatures.MottoTopAboveGround) 동쪽 가장자리 안쪽 0.3~1.5 m, 자료 z 범위(관측 ±1.5 m), 화단 턱 0.4 m·관목 1.2 m 간격(추정)
+                        var hp = XZ(host); float top = ((Newtonsoft.Json.Linq.JArray)host["points"]).Min(q => q["y"].Value<float>()) + StreetFeatures.MottoTopAboveGround;
+                        int ei = Enumerable.Range(0, hp.Count).OrderByDescending(i => hp[i].x + hp[(i + 1) % hp.Count].x).First();
+                        Vector2 ea = hp[ei], eb = hp[(ei + 1) % hp.Count]; Vector2 ed = (eb - ea).normalized; Vector2 inw = -Polygon2D.OutwardNormal(ea, eb);
+                        if (Polygon2D.SignedArea(hp) < 0) inw = -inw;
+                        float z0 = gp.Min(q => q.y), z1 = gp.Max(q => q.y);
+                        float s0 = Mathf.Clamp(Vector2.Dot(new Vector2(ea.x + (z0 - ea.y) * (eb.x - ea.x) / Mathf.Max(1e-3f, eb.y - ea.y), z0) - ea, ed), 0, (eb - ea).magnitude);
+                        float s1 = Mathf.Clamp(Vector2.Dot(new Vector2(ea.x + (z1 - ea.y) * (eb.x - ea.x) / Mathf.Max(1e-3f, eb.y - ea.y), z1) - ea, ed), 0, (eb - ea).magnitude);
+                        if (s1 < s0) (s0, s1) = (s1, s0);
+                        var rot = Quaternion.LookRotation(new Vector3(ed.x, 0, ed.y));
+                        var mid = ea + ed * ((s0 + s1) / 2) + inw * 0.9f;
+                        potM.Box(0, new Vector3(mid.x, top + 0.2f, mid.y), new Vector3(1.4f, 0.4f, s1 - s0), rot); pots++;
+                        for (float sx = s0 + 0.6f; sx < s1 - 0.3f; sx += 1.2f)
+                        {
+                            var sp = ea + ed * sx + inw * 0.9f; int seed = 104729 + shrubs * 31;
+                            TreeInto(gb0, c, new Vector3(sp.x, top + 0.4f, sp.y), 1.1f, TreeBuilder.Kind.Shrub, seed, 0); TreeInto(gb1, c, new Vector3(sp.x, top + 0.4f, sp.y), 1.1f, TreeBuilder.Kind.Shrub, seed, 1, lowest: true); shrubs++;
+                        }
+                        gnotes.Add($"{gid}: {(string)host["id"]} 지붕 Y {top:0.0} 동쪽 가장자리 화단 띠 {s1 - s0:0.0} m(위치 관측 ±1.5 m, 화단 폭·관목 간격 추정)");
+                    }
+                    else
+                    {
+                        // 낮은 지붕(또는 데크) 위 화분·나무로 보이는 점들(녹화 지붕인지 미확인): 자료 선을 따라 화분 2.5 m 간격(추정), 바닥은 걷는 땅
+                        float len = 0; for (int i = 0; i + 1 < gp.Count; i++) len += (gp[i + 1] - gp[i]).magnitude;
+                        int n = Mathf.Max(2, Mathf.RoundToInt(len / 2.5f) + 1);
+                        for (int j = 0; j < n; j++)
+                        {
+                            float u = len * j / (n - 1), acc = 0; Vector2 pp = gp[0];
+                            for (int i = 0; i + 1 < gp.Count; i++) { float l = (gp[i + 1] - gp[i]).magnitude; if (u <= acc + l) { pp = Vector2.Lerp(gp[i], gp[i + 1], (u - acc) / Mathf.Max(l, 1e-3f)); break; } acc += l; pp = gp[i + 1]; }
+                            if (Polygon2D.DistanceToSegment(pp, gp[0], gp[^1]) > 3f) continue;
+                            float gy = t.SurfaceHeight(pp.x, pp.y);
+                            potM.Box(0, new Vector3(pp.x, gy + 0.25f, pp.y), new Vector3(0.7f, 0.5f, 0.7f), Quaternion.identity); pots++;
+                            int seed = 130363 + shrubs * 17;
+                            TreeInto(gb0, c, new Vector3(pp.x, gy + 0.5f, pp.y), 0.9f, TreeBuilder.Kind.Shrub, seed, 0); TreeInto(gb1, c, new Vector3(pp.x, gy + 0.5f, pp.y), 0.9f, TreeBuilder.Kind.Shrub, seed, 1, lowest: true); shrubs++;
+                        }
+                        gnotes.Add($"{gid}: 자료 선을 따라 화분 {n}개(2.5 m 간격·크기 추정, 녹화 지붕인지 데크 화분인지 미확인)");
+                    }
+                }
+                if (gb0.TriangleCount > 0) Put("GreenRoof_shrubs", greens.transform, gb0.ToMesh(""), treeMats, gb1.ToMesh(""));
+                if (pots > 0) Put("GreenRoof_planters", greens.transform, potM.ToMesh("GreenRoof_planters"), new[] { GreyboxMaterials.Get("PlanterConcrete", new Color(0.62f, 0.61f, 0.58f), 0.1f, kind: "concrete") });
+                log.Add($"옥상 녹화·화분(28단계 항공 7, P0 green_roof): 관목 {shrubs}·화단/화분 {pots}. " + string.Join("; ", gnotes));
+            }
+
             // ---------------------------------------------------------------- 옹벽·단차 (높이는 지형 차에서만)
             var walls = new GameObject("RetainingWalls"); walls.transform.SetParent(root.transform, false);
             foreach (var w in m.retainingWalls)

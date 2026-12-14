@@ -91,15 +91,16 @@ namespace MakeSchool.EditorTools.Generation
                 var poly = Polygon2D.Clean(a.footprint);
                 var c = Polygon2D.Centroid(poly);
                 float y = t.SurfaceHeight(c.x, c.y) + 0.03f;
-                var mb = new MeshBuilder(1);
+                var mb = new MeshBuilder(2);
                 mb.Cap(0, poly, y, up: true);
+                string lineLog = PitchLines(mb, 1, poly, y + 0.01f);
                 var mesh = mb.ToMesh("Area_" + a.id.Replace('/', '_'));
                 meshes.Add(mesh);
                 var go = new GameObject($"Area_{a.name}_{a.id.Replace('/', '_')}");
                 go.transform.SetParent(root.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                go.AddComponent<MeshRenderer>().sharedMaterial = GreyboxMaterials.Pitch;
-                log.Add($"면 {a.name}({a.id}): Y {y:0.00}");
+                go.AddComponent<MeshRenderer>().sharedMaterials = new[] { GreyboxMaterials.Pitch, GreyboxMaterials.PitchLine };
+                log.Add($"면 {a.name}({a.id}): Y {y:0.00}, 밝은 연두색 인조잔디(P0 feature/pitch_turf, 색 추정), {lineLog}");
             }
 
             BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
@@ -107,6 +108,44 @@ namespace MakeSchool.EditorTools.Generation
             PrefabUtility.SaveAsPrefabAsset(root, TerrainPrefab);
             Object.DestroyImmediate(root);
             return log;
+        }
+
+        /// <summary>
+        /// 28단계 항공 7 "흰 선": 운동장 경기장 선(배치는 자료 없음 → 추정). 외곽선의 주축(PCA)에 맞춘 직사각형을 가장자리에서 PitchMargin m 안에 가장 크게 넣고,
+        /// 하프라인·센터 서클(반지름 = 짧은 변 × 0.15)·양 끝 페널티 구역(짧은 변 × 0.6 × 긴 변 × 0.16)·골 구역을 그린다. 선 폭 PitchLineW m.
+        /// </summary>
+        const float PitchMargin = 2.0f, PitchLineW = 0.12f;
+        static string PitchLines(MeshBuilder mb, int sub, List<Vector2> poly, float y)
+        {
+            var c = Polygon2D.Centroid(poly);
+            float sxx = 0, szz = 0, sxz = 0; foreach (var p in poly) { var d = p - c; sxx += d.x * d.x; szz += d.y * d.y; sxz += d.x * d.y; }
+            float ang = 0.5f * Mathf.Atan2(2 * sxz, sxx - szz); Vector2 u = new(Mathf.Cos(ang), Mathf.Sin(ang)), v = new(-u.y, u.x);
+            float hu = poly.Max(p => Mathf.Abs(Vector2.Dot(p - c, u))), hv = poly.Max(p => Mathf.Abs(Vector2.Dot(p - c, v)));
+            bool Fits(float a, float b) => new[] { (1, 1), (1, -1), (-1, 1), (-1, -1), (1, 0), (-1, 0), (0, 1), (0, -1) }.All(s =>
+            {
+                var q = c + u * (a * s.Item1) + v * (b * s.Item2);
+                return Polygon2D.Contains(poly, q) && Polygon2D.DistanceToEdges(poly, q) >= PitchMargin;
+            });
+            float k = 1f; while (k > 0.2f && !Fits(hu * k, hv * k)) k -= 0.01f;
+            float a = hu * k, b = hv * k; // 크게 맞춘 뒤 각 축을 따로 더 늘려 본다
+            while (Fits(a + 0.2f, b)) a += 0.2f; while (Fits(a, b + 0.2f)) b += 0.2f;
+            if (a < b) { (u, v) = (v, -u); (a, b) = (b, a); } // u = 긴 축
+            Vector2 P(float x, float z) => c + u * x + v * z;
+            void Seg(Vector2 p0, Vector2 p1)
+            {
+                Vector2 d = (p1 - p0).normalized, n = new Vector2(-d.y, d.x) * (PitchLineW / 2);
+                Vector3 V3(Vector2 q) => new(q.x, y, q.y);
+                mb.Quad(sub, V3(p0 - n), V3(p0 + n), V3(p1 + n), V3(p1 - n), Vector3.up, p0 - n, p0 + n, p1 + n, p1 - n);
+                mb.Quad(sub, V3(p0 - n), V3(p1 - n), V3(p1 + n), V3(p0 + n), Vector3.up, p0 - n, p1 - n, p1 + n, p0 + n);
+            }
+            void Rect(float x0, float z0, float x1, float z1) { Seg(P(x0, z0), P(x1, z0)); Seg(P(x1, z0), P(x1, z1)); Seg(P(x1, z1), P(x0, z1)); Seg(P(x0, z1), P(x0, z0)); }
+            Rect(-a, -b, a, b);
+            Seg(P(0, -b), P(0, b));
+            float r = b * 2 * 0.15f; const int nc = 48;
+            for (int i = 0; i < nc; i++) Seg(c + (u * Mathf.Cos(2 * Mathf.PI * i / nc) + v * Mathf.Sin(2 * Mathf.PI * i / nc)) * r, c + (u * Mathf.Cos(2 * Mathf.PI * (i + 1) / nc) + v * Mathf.Sin(2 * Mathf.PI * (i + 1) / nc)) * r);
+            float pd = a * 2 * 0.16f, pw = b * 0.6f, gd = pd * 0.35f, gw = pw * 0.45f;
+            foreach (float sgn in new[] { -1f, 1f }) { Rect(sgn * a, -pw, sgn * (a - pd), pw); Rect(sgn * a, -gw, sgn * (a - gd), gw); }
+            return $"흰 경기장 선(배치 추정, 자료 없음) {a * 2:0.0} × {b * 2:0.0} m, 방향 {Mathf.Atan2(u.x, u.y) * Mathf.Rad2Deg:0}°";
         }
 
         /// <summary>
