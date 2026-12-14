@@ -1,15 +1,15 @@
 {
  "meta": {
   "version": "draft-1",
-  "updated": "2026-12-03",
-  "sources": "facades.json(관측) + campus_local.json(blocks[] 외곽선의 변). 새로 본 것은 없음",
+  "updated": "2026-12-11",
+  "sources": "facades.json(관측) + campus_local.json(blocks[] 외곽선의 변). 2026-12-11 사용자 제공 거리뷰 1~4로 흥학관 W, 호천관 S, 누리관 S·W, 배양관 N·W의 벽 연결을 더함",
   "unknown": "숫자 -1, 빈 문자열, conf \"미확보\"는 관측하지 못한 값. status \"placeholder\"인 면과 벽에는 관측값이 없으며 다른 면의 값을 복사하지 말 것",
   "dimensions": "창 크기, 간격, 깊이, 색상값은 사진에서 재지 않아 넣지 않음",
   "edge": "edge i = blocks[].footprint의 i번째 점에서 i+1번째 점까지(0부터). 좌표를 함께 적어 외곽선이 바뀌면 검사에서 걸리게 함. 원통은 edge -1",
   "faces_observed": 19,
   "faces_placeholder": 21,
-  "walls_observed": 20,
-  "walls_placeholder": 167
+  "walls_observed": 22,
+  "walls_placeholder": 165
  },
  "buildings": [
   {
@@ -570,22 +570,42 @@
     {
      "face": "S",
      "status": "observed",
-     "face_conf": "추정 (흥학관 쪽 데크에서 본 면)",
+     "face_conf": "관측 (사용자 제공 거리뷰 2 (2.0, 87.0)에서 대계단 쪽 면 = 타워 #286 변 0. 공식 사진의 \"흥학관 쪽 데크에서 본 면\"과 세 구간이 같음)",
      "source": "photo",
-     "source_note": "학교 캠퍼스맵 공식 사진(파일명 시각은 2023-11~2024-01 업로드로 보임, 촬영일 미확인). 2026-12-03 화면 확대 관찰",
+     "source_note": "학교 캠퍼스맵 공식 사진(파일명 시각은 2023-11~2024-01 업로드로 보임, 촬영일 미확인). 2026-12-03 화면 확대 관찰 + 사용자 제공 네이버 거리뷰 캡처(저장소 밖, 2026-02·03·06 촬영), 2026-12-11 화면 관찰. 촬영점·방위는 compare_views.json SV1~SV4",
      "floors_visible": 11,
      "floors_visible_conf": "관측 (±1)",
      "floors_note": "동쪽 끝에 외부 계단·연결 다리 구조물이 있어 언덕 쪽 데크로 이어짐. 항공사진(comparison.md): 다리는 호천관 남동쪽에서 흥학관 쪽 데크로 이어지며 B02 #279와는 다른 구조물(environment.json structure/hocheon_bridge)",
-     "note": "왼쪽 구간에서 저층부 3단 + 좁은 단 1 + 상부 6~7단으로 읽힘",
+     "note": "왼쪽 구간에서 저층부 3단 + 좁은 단 1 + 상부 6~7단으로 읽힘. 거리뷰 2: 저층부 위에서 타워가 한 번 앞으로 나옴. 가로 띠만 있는 무창 벽이 아님. 구간 경계는 화면 방위로 계산해 변 0 서쪽 끝(21.7, 94.8)에서 약 0~5 m 창 구간, 5~12 m 유리 계단탑, 12~23 m 금속 패널 돌출부(±3 m)",
      "zones": [
       {
        "zone_id": "left",
        "label": "왼쪽 창 구간",
        "order_from_left": 1,
-       "block_ids": [],
-       "edges": [],
-       "map_conf": "미확보",
-       "map_basis": "세 구간이 #286과 #283의 어느 벽인지 사진만으로 정할 수 없음",
+       "block_ids": [
+        "B02_Hocheon#290",
+        "B02_Hocheon#286"
+       ],
+       "edges": [
+        {
+         "block_id": "B02_Hocheon#290",
+         "edge": 0,
+         "x0": 19.0,
+         "z0": 96.9,
+         "x1": 21.7,
+         "z1": 94.8
+        },
+        {
+         "block_id": "B02_Hocheon#286",
+         "edge": 0,
+         "x0": 21.7,
+         "z0": 94.8,
+         "x1": 44.8,
+         "z1": 85.3
+        }
+       ],
+       "map_conf": "추정",
+       "map_basis": "사용자 제공 거리뷰 2 (2.0, 87.0)에서 대계단 쪽 면이 타워 #286 변 0(25 m, 방위 202도). 구간 경계는 화면 방위로 계산(±3 m). 변 0 서쪽 끝에서 약 0~5 m와 #290의 짧은 S변(3 m)",
        "bays": -1,
        "bays_conf": "미확보",
        "bays_note": "",
@@ -605,16 +625,27 @@
        "zone_id": "middle",
        "label": "가운데 유리 구간",
        "order_from_left": 2,
-       "block_ids": [],
-       "edges": [],
-       "map_conf": "미확보",
-       "map_basis": "위와 같음",
+       "block_ids": [
+        "B02_Hocheon#286"
+       ],
+       "edges": [
+        {
+         "block_id": "B02_Hocheon#286",
+         "edge": 0,
+         "x0": 21.7,
+         "z0": 94.8,
+         "x1": 44.8,
+         "z1": 85.3
+        }
+       ],
+       "map_conf": "추정",
+       "map_basis": "사용자 제공 거리뷰 2 (2.0, 87.0)에서 대계단 쪽 면이 타워 #286 변 0(25 m, 방위 202도). 구간 경계는 화면 방위로 계산(±3 m). 변 0 서쪽 끝에서 약 5~12 m",
        "bays": -1,
        "bays_conf": "미확보",
        "bays_note": "",
        "window_type": "",
        "window_type_conf": "미확보",
-       "curtain_wall": "가운데 구간이 저층부터 상층까지 이어지는 유리 커튼월",
+       "curtain_wall": "가운데 구간이 저층부터 상층까지 이어지는 유리 커튼월(거리뷰 2에서 유리 계단탑으로 보임)",
        "curtain_wall_conf": "관측",
        "material": "",
        "material_conf": "미확보",
@@ -628,10 +659,21 @@
        "zone_id": "right",
        "label": "오른쪽 금속 패널 돌출부",
        "order_from_left": 3,
-       "block_ids": [],
-       "edges": [],
-       "map_conf": "미확보",
-       "map_basis": "위와 같음",
+       "block_ids": [
+        "B02_Hocheon#286"
+       ],
+       "edges": [
+        {
+         "block_id": "B02_Hocheon#286",
+         "edge": 0,
+         "x0": 21.7,
+         "z0": 94.8,
+         "x1": 44.8,
+         "z1": 85.3
+        }
+       ],
+       "map_conf": "추정",
+       "map_basis": "사용자 제공 거리뷰 2 (2.0, 87.0)에서 대계단 쪽 면이 타워 #286 변 0(25 m, 방위 202도). 구간 경계는 화면 방위로 계산(±3 m). 변 0 서쪽 끝에서 약 12~23 m",
        "bays": -1,
        "bays_conf": "미확보",
        "bays_note": "",
@@ -651,20 +693,40 @@
        "zone_id": "face",
        "label": "",
        "order_from_left": -1,
-       "block_ids": [],
-       "edges": [],
-       "map_conf": "미확보",
-       "map_basis": "구간을 나누지 않은 관측. 벽을 정하지 못함",
+       "block_ids": [
+        "B02_Hocheon#286",
+        "B02_Hocheon#290"
+       ],
+       "edges": [
+        {
+         "block_id": "B02_Hocheon#286",
+         "edge": 0,
+         "x0": 21.7,
+         "z0": 94.8,
+         "x1": 44.8,
+         "z1": 85.3
+        },
+        {
+         "block_id": "B02_Hocheon#290",
+         "edge": 0,
+         "x0": 19.0,
+         "z0": 96.9,
+         "x1": 21.7,
+         "z1": 94.8
+        }
+       ],
+       "map_conf": "추정",
+       "map_basis": "사용자 제공 거리뷰 2 (2.0, 87.0)에서 대계단 쪽 면이 타워 #286 변 0(25 m, 방위 202도). 구간 경계는 화면 방위로 계산(±3 m). 구간을 나누지 않은 관측",
        "bays": 3,
        "bays_conf": "관측 (±1)",
        "bays_note": "왼쪽 창 구간 / 가운데 유리 구간 / 오른쪽 금속 패널 돌출부",
-       "window_type": "저층부: 격자 창",
+       "window_type": "거리뷰 2: 창은 층을 이어 세로로 긴 띠, 저층부는 세로 창 2~3개 묶음",
        "window_type_conf": "관측",
        "curtain_wall": "",
        "curtain_wall_conf": "미확보",
-       "material": "금속 패널 + 유리",
+       "material": "흰 금속 패널 + 촘촘한 세로 알루미늄 핀 + 유리",
        "material_conf": "관측 (사진으로 본 인상, 실제 재료는 미확인)",
-       "color_note": "밝은 회색 패널, 푸른 유리, 최상부 짙은 회색 띠",
+       "color_note": "흰~밝은 회색 패널, 푸른 유리, 최상부 짙은 회색 띠",
        "color_conf": "관측 (정성, 색상값 아님)",
        "entrance": "",
        "entrance_conf": "미확보",
@@ -684,8 +746,13 @@
        "exposure": "outer",
        "neighbor_block_id": "",
        "face_note": "",
-       "status": "placeholder",
-       "zone_ids": []
+       "status": "observed",
+       "zone_ids": [
+        "left",
+        "middle",
+        "right",
+        "face"
+       ]
       },
       {
        "block_id": "B02_Hocheon#283",
@@ -744,8 +811,11 @@
        "exposure": "outer",
        "neighbor_block_id": "",
        "face_note": "대각선 방향이라 면 구분이 약함",
-       "status": "placeholder",
-       "zone_ids": []
+       "status": "observed",
+       "zone_ids": [
+        "left",
+        "face"
+       ]
       },
       {
        "block_id": "B02_Hocheon#324",

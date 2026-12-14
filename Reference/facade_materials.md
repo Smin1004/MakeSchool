@@ -2,7 +2,7 @@
 
 관측 = 사진이나 로드뷰에 그 면이 보임(재질은 화면 인상, 실제 재료 확인은 없음). 추정 = 같은 건물 다른 면에서 미룸. 비움 = 근거 없음.
 
-학교 캠퍼스맵 공식 사진(2026-12-10 화면으로만 봄, 저장 안 함), 카카오 로드뷰 2026-07 촬영분의 이전 관찰(facades.json). 위성 화면은 지붕만 보여 벽 재질 근거로 쓰지 않음.
+학교 캠퍼스맵 공식 사진(2026-12-10 화면으로만 봄, 저장 안 함), 카카오 로드뷰 2026-07 촬영분의 이전 관찰(facades.json), 사용자 제공 네이버 거리뷰 캡처 1~4(2026-12-11, 저장소 밖). 위성 화면은 지붕만 보여 벽 재질 근거로 쓰지 않음.
 
 관측 19면, 추정 21면, 비움 0면. 재질 확인(시공 자료 등)으로 확정한 면은 없습니다.
 
@@ -14,7 +14,7 @@
 | B01_Heunghak | W | curtain_wall | frame=metal_panel (차콜 금속 격자 프레임); band=metal_panel (돌출 박스 맨 윗단 띠(엠블럼 사인 자리)) | 관측 | 학생회관 사진 배경에서도 같은 격자 면이 보임 |
 | B02_Hocheon | N | metal_panel |  | 관측 | 로드뷰 N1(호천관 북쪽 도로). 세로로 긴 좁은 창 |
 | B02_Hocheon | E | metal_panel | accent=curtain_wall (사진 오른쪽 끝 계단실·연결 다리 쪽 유리) | 추정 (B02_Hocheon/S) |  |
-| B02_Hocheon | S | metal_panel | accent=curtain_wall (면 오른쪽 구간은 유리 커튼월(가로 격자)); band=metal_panel (최상부 짙은 회색 띠(이름 글자 자리)) | 관측 | 밝은 회색 금속 패널 + 세로로 긴 창 열. 면 방향은 facades.json 추정을 따름 |
+| B02_Hocheon | S | metal_panel | accent=metal_panel (흰 패널 위 촘촘한 세로 알루미늄 핀(거리뷰 2)); accent=curtain_wall (가운데 구간 유리 계단탑, 저층부터 상층까지(거리뷰 2)); band=metal_panel (최상부 짙은 회색 띠(이름 글자 자리)) | 관측 | 대계단 쪽 면 = 타워 #286 변 0. 흰 금속 패널 + 촘촘한 세로 알루미늄 핀, 창은 층을 이어 세로 띠. 서쪽부터 창 구간 / 유리 계단탑 / 금속 패널 돌출부(facade_rules.json). 무창 벽 아님. 공식 사진과도 같은 면 |
 | B02_Hocheon | W | metal_panel | base=metal_panel (저층부(약 3개 층)가 앞으로 나온 매스, 같은 패널로 보임) | 관측 | 사진 왼쪽 면 |
 | B03_Sejong | N | painted_concrete |  | 추정 (B03_Sejong/W) | 숲 쪽 |
 | B03_Sejong | E | painted_concrete |  | 추정 (B03_Sejong/W) | 숲 쪽 |

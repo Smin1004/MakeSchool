@@ -22,6 +22,7 @@ PHOTO = {
 }
 RV = 'https://map.kakao.com (로드뷰 2026-07 촬영분, 촬영점·방향은 compare_views.json / comparison.md)'
 SEEN = '관측 (화면 인상, 실제 재료는 미확인)'
+SV = '사용자 제공 네이버 거리뷰 캡처 {n} (저장소 밖. 촬영점·방위는 compare_views.json SV{n})'
 INFER = '추정 (같은 건물 {src}면에서 미룸, 이 면은 사진·로드뷰에 안 보임)'
 
 # (code, face): (material, accents [(part, material, note)], basis, source_url, memo)
@@ -35,9 +36,10 @@ F = {
                             'seen', PHOTO['B01_Heunghak'], '학생회관 사진 배경에서도 같은 격자 면이 보임'),
     ('B01_Heunghak', 'E'): ('curtain_wall', [('frame', 'metal_panel', '')], 'N', '', ''),
     ('B01_Heunghak', 'S'): ('curtain_wall', [('frame', 'metal_panel', '')], 'W', '', '대운동장 쪽. 지하층 노출부 재질은 미확보'),
-    ('B02_Hocheon', 'S'): ('metal_panel', [('accent', 'curtain_wall', '면 오른쪽 구간은 유리 커튼월(가로 격자)'),
+    ('B02_Hocheon', 'S'): ('metal_panel', [('accent', 'metal_panel', '흰 패널 위 촘촘한 세로 알루미늄 핀(거리뷰 2)'),
+                                            ('accent', 'curtain_wall', '가운데 구간 유리 계단탑, 저층부터 상층까지(거리뷰 2)'),
                                             ('band', 'metal_panel', '최상부 짙은 회색 띠(이름 글자 자리)')],
-                           'seen', PHOTO['B02_Hocheon'], '밝은 회색 금속 패널 + 세로로 긴 창 열. 면 방향은 facades.json 추정을 따름'),
+                           'seen', SV.format(n=2), '대계단 쪽 면 = 타워 #286 변 0. 흰 금속 패널 + 촘촘한 세로 알루미늄 핀, 창은 층을 이어 세로 띠. 서쪽부터 창 구간 / 유리 계단탑 / 금속 패널 돌출부(facade_rules.json). 무창 벽 아님. 공식 사진과도 같은 면'),
     ('B02_Hocheon', 'W'): ('metal_panel', [('base', 'metal_panel', '저층부(약 3개 층)가 앞으로 나온 매스, 같은 패널로 보임')],
                            'seen', PHOTO['B02_Hocheon'], '사진 왼쪽 면'),
     ('B02_Hocheon', 'N'): ('metal_panel', [], 'seen', RV, '로드뷰 N1(호천관 북쪽 도로). 세로로 긴 좁은 창'),
@@ -128,12 +130,12 @@ for b in facades['buildings']:
 assert len(F) == counts['관측'] + counts['추정'], 'face missing from facades.json'
 
 data = dict(
-    meta=dict(updated='2026-12-10', materials=list(MATERIALS),
+    meta=dict(updated='2026-12-11', materials=list(MATERIALS),
               face='facades.json의 면 ID(코드 + N/E/S/W). B10_MainGate는 facades.json에 면이 없어 뺌',
               color='색은 정하지 않음. color_ref = material_palette.json(Assets/_Project/Data)의 키. 관측 면은 그 면, 추정 면은 미룬 면의 키. 빈 목록이면 팔레트에 그 면 색이 없음',
               accents='part: base(기단·저층부), band(수평 띠·난간·최상부 띠), frame(격자 프레임), accent(포인트 구간)',
               status='관측 = 사진이나 로드뷰에 그 면이 보임(재질은 화면 인상, 실제 재료 확인은 없음). 추정 = 같은 건물 다른 면에서 미룸. 비움 = 근거 없음',
-              sources='학교 캠퍼스맵 공식 사진(2026-12-10 화면으로만 봄, 저장 안 함), 카카오 로드뷰 2026-07 촬영분의 이전 관찰(facades.json). 위성 화면은 지붕만 보여 벽 재질 근거로 쓰지 않음',
+              sources='학교 캠퍼스맵 공식 사진(2026-12-10 화면으로만 봄, 저장 안 함), 카카오 로드뷰 2026-07 촬영분의 이전 관찰(facades.json), 사용자 제공 네이버 거리뷰 캡처 1~4(2026-12-11, 저장소 밖). 위성 화면은 지붕만 보여 벽 재질 근거로 쓰지 않음',
               counts=counts),
     faces=faces)
 with open(os.path.join(OUT, 'facade_materials.json'), 'w', encoding='utf-8', newline='\n') as f:

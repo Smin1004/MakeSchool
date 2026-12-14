@@ -13,13 +13,14 @@ SRC = {
     'roadview': '카카오 로드뷰 2026-07 촬영분, 2026-12-02 화면 관찰',
     'roadview2': '카카오 로드뷰 2026-07 촬영분, 2026-12-03 화면 관찰(촬영점과 방향을 프로젝트 좌표로 계산, comparison.md)',
     'vw3d': 'VWorld 3D 측정값(vworld_measurements.json)',
+    'sv': '사용자 제공 네이버 거리뷰 캡처(저장소 밖, 2026-02·03·06 촬영), 2026-12-11 화면 관찰. 촬영점·방위는 compare_views.json SV1~SV4',
     '': '',
 }
 DIRS = {'N': '북', 'E': '동', 'S': '남', 'W': '서'}
 
 
-def face(f, f_conf, src, floors=-1, bays=-1, bays_note='', window='', curtain='', material='', color='', entrance='', note='', floors_note=''):
-    return dict(face=f, status='관측', face_conf=f_conf, source=src, source_note=SRC[src],
+def face(f, f_conf, src, floors=-1, bays=-1, bays_note='', window='', curtain='', material='', color='', entrance='', note='', floors_note='', also=''):
+    return dict(face=f, status='관측', face_conf=f_conf, source=src, source_note=SRC[src] + (' + ' + SRC[also] if also else ''),
                 floors_visible=floors, floors_visible_conf='관측 (±1)' if floors >= 0 else '미확보', floors_note=floors_note,
                 bays=bays, bays_conf='관측 (±1)' if bays >= 0 else '미확보', bays_note=bays_note,
                 window_type=window, window_type_conf='관측' if window else '미확보',
@@ -48,8 +49,9 @@ B = {
              '', '아래쪽은 언덕의 나무에 가려 안 보임. 맨 위에 어두운 띠(태양광 골조로 보임). W면은 같은 시점에서 규칙적인 세로 띠창', '층 수는 나무에 가려 세지 못함'),
         face('W', '추정 (1층 출입구와 도로가 있는 면. OSM 출입구도 이 쪽)', 'photo', -1, -1, '창 열이 원근으로 겹쳐 셀 수 없음', '세로 띠창, 타워부는 세로 핀 사이', '', '금속 패널', '밝은 회색~회색',
              '저층부 1층 캐노피 출입구. 로드뷰: 유리 출입구, 왼쪽에 지하주차장 램프', '저층부(약 3개 층)가 타워보다 앞으로 나와 있고 그 위로 타워가 물러남. 로드뷰 2026-07(comparison.md): 북쪽 절반만 그렇고, 남쪽 절반은 4층 높이쯤의 검은 수평 홈 위로 타워가 앞까지 나옴. 1층 유리 출입구는 저층부 안쪽으로 들어가 있음', '저층부 높이는 VWorld 52.3 m(1층 바닥 +12.3 m) 매스와 맞음'),
-        face('S', '추정 (흥학관 쪽 데크에서 본 면)', 'photo', 11, 3, '왼쪽 창 구간 / 가운데 유리 구간 / 오른쪽 금속 패널 돌출부', '왼쪽 구간: 층마다 3~5쪽 창. 저층부: 격자 창', '가운데 구간이 저층부터 상층까지 이어지는 유리 커튼월', '금속 패널 + 유리', '밝은 회색 패널, 푸른 유리, 최상부 짙은 회색 띠',
-             '', '왼쪽 구간에서 저층부 3단 + 좁은 단 1 + 상부 6~7단으로 읽힘', '동쪽 끝에 외부 계단·연결 다리 구조물이 있어 언덕 쪽 데크로 이어짐. 항공사진(comparison.md): 다리는 호천관 남동쪽에서 흥학관 쪽 데크로 이어지며 B02 #279와는 다른 구조물(environment.json structure/hocheon_bridge)')]),
+        face('S', '관측 (사용자 제공 거리뷰 2 (2.0, 87.0)에서 대계단 쪽 면 = 타워 #286 변 0. 공식 사진의 "흥학관 쪽 데크에서 본 면"과 세 구간이 같음)', 'photo', 11, 3, '왼쪽 창 구간 / 가운데 유리 구간 / 오른쪽 금속 패널 돌출부',
+             '왼쪽 구간: 층마다 3~5쪽 창. 저층부: 격자 창. 거리뷰 2: 창은 층을 이어 세로로 긴 띠, 저층부는 세로 창 2~3개 묶음', '가운데 구간이 저층부터 상층까지 이어지는 유리 커튼월(거리뷰 2에서 유리 계단탑으로 보임)', '흰 금속 패널 + 촘촘한 세로 알루미늄 핀 + 유리', '흰~밝은 회색 패널, 푸른 유리, 최상부 짙은 회색 띠',
+             '', '왼쪽 구간에서 저층부 3단 + 좁은 단 1 + 상부 6~7단으로 읽힘. 거리뷰 2: 저층부 위에서 타워가 한 번 앞으로 나옴. 가로 띠만 있는 무창 벽이 아님. 구간 경계는 화면 방위로 계산해 변 0 서쪽 끝(21.7, 94.8)에서 약 0~5 m 창 구간, 5~12 m 유리 계단탑, 12~23 m 금속 패널 돌출부(±3 m)', '동쪽 끝에 외부 계단·연결 다리 구조물이 있어 언덕 쪽 데크로 이어짐. 항공사진(comparison.md): 다리는 호천관 남동쪽에서 흥학관 쪽 데크로 이어지며 B02 #279와는 다른 구조물(environment.json structure/hocheon_bridge)', also='sv')]),
     'B03_Sejong': ('세종관', [
         face('W', '추정 (앞은 잔디마당, 뒤는 숲)', 'photo', 9, 4, '파란 수직 띠 3줄이 장변을 4구간으로 나눔. 그 오른쪽에 곡면 돌출 구간이 따로 있음', '구간마다 층별 가로 띠창(여러 쪽으로 분할)', '', '도장 외벽(추정)', '흰색 벽, 파란 수직 띠, 회청색 테두리. 최상층 일부 창은 녹색 유리',
              '곡면 구간 1층에 유리 출입구, 그 왼쪽에 파란 캐노피 출입구', '최상층과 1층을 포함해 9단. 이전 문서의 "약 10단"은 잘못 센 것', 'OSM 출입구 노드는 (58.7, 31.1)로 장변 중간이라 사진의 출입구 위치와 일치하는지 미확인'),
@@ -97,7 +99,7 @@ entr = [
     dict(code='B07_Library', x=0.2, z=-79.0, ground_y=16.4, conf='추정 (사진: 원통 아래 유리문. 좌표는 원통의 북쪽 끝으로 놓음)'),
 ]
 json.dump(dict(meta=dict(
-    updated='2026-12-03', unknown='숫자 -1, 빈 문자열, status/conf "미확보"는 관측하지 못한 값. 다른 면에서 옮겨 채우지 말 것',
+    updated='2026-12-11', unknown='숫자 -1, 빈 문자열, status/conf "미확보"는 관측하지 못한 값. 다른 면에서 옮겨 채우지 말 것',
     face='건물 바깥에서 본 4방위(N/E/S/W). 건물이 기울어 있으므로 가장 가까운 방위를 씀',
     method='공식 사진은 화면에서만 확대해 봄. 사진 해상도가 낮아(약 400~570 px) 개수는 ±1. 사진의 방위는 배경 건물로 추정함',
     sources=SRC), buildings=buildings, entrance_candidates=entr), open(f'{out}/facades.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -119,7 +121,7 @@ for b in buildings:
             continue
         n = lambda v: '미확보' if v == -1 else str(v)
         j = lambda *v: '. '.join(x for x in v if x)
-        m.append(f'| **{f["face"]}** {f["face_conf"]} | {j(n(f["floors_visible"]), f["floors_note"])} | {j(n(f["bays"]), f["bays_note"])} | {f["window_type"] or "미확보"} | {f["curtain_wall"] or "미확보"} | {j(f["material"], f["color_note"]) or "미확보"} | {f["entrance"] or "미확보"} | {j(f["note"], "출처: " + ("공식 사진" if f["source"] == "photo" else "로드뷰"))} |')
+        m.append(f'| **{f["face"]}** {f["face_conf"]} | {j(n(f["floors_visible"]), f["floors_note"])} | {j(n(f["bays"]), f["bays_note"])} | {f["window_type"] or "미확보"} | {f["curtain_wall"] or "미확보"} | {j(f["material"], f["color_note"]) or "미확보"} | {f["entrance"] or "미확보"} | {j(f["note"], "출처: " + ("공식 사진" if f["source"] == "photo" else "사용자 제공 거리뷰" if f["source"] == "sv" else "로드뷰") + (" + 사용자 제공 거리뷰" if "사용자 제공" in f["source_note"] and f["source"] != "sv" else ""))} |')
     m.append('')
 m += ['## 출입구 후보 (`entrance_candidates`)', '', '| 건물 | X, Z | 지면 Y | 신뢰도 |', '|---|---|---|---|']
 m += [f'| {e["code"]} | {e["x"]}, {e["z"]} | {e["ground_y"]} | {e["conf"]} |' for e in entr]
