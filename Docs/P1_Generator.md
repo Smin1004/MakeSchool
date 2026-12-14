@@ -918,3 +918,18 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
 - 원경 근거리 도로 텍스처(31단계 2부)는 캠퍼스 경계 100 m 안과, 남긴 건물 외곽 상자 15 m 안(맞닿은 도로를 잇기 위함, 추정)만 칠합니다. 빌라 골목은 빠졌습니다. 도로 픽셀은 14906개입니다.
 - 유지: 기초 연장·뜬 건물 검사(31단계 1부), 원경 산 지형·토지피복 색, 지덕관 수정(31단계 3부), 캠퍼스 안 전부.
 - 검사: GroundCoverTests.SurroundingsStayNearTheCampus를 더했습니다. 남긴 건물이 모두 100 m 안(손배치 이웃 제외)이고, 프리팹 꼭짓점이 그 범위를 벗어나지 않는지 봅니다. 빌라 묶음 검사와 뜬 건물 검사의 건물 수 하한은 빌라 off에 맞췄습니다.
+
+### 32단계 2부: 흥학관 테라스 일방통행 고침 (사용자 지시)
+- 증상: 흥학관 휴게 테라스(유리 커튼월·보도블록·난간)에서 한쪽으로는 지나가는데 되돌아올 수 없었음.
+- 원인 3가지(편집 모드에서 CharacterController로 걸어 보며 찾음):
+  1. 운동장 단(Y 12.0)과 테라스 서쪽 띠(12.65) 사이 0.67 m 턱: 내려갈 수는 있지만 stepOffset 0.35라 올라올 수 없음.
+  2. TerraceBridge 충돌체가 한 면 메시: 유리벽을 한쪽에서만 막고 반대쪽에서는 지나감.
+  3. 난간(FacadeModule railing)에 충돌체가 없음: 테라스 가장자리를 넘어 떨어짐(되돌아올 수 없음).
+- 고침:
+  1. 테라스 띠의 짧은 끝이 0.1~1.05 m 낮은 지면과 만나면 끝 계단(단 높이 ≤ 0.18, 디딤 0.3 m, 띠 폭, 추정, 규칙 b)을 둠. 지금 1곳: (6.5, 53.6), 12.65 → 12.00, 4단 × 0.162 m, 폭 3.0 m.
+  2. TerraceBridge 충돌체를 양면 메시로(MeshBuilder.DoubleSidedCollider).
+  3. 난간 모듈에 BoxCollider(메시 경계, 높이 최소 1 m, 두께 최소 0.08 m). 보행 격자(SceneCheck)도 난간을 막힌 것으로 봄.
+- 검사:
+  - CampusWalkTests.WalksFromGateToEveryTarget가 양방향: 40경로 모두 정방향(정문 → 목적지)과 역방향(목적지 → 정문, 정문 높이 ±0.5 m)이 통과해야 함. 표는 Docs/P1/walk_test.md.
+  - CampusWalkTests.WalksTerraceBridgePlaygroundBothWays(새): 호천관 4층 복도 → 브리지 → 테라스 북쪽·서쪽 띠 → 끝 계단 → 운동장 → 정문(지상), 그리고 거꾸로. 테라스 위 높이 ±0.4 m.
+- 캡처(전후): Docs/P1/screenshots/fp_oneway_before_from_playground.png · fp_oneway_after_from_playground.png(운동장 단에서 테라스 끝), fp_oneway_before_from_terrace.png · fp_oneway_after_from_terrace.png. "전"은 HEAD d4c03a9의 길 프리팹으로 같은 시점에서 찍음.

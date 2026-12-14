@@ -277,6 +277,13 @@ namespace MakeSchool.EditorTools.Generation
             go.transform.localPosition = localPos; go.transform.localRotation = rot;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = mats;
+            // 32단계: 난간은 막는다(이전에는 그리기만 해서 테라스 가장자리를 넘어 떨어지고 다시 못 올라오는 일방통행이 생김). 얇은 상자 충돌체, 높이는 최소 1 m
+            if (anchor.kind == "railing")
+            {
+                var bc = go.AddComponent<BoxCollider>(); var bb = mesh.bounds;
+                bc.center = new Vector3(bb.center.x, Mathf.Max(bb.center.y, bb.min.y + 0.5f), bb.center.z);
+                bc.size = new Vector3(Mathf.Max(bb.size.x, 0.05f), Mathf.Max(bb.size.y, 1f), Mathf.Max(bb.size.z, 0.08f));
+            }
             var fm = go.AddComponent<FacadeModule>();
             fm.kind = anchor.kind; fm.module = mesh.name; fm.blockId = anchor.blockId; fm.floor = anchor.floor; fm.edge = anchor.edge; fm.s = anchor.s; fm.width = anchor.width; fm.height = anchor.height; fm.basis = anchor.basis;
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
