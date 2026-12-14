@@ -473,6 +473,10 @@ namespace MakeSchool.EditorTools.Generation
                 if (li < 0 && !float.IsNaN(eg)) { int j = Enumerable.Range(0, lv.Count).OrderBy(x => Mathf.Abs(lv[x] - eg)).First(); if (Mathf.Abs(lv[j] - eg) <= 0.35f) li = j; }
                 if (li < 0) { res.notes.Add($"문: {tag} {k.id}: 문 층 미확보(지면과 한 단 안의 층 없음) → 문 없음"); continue; }
                 float w = ic.entranceW, h = ic.entranceH;
+                // 30단계(브레인 A안): door_floor_y가 문 층 바닥보다 0.1~1.05 m 높으면 문턱만 그 높이로 올리고(층 바닥은 그대로),
+                // 문 안쪽에 실내 단차 계단(단 InnerRiser, 디딤 InnerTread, 참 InnerLanding, 난간)을 둔다. 단차·위치·치수 모두 추정
+                float sill = lv[li], innerDrop = 0;
+                if (e.HasDoor && !float.IsNaN(e.doorFloorY) && e.doorFloorY - lv[li] > 0.1f && e.doorFloorY - lv[li] <= 1.05f) { sill = e.doorFloorY; innerDrop = sill - lv[li]; }
                 if (len < w + 2 * d.frame + 0.1f) { res.notes.Add($"문: {tag} {k.id} 변 {ei} 길이 {len:0.0} m가 문 폭보다 짧음 → 문 없음"); continue; }
                 float sc = Mathf.Clamp(Vector2.Dot(ep - a, (bb - a) / len), w / 2 + d.frame, len - w / 2 - d.frame);
                 // 문 앞 외부 계단(추정): 28단계 규칙 b — 문이 놓이는 모든 출입구에서 문 바닥이 문 앞 지면보다 approach_min_rise_m(0.1 m) 넘게 높을 때.
@@ -480,18 +484,33 @@ namespace MakeSchool.EditorTools.Generation
                 {
                     Vector2 dc = a + (bb - a) / len * sc, on = Polygon2D.OutwardNormal(a, bb);
                     if (k.shape == "cylinder") on = (dc - Polygon2D.Centroid(o)).normalized;
-                    var dataStair = terrain?.stairs.FirstOrDefault(s => !s.id.StartsWith("rule_c/") && ((s.a - dc).magnitude < 3f && Mathf.Abs(s.ya - lv[li]) < 0.3f || (s.b - dc).magnitude < 3f && Mathf.Abs(s.yb - lv[li]) < 0.3f));
-                    var ap = dataStair != null ? null : EntranceApproach.Make(b, i, dc, on, lv[li], terrain, w + 2 * FacadeConfig.D("approach_side_m"), o);
+                    var dataStair = terrain?.stairs.FirstOrDefault(s => !s.id.StartsWith("rule_c/") && ((s.a - dc).magnitude < 3f && Mathf.Abs(s.ya - sill) < 0.3f || (s.b - dc).magnitude < 3f && Mathf.Abs(s.yb - sill) < 0.3f));
+                    var ap = dataStair != null ? null : EntranceApproach.Make(b, i, dc, on, sill, terrain, w + 2 * FacadeConfig.D("approach_side_m"), o);
                     float g0 = terrain != null ? terrain.SurfaceHeight(dc.x + on.x * 1.5f, dc.y + on.y * 1.5f) : float.NaN;
                     if (dataStair != null) res.notes.Add($"{tag}: 문 앞 계단 = outdoor_stairs 자료 {dataStair.id}(규칙 b, 자료 우선)");
-                    else if (ap == null && lv[li] - g0 < -0.1f) res.notes.Add($"{tag}: 규칙 b 확인 필요 — 문 앞 지면 Y {g0:0.00}가 문 바닥 {lv[li]:0.00}보다 {g0 - lv[li]:0.00} m 높음(내려가는 계단 자료 없음)");
-                    RuleB.Add((b.code, i, dc, lv[li], g0, ap?.steps ?? 0, dataStair?.id));
+                    else if (ap == null && sill - g0 < -0.1f) res.notes.Add($"{tag}: 규칙 b 확인 필요 — 문 앞 지면 Y {g0:0.00}가 문 바닥 {sill:0.00}보다 {g0 - sill:0.00} m 높음(내려가는 계단 자료 없음)");
+                    RuleB.Add((b.code, i, dc, sill, g0, ap?.steps ?? 0, dataStair?.id));
                     if (ap != null)
                     {
                         if (parent == null) { parent = new GameObject("Doors").transform; parent.SetParent(lod0, false); }
                         EntranceApproach.Place(ap, parent, pivot, meshes, i); if (e.HasDoor || !EntranceApproach.Last.ContainsKey(b.code)) EntranceApproach.Last[b.code] = ap;
                         lods[0].AddRange(parent.Find($"Approach_{i}").GetComponentsInChildren<Renderer>());
                         res.notes.Add($"{tag}: {ap.note}");
+                    }
+                    if (innerDrop > 0)
+                    {
+                        int st = Mathf.Max(1, Mathf.RoundToInt(innerDrop / InnerRiser));
+                        var ip = new EntranceApproach.Plan
+                        {
+                            code = b.code, blockId = e.doorBlock, entrance = InnerIdx + i, door = dc, n = -on, dir = -on, top = dc - on * InnerLanding, doorY = sill, footY = lv[li],
+                            steps = st, riser = innerDrop / st, tread = InnerTread, landing = InnerLanding, run = st * InnerTread, width = w + 2 * d.frame + 0.4f,
+                        };
+                        ip.foot = ip.top + ip.dir * ip.run; ip.start = ip.foot + ip.dir * 1f; ip.startY = lv[li];
+                        ip.note = $"문 안쪽 실내 단차 계단(30단계 A안, 추정): 문턱 Y {sill:0.00}(door_floor_y) → {FloorName(k, li)}층 바닥 {lv[li]:0.00}, {st}단(단 {ip.riser:0.000} m, 디딤 {InnerTread:0.00} m), 문 안 참 {InnerLanding:0.0} m, 양옆 난간. 단차·위치·치수 모두 추정";
+                        if (parent == null) { parent = new GameObject("Doors").transform; parent.SetParent(lod0, false); }
+                        EntranceApproach.Place(ip, parent, pivot, meshes, InnerIdx + i);
+                        lods[0].AddRange(parent.Find($"Approach_{InnerIdx + i}").GetComponentsInChildren<Renderer>());
+                        res.notes.Add($"{tag}: {ip.note}");
                     }
                 }
                 var zone = bWalls.FirstOrDefault(w => w.blockId == k.id && FacadePlan.Resolve(w, k, o, out _) == edgeKey && !string.IsNullOrEmpty(w.entrance));
@@ -502,7 +521,7 @@ namespace MakeSchool.EditorTools.Generation
                 if (parent == null) { parent = new GameObject("Doors").transform; parent.SetParent(lod0, false); }
                 string fl = FloorName(k, li), why = guessed ? $"{tag}: 추정(문 종류 자료 없음 → 유리문)" : $"{tag}: \"{(glass ? "유리" : "철문")}\" ({(text.IndexOf(glass ? "유리" : "철문") < (e.note ?? "").Length ? "출입구 메모" : text.IndexOf(glass ? "유리" : "철문") < (e.note ?? "").Length + 1 + (e.doorBasis ?? "").Length ? "문 위치 근거(door_basis)" : $"관측 구역 {zone.face}/{zone.zone} 문장")})";
                 var dm = FacadeModules.Door(w, h, glass);
-                var go = FacadeModules.PlaceOnWall(parent, pivot, dm, new[] { mats.frame, mats.glass }, a, bb, sc - w / 2, sc + w / 2, lv[li], 0,
+                var go = FacadeModules.PlaceOnWall(parent, pivot, dm, new[] { mats.frame, mats.glass }, a, bb, sc - w / 2, sc + w / 2, sill, 0,
                     new MakeSchool.Buildings.FacadeModule { kind = glass ? "door_glass" : "door_steel", blockId = k.id, floor = fl, edge = edgeKey, s = sc - w / 2, width = w, height = h, basis = why + ", 폭·높이는 실내 출입구 값(추정(임시))" }, $"Door_{i}_{idx++}");
                 lods[0].Add(go.GetComponent<MeshRenderer>()); res.doors++; res.lod0 += dm.triangles.Length / 3;
                 res.notes.Add($"문: {tag} → {k.id} 변 {ei} {fl}층 {(glass ? "유리문" : "철문")} — {why}");
@@ -511,12 +530,15 @@ namespace MakeSchool.EditorTools.Generation
                 string cBasis = canopy ? $"{tag}: 데이터 문장에 캐노피. 크기·높이는 추정(임시)" : $"{tag}: 추정(캐노피 자료 없음 → 모든 출입구에 둠, 22단계). 크기·높이는 추정(임시)";
                 float cw = w + 2 * d.frame + 2 * d.canopySide;
                 var cm = FacadeModules.Canopy(cw, d.canopyDepth, d.canopyThick);
-                var cgo = FacadeModules.PlaceOnWall(parent, pivot, cm, new[] { mats.frame }, a, bb, sc - cw / 2, sc + cw / 2, lv[li] + h + d.frame + d.canopyGap, 0,
+                var cgo = FacadeModules.PlaceOnWall(parent, pivot, cm, new[] { mats.frame }, a, bb, sc - cw / 2, sc + cw / 2, sill + h + d.frame + d.canopyGap, 0,
                     new MakeSchool.Buildings.FacadeModule { kind = "canopy", blockId = k.id, floor = fl, edge = edgeKey, s = sc - cw / 2, width = cw, height = d.canopyThick, basis = cBasis }, $"Canopy_{i}");
                 lods[0].Add(cgo.GetComponent<MeshRenderer>()); res.canopies++; res.lod0 += cm.triangles.Length / 3;
                 res.notes.Add($"캐노피: {tag} → {k.id} 변 {ei} 문 위 (폭 {cw:0.00} m, 깊이 {d.canopyDepth:0.00} m, {(canopy ? "데이터" : "추정")})");
             }
         }
+
+        /// <summary>30단계 실내 단차 계단(추정, 브레인 A안): 단 높이·디딤·문 안 참 깊이. InnerIdx = 계단 오브젝트 번호(문 앞 계단과 겹치지 않게).</summary>
+        const float InnerRiser = 0.175f, InnerTread = 0.30f, InnerLanding = 1.0f; const int InnerIdx = 100;
 
         /// <summary>LOD2 매스: 바닥에서 최고점까지 벽 한 겹 + 윗면 + 밑면.</summary>
         static bool BuildSimple(MeshBuilder mb, BlockSpec k, List<Vector2> outline, float baseY, float groundMin, bool elevated)
