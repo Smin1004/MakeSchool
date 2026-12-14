@@ -49,6 +49,7 @@ namespace MakeSchool.EditorTools.Validation
             files.Add(FirstPerson(Eye(10.5f, 88.2f), new Vector3(-6, 112, 0), "fp_grand_stair.png", 75));
             files.Add(FirstPerson(new Vector3(30f, 11.3f + 1.6f, 66.8f), new Vector3(0, 85, 0), "fp_heunghak_terrace.png", 75, occlusion: false));
             files.Add(FirstPerson(new Vector3(44.2f, 10.65f + 1.6f, 84.3f), new Vector3(3, 180, 0), "fp_bridge_inside.png", 75, occlusion: false));
+            files.Add(FirstPerson(new Vector3(44.2f, 11.3f + 1.6f, 69.5f), new Vector3(3, 0, 0), "fp_bridge_north.png", 75, occlusion: false)); // 브리지 안에서 호천관 쪽(문짝은 실내 씬에 있어 이 캡처에는 없음)
             files.Add(FirstPerson(new Vector3(2.0f, 2.1f, 87f), new Vector3(-22, 100, 0), "fp_sv2_lookup.png", 75));
             files.Add(FirstPerson(Eye(4.0f, 70.0f) + Vector3.up * 1.5f, new Vector3(30, 45, 0), "fp_gate_paving.png", 75)); // 28단계 보도 무늬·점자블록·연석 도색
             // 22단계 건물명 간판: 간판마다 벽 앞 25 m, 간판보다 4 m 아래에서 올려다봄

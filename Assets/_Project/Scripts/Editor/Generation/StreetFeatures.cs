@@ -120,7 +120,7 @@ namespace MakeSchool.EditorTools.Generation
             }
             // 3) 흰 저층 매스(feature/motto_mass): 대계단과 겹치는 꼭짓점은 계단 옆면 밖으로 민다
             int masses = 0;
-            foreach (JObject o in Items.Where(o => (string)o["kind"] == "low_mass" && o["located"]?.Value<bool>() == true))
+            foreach (JObject o in Items.Where(o => (string)o["kind"] == "low_mass" && o["located"]?.Value<bool>() == true && (string)o["id"] != "feature/glass_box")) // 유리 박스 동은 TerraceBridge가 만든다(28단계 2부: 흰 매스·글자가 겹쳐 생기던 것 고침)
             {
                 var poly = Pts(o); var ys = ((JArray)o["points"]).Select(p => p["y"]?.Value<float>() ?? 0).ToList();
                 var near = t.stairs.Where(s => poly.Any(p => s.Local(p, 6f, out _, out _))).ToList();
@@ -147,7 +147,7 @@ namespace MakeSchool.EditorTools.Generation
                 var gmesh = gm.ToMesh("StreetFeature_motto_glass"); meshes.Add(gmesh);
                 var gg = new GameObject("StreetFeature_motto_glass"); gg.transform.SetParent(root, false);
                 gg.AddComponent<MeshFilter>().sharedMesh = gmesh; gg.AddComponent<MeshRenderer>().sharedMaterial = GreyboxMaterials.Get("Glass", new Color(0.25f, 0.32f, 0.36f), 0.85f);
-                Label(root, "知行結合   初志一貫", new Vector3(wc.x + wn.x * 0.05f, gy + 5.0f, wc.y + wn.y * 0.05f), wn, new Color(0.80f, 0.64f, 0.25f), 0.09f, (string)o["id"]);
+                if (((string)o["name"] ?? "").Contains("知行")) Label(root, "知行結合   初志一貫", new Vector3(wc.x + wn.x * 0.05f, gy + 5.0f, wc.y + wn.y * 0.05f), wn, new Color(0.80f, 0.64f, 0.25f), 0.09f, (string)o["id"]);
                 masses++;
                 log.Add($"거리뷰 매스 {(string)o["id"]}: 위치 P0(±3 m), 바닥 {y0:0.0} ~ 위 {top:0.0}(지면 + {MottoTopAboveGround} m, 추정), 흰 석재(관측: 사용자 제공 거리뷰 2). 대계단과 겹친 꼭짓점은 계단 옆면 밖으로 옮김");
             }

@@ -20,6 +20,7 @@ namespace MakeSchool.Interiors
         public List<Ring> extra = new();        // 부속 블록·원통 계단실 안쪽 외곽선
         public float bottomY, topY;
         public Vector3 entranceCenter, entranceSize;
+        public List<Bounds> extraBoxes = new(); // 28단계: 다른 층 출입구(브리지 문 등) 상자
         public bool inside;
 
         readonly List<Collider> _cols = new();
@@ -39,6 +40,7 @@ namespace MakeSchool.Interiors
         public bool Covers(Vector3 p)
         {
             if (new Bounds(entranceCenter, entranceSize).Contains(p)) return true;
+            foreach (var b in extraBoxes) if (b.Contains(p)) return true;
             var q = new Vector2(p.x, p.z);
             return p.y > bottomY - 1f && p.y < topY + 1f && (Polygon2D.Contains(inner, q) || extra.Exists(r => Polygon2D.Contains(r.pts, q)));
         }
