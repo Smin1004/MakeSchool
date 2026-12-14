@@ -93,7 +93,7 @@ namespace MakeSchool.EditorTools.Generation
         /// <summary>단 덮개 아래로 지형 메시를 내리는 깊이 (z-fighting 방지).</summary>
         public const float UnderCap = 0.05f;
         /// <summary>계단 경사선 아래로 지형을 내리는 깊이. 경사가 바뀌는 이음매에서 1 m 격자가 곧게 이어지며 올라오는 양(대계단 약 0.13 m)보다 크게.</summary>
-        public const float UnderStair = 0.2f;
+        public const float UnderStair = 0.2f, GateMaxShift = 1.0f; // GateMaxShift: 28단계 보도 무늬 자리 평면 최대 옮김(추정)
 
         public static TerrainModel Build(CampusModel m, string platformsJson, string pathsJson = null)
         {
@@ -343,6 +343,49 @@ namespace MakeSchool.EditorTools.Generation
                 aproned++; apronMax = Mathf.Max(apronMax, Mathf.Abs(target - raw[i]));
             }
             log.Add($"건물 앞 포장(28단계, 추정): 땅에 닿는 블록 외곽선 3 m 안 격자 {aproned}개를 지형과 1 m 안의 층 바닥 높이로 평평하게(5 m까지 줄어듦, 관측점 1.5 m·단·계단 근처 제외). 최대 높이 변화 {apronMax:0.00} m");
+            // 28단계: 보도 무늬 관측 자리(StreetPaving, 반경 14 m) 안 포장 격자는 접힘 없이 완만한 면으로 편다(브레인: 무늬가 지형 접힘을 따라 휨).
+            // 면 = 포장 격자만의 상자 필터(반경 3 m, 3회) + 관측점 잔차를 가우스(σ 2 m)로 더해 관측점 높이는 지킴(관측점 우선). 옮김 최대 GateMaxShift, 바깥 3 m에서 줄임, 단·계단 근처 제외(추정)
+            int gateN = 0; float gateMax = 0, obsMax = 0;
+            var spots = StreetPaving.Spots(); float GR = StreetPaving.Radius;
+            if (spots.Count > 0)
+            {
+                float Cur(int i) => w[i] > 0 ? raw[i] + Mathf.Clamp(_pave[i] - raw[i], -cap[i], cap[i]) * w[i] : raw[i];
+                var cur = new float[n]; var mask = new float[n]; var gw = new float[n];
+                for (int i = 0; i < n; i++)
+                {
+                    cur[i] = Cur(i);
+                    if (w[i] <= 0 && apronW[i] <= 0) continue;
+                    var p = new Vector2(_px0 + i % _pnx, _pz0 + i / _pnx);
+                    float dS = spots.Min(sp => (sp.p - p).magnitude); if (dS > GR + 4) continue;
+                    if (TryPlatform(p, out _) || stairs.Any(st => st.Local(p, 1.5f, out _, out _))) continue;
+                    mask[i] = 1; gw[i] = Mathf.Clamp01((GR - dS) / 3f);
+                }
+                var gnum = new float[n]; var gden = (float[])mask.Clone();
+                for (int i = 0; i < n; i++) gnum[i] = cur[i] * mask[i];
+                for (int pass = 0; pass < 3; pass++) { Box(gnum, 3); Box(gden, 3); }
+                var sm = new float[n]; for (int i = 0; i < n; i++) sm[i] = gden[i] > 1e-4f ? gnum[i] / gden[i] : cur[i];
+                // 관측점 잔차(관측점 자리 격자의 부드러운 면과 관측 높이 차)
+                var res = new List<(Vector2 p, float r)>();
+                foreach (var c in controls.Take(observedCount))
+                {
+                    var q = new Vector2(c.x, c.z); if (spots.Min(sp => (sp.p - q).magnitude) > GR + 2) continue;
+                    int ix = Mathf.RoundToInt(q.x - _px0), iz = Mathf.RoundToInt(q.y - _pz0); if (ix < 0 || iz < 0 || ix >= _pnx || iz >= _pnz) continue;
+                    int k = iz * _pnx + ix; if (mask[k] <= 0) continue;
+                    res.Add((q, c.y - sm[k]));
+                }
+                for (int i = 0; i < n; i++)
+                {
+                    if (mask[i] <= 0 || gw[i] <= 0) continue;
+                    var p = new Vector2(_px0 + i % _pnx, _pz0 + i / _pnx);
+                    float sg = 0, sr = 0; foreach (var (q, rr) in res) { float g = Mathf.Exp(-(q - p).sqrMagnitude / 8f); sg += g; sr += rr * g; }
+                    float target = sm[i] + sr / Mathf.Max(sg, 1f);
+                    float t2 = cur[i] + Mathf.Clamp(target - cur[i], -GateMaxShift, GateMaxShift) * gw[i];
+                    _pave[i] = t2; w[i] = 1; cap[i] = Mathf.Max(cap[i], Mathf.Abs(t2 - raw[i]) + 0.01f);
+                    gateN++; gateMax = Mathf.Max(gateMax, Mathf.Abs(t2 - cur[i]));
+                }
+                foreach (var (q, _) in res) { int k = Mathf.RoundToInt(q.y - _pz0) * _pnx + Mathf.RoundToInt(q.x - _px0); var c = controls.Take(observedCount).First(c2 => (new Vector2(c2.x, c2.z) - q).sqrMagnitude < 1e-6f); obsMax = Mathf.Max(obsMax, Mathf.Abs(_pave[k] - c.y)); }
+                if (gateN > 0) log.Add($"보도 무늬 자리 완만한 면(28단계, 추정): 관측 자리 반경 {GR} m 안 포장 격자 {gateN}개를 포장 격자 상자 필터(반경 3 m·3회) + 관측점 {res.Count}곳 잔차(가우스 σ 2 m) 면으로(최대 {GateMaxShift} m, 바깥 3 m에서 줄임, 단·계단 근처 제외), 최대 옮김 {gateMax:0.00} m, 관측점 자리 격자 높이차 최대 {obsMax:0.00} m");
+            }
             _paveW = w; _paveCap = cap;
             int capped = 0, farNodes = 0;
             for (int i = 0; i < n; i++) if (w[i] > 0) { paveNodes++; float d = Mathf.Abs(_pave[i] - raw[i]); if (d > cap[i]) capped++; if (cap[i] > paths.smoothMaxShift) farNodes++; paveMaxShift = Mathf.Max(paveMaxShift, Mathf.Min(d, cap[i]) * w[i]); }

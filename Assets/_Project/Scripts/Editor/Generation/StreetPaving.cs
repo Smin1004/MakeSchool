@@ -17,7 +17,7 @@ namespace MakeSchool.EditorTools.Generation
     {
         const string Json = ProjectPaths.Data + "/streetview_features.json";
         const string Png = ProjectPaths.Greybox + "/GatePaving_Pattern.png";
-        public const float Radius = 14f, BlockM = 0.3f, TileM = 4.8f, TactileW = 0.3f;
+        public const float RedW = 0.25f, Radius = 14f, BlockM = 0.3f, TileM = 4.8f, TactileW = 0.3f;
         const int Seed = 28, Px = 32; // 블록 하나 32 px → 16 블록 = 512 px
 
         public class Spot { public string id, note; public Vector2 p; }
@@ -48,7 +48,7 @@ namespace MakeSchool.EditorTools.Generation
             if (_mat != null) return _mat;
             int n = Mathf.RoundToInt(TileM / BlockM), W = n * Px;
             var rnd = new System.Random(Seed); var px = new Color32[W * W];
-            Color32 baseC = new(196, 196, 192, 255), dark = new(92, 92, 94, 255), red = new(150, 88, 72, 255), yel = new(196, 164, 80, 255), grout = new(150, 150, 146, 255);
+            Color32 baseC = new(216, 210, 198, 255), dark = new(104, 100, 96, 255), red = new(154, 92, 76, 255), yel = new(200, 170, 92, 255), grout = new(168, 162, 150, 255); // 바탕 = 따뜻한 밝은 베이지 회색 #D8D2C6(브레인, 거리뷰 1·2 판독, 추정)
             for (int by = 0; by < n; by++)
                 for (int bx = 0; bx < n; bx++)
                 {
@@ -56,7 +56,11 @@ namespace MakeSchool.EditorTools.Generation
                     Color32 c = r < 0.07 ? dark : r < 0.10 ? red : r < 0.115 ? yel : new Color32((byte)(baseC.r + v), (byte)(baseC.g + v), (byte)(baseC.b + v), 255);
                     for (int y = 0; y < Px; y++)
                         for (int x = 0; x < Px; x++)
-                            px[(by * Px + y) * W + bx * Px + x] = x < 1 || y < 1 ? grout : c;
+                        {
+                            int nz = rnd.Next(-5, 6); // 블록 안 미세 노이즈(질감)
+                            var q = x < 1 || y < 1 ? grout : c;
+                            px[(by * Px + y) * W + bx * Px + x] = new Color32((byte)Mathf.Clamp(q.r + nz, 0, 255), (byte)Mathf.Clamp(q.g + nz, 0, 255), (byte)Mathf.Clamp(q.b + nz, 0, 255), 255);
+                        }
                 }
             var t = new Texture2D(W, W, TextureFormat.RGBA32, false); t.SetPixels32(px); t.Apply();
             ProjectPaths.EnsureFolder(ProjectPaths.Greybox);
@@ -69,7 +73,8 @@ namespace MakeSchool.EditorTools.Generation
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Png);
             var m = GreyboxMaterials.Get("GatePaving", Color.white, 0.05f, kind: "none");
             var sc = Vector2.one / TileM;
-            m.SetTexture("_BaseMap", tex); m.mainTexture = tex; m.SetTextureScale("_BaseMap", sc); m.mainTextureScale = sc; m.SetTextureOffset("_BaseMap", Vector2.zero); m.SetColor("_BaseColor", Color.white); m.color = Color.white;
+            m.SetTexture("_BaseMap", tex); m.mainTexture = tex; m.SetTextureScale("_BaseMap", sc); m.mainTextureScale = sc; m.SetTextureOffset("_BaseMap", Vector2.zero); var warm = new Color(1f, 0.97f, 0.92f); m.SetColor("_BaseColor", warm); m.color = warm; // 그늘의 하늘빛에 푸르게 보이지 않게 약간 따뜻하게(추정)
+            m.SetFloat("_EnvironmentReflections", 0f); m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
             if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null);
             m.DisableKeyword("_NORMALMAP");
             EditorUtility.SetDirty(m);
@@ -86,7 +91,7 @@ namespace MakeSchool.EditorTools.Generation
             if (s.note.Contains("빨강") && Mathf.FloorToInt((q.x + q.y) / 1f) % 2 == 0) return 2;
             return s.note.Contains("노랑") ? 1 : 0;
         }
-        public static Material[] CurbMaterials => new[] { GreyboxMaterials.Get("RoadCurb", new Color(0.66f, 0.65f, 0.62f), 0.1f), GreyboxMaterials.Get("CurbYellow", new Color(0.88f, 0.72f, 0.12f), 0.25f), GreyboxMaterials.Get("CurbRed", new Color(0.70f, 0.20f, 0.16f), 0.25f) };
+        public static Material[] CurbMaterials => new[] { GreyboxMaterials.Get("RoadCurb", new Color(0.66f, 0.65f, 0.62f), 0.1f), GreyboxMaterials.Get("CurbYellow", new Color(0.88f, 0.72f, 0.12f), 0.25f), GreyboxMaterials.Get("CurbRed", new Color(0x9A / 255f, 0x4A / 255f, 0x3E / 255f), 0.2f) };
 
         /// <summary>점자블록 줄(노랑, 폭 0.3 m)과 끝의 점형 블록(0.6 m 사각), 차도 가장자리 붉은 띠. 땅 위 0.03 m.</summary>
         public static void Build(Transform root, CampusModel m, TerrainModel t, List<Mesh> meshes, List<string> log)
@@ -155,10 +160,10 @@ namespace MakeSchool.EditorTools.Generation
                             Vector2 c = a + d * u, c1 = a + d * Mathf.Min(u + 1f, L);
                             foreach (float e in new[] { 1f, -1f })
                             {
-                                Vector2 q0 = c + nn * e * (half - 0.3f), q1 = c1 + nn * e * (half - 0.3f);
+                                Vector2 q0 = c + nn * e * (half - RedW / 2), q1 = c1 + nn * e * (half - RedW / 2);
                                 if ((q0 - s.p).magnitude > Radius * 0.8f) continue;
                                 if ((q0 - s.p).magnitude > (c - s.p).magnitude) continue; // 관측 자리 쪽 가장자리만
-                                Strip(1, q0, q1, 0.5f); redM++;
+                                Strip(1, q0, q1, RedW); redM++;
                             }
                         }
                     }
@@ -168,11 +173,11 @@ namespace MakeSchool.EditorTools.Generation
                 var mesh = mb.ToMesh("StreetTactile"); meshes.Add(mesh);
                 var go = new GameObject("StreetTactile"); go.transform.SetParent(root, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = new[] { GreyboxMaterials.Get("TactileYellow", new Color(0.92f, 0.74f, 0.10f), 0.2f), GreyboxMaterials.Get("RoadRedBand", new Color(0.62f, 0.22f, 0.18f), 0.15f) };
+                var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = new[] { GreyboxMaterials.Get("TactileYellow", new Color(0.92f, 0.74f, 0.10f), 0.2f), GreyboxMaterials.Get("RoadRedBand", new Color(0x9A / 255f, 0x4A / 255f, 0x3E / 255f), 0.15f) };
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
             }
-            log.Add($"보도 무늬·점자블록(28단계, 자리 관측·치수 추정): 무늬 자리 {Spots().Count}곳(반경 {Radius} m 안 보행 띠는 0.3 m 회색 블록 + 짙은 회색 7%·붉은 3%·노란 1.5%), 점자블록 줄 {starts.Count}개({string.Join("; ", notes)}), 차도 가장자리 붉은 띠 약 {redM} m, 연석 도색은 관측 자리 10 m 안");
+            log.Add($"보도 무늬·점자블록(28단계, 자리 관측·치수 추정): 무늬 자리 {Spots().Count}곳(반경 {Radius} m 안 보행 띠는 0.3 m 회색 블록 + 짙은 회색 7%·붉은 3%·노란 1.5%), 점자블록 줄 {starts.Count}개({string.Join("; ", notes)}), 차도 가장자리 붉은 띠(폭 {RedW} m, 바랜 적갈색 #9A4A3E) 약 {redM} m, 연석 도색은 관측 자리 10 m 안");
         }
     }
 }
