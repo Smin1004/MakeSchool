@@ -115,7 +115,7 @@ namespace MakeSchool.EditorTools.Generation
                 return bp;
             }
             float Y(Vector2 p) => t.SurfaceHeight(p.x, p.y) + 0.03f; // 지형 삼각형 보간 차이에 묻히지 않게
-            void Strip(int sub, Vector2 a, Vector2 b, float w)
+            void Strip(int sub, Vector2 a, Vector2 b, float w, float lift = 0)
             {
                 float L = (b - a).magnitude; if (L < 0.1f) return; Vector2 d = (b - a) / L, nn = new(-d.y, d.x);
                 int k = Mathf.Max(1, Mathf.CeilToInt(L / 0.5f));
@@ -123,8 +123,8 @@ namespace MakeSchool.EditorTools.Generation
                 {
                     Vector2 p0 = a + d * (L * i / k), p1 = a + d * (L * (i + 1) / k);
                     Vector2 l0 = p0 + nn * w / 2, r0 = p0 - nn * w / 2, l1 = p1 + nn * w / 2, r1 = p1 - nn * w / 2;
-                    mb.Quad(sub, new Vector3(r0.x, Y(r0), r0.y), new Vector3(l0.x, Y(l0), l0.y), new Vector3(l1.x, Y(l1), l1.y), new Vector3(r1.x, Y(r1), r1.y), Vector3.up, r0, l0, l1, r1);
-                    mb.Quad(sub, new Vector3(r0.x, Y(r0), r0.y), new Vector3(r1.x, Y(r1), r1.y), new Vector3(l1.x, Y(l1), l1.y), new Vector3(l0.x, Y(l0), l0.y), Vector3.up, r0, r1, l1, l0);
+                    mb.Quad(sub, new Vector3(r0.x, Y(r0) + lift, r0.y), new Vector3(l0.x, Y(l0) + lift, l0.y), new Vector3(l1.x, Y(l1) + lift, l1.y), new Vector3(r1.x, Y(r1) + lift, r1.y), Vector3.up, r0, l0, l1, r1);
+                    mb.Quad(sub, new Vector3(r0.x, Y(r0) + lift, r0.y), new Vector3(r1.x, Y(r1) + lift, r1.y), new Vector3(l1.x, Y(l1) + lift, l1.y), new Vector3(l0.x, Y(l0) + lift, l0.y), Vector3.up, r0, r1, l1, l0);
                 }
             }
             // 점자블록 시작점: 관측 메모가 가리키는 곳 = 흰 매스 유리 출입구(campus_local 후보 출입구 중 메모에 "유리 출입구"), 대계단 아래 끝, 흥학관 모서리 자리
@@ -168,6 +168,36 @@ namespace MakeSchool.EditorTools.Generation
                         }
                     }
                 }
+            // P0 4c26906·e8c5d78: 도로 sidewalk_m(관측·추정 폭) — 그 쪽 차도 가장자리 바깥으로 붉은 도색 보도 + 가운데 노란 점자블록 줄(거리뷰 4: 향군회관 앞).
+            // 쪽(north/south/east/west)은 구간 방향의 법선 중 그 방위 쪽. 점자블록 줄 위치(가운데)는 추정
+            float swM = 0; var swNotes = new List<string>(); float curbW = RoadMarkings.JCfg.Load().curbW;
+            try
+            {
+                var env = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText("Assets/_Project/Data/environment.json"));
+                foreach (var ro in (env["roads"] as Newtonsoft.Json.Linq.JArray ?? new Newtonsoft.Json.Linq.JArray()).OfType<Newtonsoft.Json.Linq.JObject>())
+                {
+                    if (ro["sidewalk_m"] is not Newtonsoft.Json.Linq.JObject sw) continue;
+                    var r = roads.FirstOrDefault(x => x.id == (string)ro["osm_id"]); if (r == null) continue;
+                    float half = t.paths.Width(r) / 2;
+                    foreach (var prop in sw.Properties())
+                    {
+                        float w = prop.Value.Value<float>(); if (w <= 0) continue;
+                        Vector2 want = prop.Name switch { "north" => Vector2.up, "south" => Vector2.down, "east" => Vector2.right, _ => Vector2.left };
+                        float len = 0;
+                        for (int i = 0; i + 1 < r.points.Count; i++)
+                        {
+                            Vector2 a = r.P(i), b = r.P(i + 1), d = (b - a).normalized, nn = new(-d.y, d.x);
+                            if (Vector2.Dot(nn, want) < 0) nn = -nn;
+                            if (Vector2.Dot(nn, want) < 0.7f) continue; // 그 방위를 향하지 않는 구간(꺾인 가지)은 뺌
+                            Vector2 c0 = a + nn * (half + curbW + w / 2), c1 = b + nn * (half + curbW + w / 2);
+                            Strip(1, c0, c1, w, 0.005f); Strip(0, c0, c1, TactileW, 0.012f); len += (b - a).magnitude;
+                        }
+                        swM += len; swNotes.Add($"{ro["osm_id"]} {prop.Name} {w} m × {len:0} m");
+                    }
+                }
+            }
+            catch (System.Exception ex) { swNotes.Add("environment.json sidewalk_m 읽기 실패: " + ex.Message); }
+            if (swNotes.Count > 0) log.Add($"도로 보도(28단계, P0 sidewalk_m): {string.Join(", ", swNotes)} — 붉은 도색(#9A4A3E, 추정) + 가운데 노란 점자블록 줄(위치 추정)");
             if (mb.TriangleCount > 0)
             {
                 var mesh = mb.ToMesh("StreetTactile"); meshes.Add(mesh);

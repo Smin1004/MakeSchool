@@ -294,6 +294,16 @@ namespace MakeSchool.Data
             float datum = F(e["meta"] as JObject, "elevation_datum_m");
             if (float.IsNaN(datum)) { m.warnings.Add("environment.json: 기준고도 없음 → 지형점을 쓰지 않음"); return; }
             float corr = datum - CampusGeo.DatumM;
+            // P0 e8c5d78: OSM에 없는 이웃 건물(향군회관 등) → 주변 건물로(높이·층수 추정, 창 격자 아틀라스는 주변 건물과 같게)
+            foreach (JObject nb in Arr(e, "neighbor_buildings"))
+            {
+                if (nb["located"]?.Value<bool>() != true) continue;
+                m.surroundings.Add(new SurroundingSpec
+                {
+                    id = S(nb, "id"), name = S(nb, "name"), kind = "neighbor", role = "neighbor", heightSource = "environment.json neighbor_buildings (" + (S(nb, "height_conf") ?? "") + ")",
+                    footprint = Pts(nb["footprint"]), heightM = F(nb, "height_m"), levels = F(nb, "floors_above"),
+                });
+            }
             foreach (string group in new[] { "roads", "paths", "stairs" })
                 foreach (JObject l in Arr(e, group))
                 {

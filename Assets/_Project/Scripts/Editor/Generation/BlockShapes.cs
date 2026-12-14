@@ -100,6 +100,8 @@ namespace MakeSchool.EditorTools.Generation
             /// <summary>물린 변마다 원래 변과 안으로 들어간 벽 사이의 수평면 (a, b, b', a').</summary>
             public List<Vector2[]> ledges = new();
             public bool terrace;
+            /// <summary>필로티(use에 "필로티"): 기둥만 있는 열린 아래층(P0 e8c5d78 누리관).</summary>
+            public bool pilotis;
         }
 
         /// <summary>recess_bands를 실제 외곽선에 맞춘다. 변을 못 찾거나 모양이 깨지면 그 변·구간을 만들지 않고 경고한다.</summary>
@@ -116,7 +118,8 @@ namespace MakeSchool.EditorTools.Generation
                 bool prov = rb.inset <= 0;
                 // 28단계: 옥외 테라스로 쓰는 물린 층(use에 "테라스")은 깊이 미확보면 걸을 수 있는 폭(shape_defaults terrace_inset_m, 추정)
                 bool terrace = (rb.use ?? "").Contains("테라스");
-                float inset = prov ? (terrace ? ShapeDefaults.TerraceInset : ShapeDefaults.RecessInset) : rb.inset;
+                bool pilotis = (rb.use ?? "").Contains("필로티");
+                float inset = prov ? (terrace ? ShapeDefaults.TerraceInset : pilotis ? ShapeDefaults.PilotisInset : ShapeDefaults.RecessInset) : rb.inset;
                 var sel = new HashSet<int>();
                 foreach (var e in rb.edges)
                 {
@@ -128,7 +131,7 @@ namespace MakeSchool.EditorTools.Generation
                 if (sel.Count == 0) continue;
                 var band = Inset(outline, sel, inset);
                 if (band == null) { notes.Add($"경고: {id}: {inset:0.0} m 물리면 외곽선이 꼬임 → 만들지 않음"); continue; }
-                band.y0 = y0; band.y1 = y1; band.inset = inset; band.provisional = prov; band.edges = sel.Count; band.sel = sel; band.terrace = terrace;
+                band.y0 = y0; band.y1 = y1; band.inset = inset; band.provisional = prov; band.edges = sel.Count; band.sel = sel; band.terrace = terrace; band.pilotis = pilotis;
                 if (prov) notes.Add($"{id}: 물린 깊이 미확보 → 추정(임시) {inset:0.00} m");
                 res.Add(band);
             }
