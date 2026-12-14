@@ -232,7 +232,7 @@ env = dict(
                 located_by='배양관 서쪽 86길을 따라 이어진 급경사 점 4개(아래쪽이 서쪽). 2026-12-02 로드뷰 메모의 "배양관 북서쪽 86길 끝, 안쪽 높은 단에 배양관"과 맞음. 로드뷰 F1에서 배양관 W면 아래 낮은 옹벽이 보임',
                 xz_conf='추정 (급경사 점을 이은 선, ±4 m. 옹벽이 길의 어느 쪽 가장자리인지는 미확보)', note='안쪽 높은 단에 아이보리색 건물(배양관으로 추정)'),
            dict(id='wall/pitch_west', name='운동장 서쪽 단차(루버 벽 매스)', located=True, **step_line([(-4.8, 9.2), (-4.2, 23.3), (-2.3, 32.2), (2.7, 39.7), (4.8, 48.2)]), terrain_drop_conf=STEP_CONF, height_m=-1, height_conf='미확보',
-                material='세로 루버', material_conf='관측 (로드뷰 A2·A3)', xz_conf='추정 (급경사 점을 이은 선, 항공사진의 운동장 서쪽 데크 가장자리와 같은 방향)', note='structure/pitch_west_louver와 같은 것. 단차가 11.7 m까지 커서 옹벽보다 건물 벽에 가까움'),
+                material='세로 리브 타공 금속 패널', material_conf='관측 (로드뷰 A2·A3의 세로 루버, 사용자 제공 거리뷰 1에서 타공 금속 패널로 보임)', xz_conf='추정 (급경사 점을 이은 선, 항공사진의 운동장 서쪽 데크 가장자리와 같은 방향)', note='structure/pitch_west_louver와 같은 것. 단차가 11.7 m까지 커서 옹벽보다 건물 벽에 가까움'),
            dict(id='wall/seoil_east', name='서일관 동쪽 단차', located=True, **step_line([(21.5, -72.5), (21.5, -65.0), (26.5, -63.6), (27.3, -55.8), (29.9, -49.1), (31.9, -41.6), (36.9, -40.1)]), terrain_drop_conf=STEP_CONF, height_m=-1, height_conf='미확보',
                 material='', material_conf='미확보 (항공사진에서 나무가 덮음)', xz_conf='추정 (급경사 점을 이은 선)', note='옹벽인지 사면인지 미확보. 건물 동쪽이 언덕을 깎은 자리'),
            dict(id='wall/jideok_south', name='지덕관 남쪽 광장 단차', located=True, **step_line([(-34.1, -82.2), (-27.5, -80.8), (-19.2, -81.8), (-18.9, -85.1)]), terrain_drop_conf=STEP_CONF, height_m=-1, height_conf='미확보',

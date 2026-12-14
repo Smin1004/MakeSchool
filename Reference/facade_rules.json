@@ -145,16 +145,16 @@
      "status": "observed",
      "face_conf": "추정 (정문 쪽에서 본 모서리의 짧은 면, 장축이 동서)",
      "source": "photo",
-     "source_note": "학교 캠퍼스맵 공식 사진(파일명 시각은 2023-11~2024-01 업로드로 보임, 촬영일 미확인). 2026-12-03 화면 확대 관찰",
+     "source_note": "학교 캠퍼스맵 공식 사진(파일명 시각은 2023-11~2024-01 업로드로 보임, 촬영일 미확인). 2026-12-03 화면 확대 관찰 + 사용자 제공 네이버 거리뷰 캡처(저장소 밖, 2026-02·03·06 촬영), 2026-12-11 화면 관찰. 촬영점·방위는 compare_views.json SV1~SV4",
      "floors_visible": -1,
      "floors_visible_conf": "미확보",
      "floors_note": "층수는 사진에서 한 층씩 세지 못함. 공식 층수(B2~4F, 6개 층)는 campus_local.json 참조",
-     "note": "아래에서부터 유리 로비 / 세로 창 박스 / 기둥이 드러난 개방층 / 돌출 박스(상단 엠블럼 사인). 로드뷰 2026-07(comparison.md): 기둥 층 / 박스 / 열린 층 / 박스. 박스 아래와 열린 층은 안으로 물려 있음. 남쪽(운동장 W쪽)으로 세로 루버 벽의 낮은 매스가 이어짐",
+     "note": "아래에서부터 2개 층 높이 유리 커튼월 / 세로 창 박스 / 기둥이 드러난 개방층 / 돌출 박스(상단 엠블럼 사인). 공식 사진에서는 맨 아래를 유리 로비 1개 층으로 적었으나 거리뷰 1에서 2개 층 높이(B2·B1)로 보임. 남쪽 끝(약 7 m) 저층은 커튼월이 아니라 석재 기둥과 타공 금속 패널, 지하주차장 입구. 로드뷰 2026-07(comparison.md): 기둥 층 / 박스 / 열린 층 / 박스. 박스 아래와 열린 층은 안으로 물려 있음. 남쪽(운동장 W쪽)으로 세로 루버 벽의 낮은 매스가 이어짐",
      "zones": [
       {
        "zone_id": "main",
        "label": "",
-       "order_from_left": -1,
+       "order_from_left": 1,
        "block_ids": [
         "B01_Heunghak#214"
        ],
@@ -186,19 +186,19 @@
        "bands": [
         {
          "order_from_bottom": 1,
-         "label": "유리 로비",
+         "label": "2개 층 높이 유리 커튼월",
          "floor_from": -1,
          "floor_to": -1,
          "floors_conf": "미확보",
          "window_type": "",
          "window_type_conf": "미확보",
-         "curtain_wall": "맨 아래층 유리 로비",
+         "curtain_wall": "저층부는 2개 층 높이 유리 커튼월(짙은 멀리언, 가로 3단 분할. 거리뷰 1)",
          "curtain_wall_conf": "관측",
          "material": "",
          "material_conf": "미확보",
          "color_note": "",
          "color_conf": "미확보",
-         "entrance": "맨 아래층이 유리 로비. 오른쪽에 주차장 출구(\"OUT\") 차량 개구부",
+         "entrance": "저층부가 유리 커튼월",
          "entrance_conf": "관측"
         },
         {
@@ -253,6 +253,40 @@
          "entrance_conf": "미확보"
         }
        ]
+      },
+      {
+       "zone_id": "south_base",
+       "label": "남쪽 끝(약 7 m) 저층",
+       "order_from_left": 2,
+       "block_ids": [
+        "B01_Heunghak#214"
+       ],
+       "edges": [
+        {
+         "block_id": "B01_Heunghak#214",
+         "edge": 0,
+         "x0": 11.81,
+         "z0": 69.98,
+         "x1": 4.94,
+         "z1": 53.78
+        }
+       ],
+       "map_conf": "추정",
+       "map_basis": "사용자 제공 거리뷰 1: W변 남쪽 끝(4.9, 53.8)에서 약 7 m. 주차장 입구는 시선과 W변 교점 약 (7.4, 59.5)",
+       "bays": -1,
+       "bays_conf": "미확보",
+       "bays_note": "",
+       "window_type": "",
+       "window_type_conf": "미확보",
+       "curtain_wall": "",
+       "curtain_wall_conf": "미확보",
+       "material": "남쪽 끝 저층은 석재 기둥 + 타공 금속 패널(거리뷰 1)",
+       "material_conf": "관측 (사진으로 본 인상, 실제 재료는 미확인)",
+       "color_note": "",
+       "color_conf": "미확보",
+       "entrance": "남쪽 끝 저층에 지하주차장 출입구(\"OUT / 지하주차장 / IN\", 출구 차단기. 거리뷰 1)",
+       "entrance_conf": "관측",
+       "bands": []
       }
      ],
      "walls": [
@@ -270,7 +304,8 @@
        "face_note": "",
        "status": "observed",
        "zone_ids": [
-        "main"
+        "main",
+        "south_base"
        ]
       }
      ]

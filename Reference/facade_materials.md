@@ -11,7 +11,7 @@
 | B01_Heunghak | N | curtain_wall | frame=metal_panel (차콜 금속 격자 프레임(세로 멀리언이 굵게 드러남)); base=curtain_wall (1층 유리 로비) | 관측 | 정문에서 본 긴 면. 층마다 짙은 금속 띠, 2층은 기둥이 드러난 개방층 |
 | B01_Heunghak | E | curtain_wall | frame=metal_panel | 추정 (B01_Heunghak/N) |  |
 | B01_Heunghak | S | curtain_wall | frame=metal_panel | 추정 (B01_Heunghak/W) | 대운동장 쪽. 지하층 노출부 재질은 미확보 |
-| B01_Heunghak | W | curtain_wall | frame=metal_panel (차콜 금속 격자 프레임); band=metal_panel (돌출 박스 맨 윗단 띠(엠블럼 사인 자리)) | 관측 | 학생회관 사진 배경에서도 같은 격자 면이 보임 |
+| B01_Heunghak | W | curtain_wall | frame=metal_panel (차콜 금속 격자 프레임); base=curtain_wall (저층 2개 층 높이 유리 커튼월, 짙은 멀리언(거리뷰 1)); base=metal_panel (남쪽 끝 약 7 m 저층: 석재 기둥 + 타공 금속 패널 + 지하주차장 입구(거리뷰 1)); band=metal_panel (돌출 박스 맨 윗단 띠(엠블럼 사인 자리)) | 관측 | 주차장 입구 면. 저층부는 무창이 아니라 2개 층 높이 유리. 공식 사진과 학생회관 사진 배경에서도 같은 격자 면. 남쪽으로 이어지는 긴 타공 금속 패널 벽은 운동장 서쪽 매스(environment.json wall/pitch_west) |
 | B02_Hocheon | N | metal_panel |  | 관측 | 로드뷰 N1(호천관 북쪽 도로). 세로로 긴 좁은 창 |
 | B02_Hocheon | E | metal_panel | accent=curtain_wall (사진 오른쪽 끝 계단실·연결 다리 쪽 유리) | 추정 (B02_Hocheon/S) |  |
 | B02_Hocheon | S | metal_panel | accent=metal_panel (흰 패널 위 촘촘한 세로 알루미늄 핀(거리뷰 2)); accent=curtain_wall (가운데 구간 유리 계단탑, 저층부터 상층까지(거리뷰 2)); band=metal_panel (최상부 짙은 회색 띠(이름 글자 자리)) | 관측 | 대계단 쪽 면 = 타워 #286 변 0. 흰 금속 패널 + 촘촘한 세로 알루미늄 핀, 창은 층을 이어 세로 띠. 서쪽부터 창 구간 / 유리 계단탑 / 금속 패널 돌출부(facade_rules.json). 무창 벽 아님. 공식 사진과도 같은 면 |
