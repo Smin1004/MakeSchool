@@ -1,10 +1,16 @@
 {
-  "commit": "9d8cc4ace54d2b198028cb3dceeb70adcc11f5cd",
+  "commit": "b100f329844badf70f63acd468f319f6b5b02639",
   "how": "git show <commit>:Reference/<file>",
   "files": [
     "campus_local.json",
     "vworld_measurements.json",
     "terrain_dem30m.json",
-    "environment.json"
-  ]
+    "environment.json",
+    "terrain_far.json"
+  ],
+  "licenses": {
+    "terrain_dem30m.json, terrain_far.json grid·rays (높이)": "NASA SRTM GL1 v3, 미국 정부 자료 퍼블릭 도메인. OpenTopoData 공개 API로 받음(P0 Reference/terrain.md 4·7절)",
+    "terrain_far.json peaks": "OpenStreetMap natural=peak, (c) OpenStreetMap contributors, ODbL 1.0",
+    "campus_local.json, environment.json의 OSM 유래 외곽선": "(c) OpenStreetMap contributors, ODbL 1.0"
+  }
 }

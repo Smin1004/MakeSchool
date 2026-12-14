@@ -395,6 +395,7 @@ namespace MakeSchool.EditorTools.Generation
         /// </summary>
         public static int Wall(MeshBuilder mb, LineFeatureSpec w, Config c, TerrainModel t, CampusModel m, List<List<Vector2>> blocks, List<string> notes, ref float maxH)
         {
+            if (w.step) return StepWall(mb, w, t, blocks, notes, ref maxH);
             int made = 0, path = 0, plat = 0, bld = 0;
             for (int i = 0; i + 1 < w.points.Count; i++)
             {
@@ -423,6 +424,56 @@ namespace MakeSchool.EditorTools.Generation
             }
             if (path > 0) notes.Add($"길·계단과 겹치는 {path} m는 비움");
             if (plat > 0) notes.Add($"운동장 단 안이거나 단 경계 2 m 안인 {plat} m는 단의 옹벽·사면으로 대신함");
+            if (bld > 0) notes.Add($"건물 안 {bld} m는 비움");
+            return made;
+        }
+
+        /// <summary>
+        /// 29단계 P0 fa23ee9 낮은 옹벽(단): 높이는 자료 top_y·bottom_y(관측). 낮은 쪽 면은 선 위, 덮개는 높은 쪽으로 TerrainModel.StepCap m
+        /// (지형 메시가 높은 쪽 StepDrop m를 낮은 쪽 높이로 내린 자리를 덮음). 길 겹침으로 비우지 않음(P0: 이 벽을 지나는 길·계단 없음).
+        /// 이름에 "난간벽"이 있으면 위에 난간벽(높이 1.0 m·두께 0.2 m, 거리뷰 1 근사 추정)
+        /// </summary>
+        static int StepWall(MeshBuilder mb, LineFeatureSpec w, TerrainModel t, List<List<Vector2>> blocks, List<string> notes, ref float maxH)
+        {
+            int made = 0, bld = 0; bool parapet = (w.name ?? "").Contains("난간벽");
+            const float PH = 1.0f, PT = 0.2f;
+            Vector3 V(Vector2 x, float y) => new(x.x, y, x.y);
+            for (int i = 0; i + 1 < w.points.Count; i++)
+            {
+                Vector2 a = w.points[i], b = w.points[i + 1]; float len = (b - a).magnitude; if (len < 0.1f) continue;
+                var d = (b - a) / len; var nH = TerrainModel.StepNormal(w, a, b); var back = nH * TerrainModel.StepCap; var N3 = new Vector3(nH.x, 0, nH.y);
+                int segs = Mathf.CeilToInt(len);
+                for (int k = 0; k < segs; k++)
+                {
+                    float u0 = (float)k / segs, u1 = (float)(k + 1) / segs;
+                    Vector2 p = Vector2.Lerp(a, b, u0), q = Vector2.Lerp(a, b, u1);
+                    if (blocks.Any(bk => Polygon2D.Contains(bk, (p + q) * 0.5f))) { bld++; continue; }
+                    float tp = Mathf.Lerp(w.topY[i], w.topY[i + 1], u0), tq = Mathf.Lerp(w.topY[i], w.topY[i + 1], u1);
+                    float lp = Mathf.Lerp(w.bottomY[i], w.bottomY[i + 1], u0) - 0.5f, lq = Mathf.Lerp(w.bottomY[i], w.bottomY[i + 1], u1) - 0.5f;
+                    maxH = Mathf.Max(maxH, Mathf.Max(tp - lp, tq - lq) - 0.5f);
+                    float sa = len * u0, sb = len * u1;
+                    mb.Quad(0, V(p, lp), V(q, lq), V(q, tq), V(p, tp), -N3, new Vector2(sa, lp), new Vector2(sb, lq), new Vector2(sb, tq), new Vector2(sa, tp)); // 낮은 쪽 면
+                    mb.Quad(0, V(p + back, tp), V(q + back, tq), V(q, tq), V(p, tp), Vector3.up, new Vector2(sa, 0), new Vector2(sb, 0), new Vector2(sb, TerrainModel.StepCap), new Vector2(sa, TerrainModel.StepCap)); // 덮개
+                    mb.Quad(0, V(q + back, lq), V(p + back, lp), V(p + back, tp), V(q + back, tq), N3, new Vector2(sb, lq), new Vector2(sa, lp), new Vector2(sa, tp), new Vector2(sb, tq)); // 높은 쪽 끝(땅에 묻힘)
+                    if (parapet)
+                    {
+                        Vector2 pp = p + nH * PT, qq = q + nH * PT;
+                        mb.Quad(0, V(p, tp), V(q, tq), V(q, tq + PH), V(p, tp + PH), -N3, new Vector2(sa, tp), new Vector2(sb, tq), new Vector2(sb, tq + PH), new Vector2(sa, tp + PH));
+                        mb.Quad(0, V(qq, tq), V(pp, tp), V(pp, tp + PH), V(qq, tq + PH), N3, new Vector2(sb, tq), new Vector2(sa, tp), new Vector2(sa, tp + PH), new Vector2(sb, tq + PH));
+                        mb.Quad(0, V(pp, tp + PH), V(qq, tq + PH), V(q, tq + PH), V(p, tp + PH), Vector3.up, new Vector2(sa, 0), new Vector2(sb, 0), new Vector2(sb, PT), new Vector2(sa, PT));
+                    }
+                    made++;
+                }
+                // 양 끝 마구리
+                foreach (var (e, tY, bY, sgn) in new[] { (a, w.topY[i], w.bottomY[i] - 0.5f, -1f), (b, w.topY[i + 1], w.bottomY[i + 1] - 0.5f, 1f) })
+                {
+                    if ((sgn < 0 && i > 0) || (sgn > 0 && i + 2 < w.points.Count)) continue;
+                    var nE = new Vector3(d.x * sgn, 0, d.y * sgn);
+                    if (sgn < 0) mb.Quad(0, V(e + back, bY), V(e, bY), V(e, tY), V(e + back, tY), nE, new Vector2(0, bY), new Vector2(TerrainModel.StepCap, bY), new Vector2(TerrainModel.StepCap, tY), new Vector2(0, tY));
+                    else mb.Quad(0, V(e, bY), V(e + back, bY), V(e + back, tY), V(e, tY), nE, new Vector2(0, bY), new Vector2(TerrainModel.StepCap, bY), new Vector2(TerrainModel.StepCap, tY), new Vector2(0, tY));
+                }
+            }
+            notes.Add($"낮은 옹벽(단, P0 fa23ee9): 높이 = 자료 top_y·bottom_y(관측), 덮개 높은 쪽 {TerrainModel.StepCap} m(추정){(parapet ? $", 위 난간벽 {PH} m·두께 {PT} m(거리뷰 1 근사, 추정)" : "")}");
             if (bld > 0) notes.Add($"건물 안 {bld} m는 비움");
             return made;
         }

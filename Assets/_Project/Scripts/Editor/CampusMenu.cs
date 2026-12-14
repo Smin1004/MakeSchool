@@ -48,7 +48,7 @@ namespace MakeSchool.EditorTools
             {
                 log.Add($"{r.code}: 삼각형 LOD0 {r.lod0} / LOD1 {r.lod1} / LOD2 {r.lod2}, 관측 입면을 적용한 벽 {r.facadeWalls}개(색만 포함), 창 {r.windows}개(벽에 들인 창 {r.recessed}개) → {r.prefabPath}");
                 foreach (var n in r.notes) log.Add($"  {r.code} {n}");
-                foreach (var n in r.notes) if (n.StartsWith("문: ") && n.Contains("문 없음") && !n.Contains("차량")) doorless.Add($"{r.code} {n.Substring(3)}");
+                foreach (var n in r.notes) if (n.StartsWith("문: ") && n.Contains("→ 문 없음") && !n.Contains("차량") /* 29단계: "유리/철문 없음"(문 종류 자료 없음)은 빼기 */) doorless.Add($"{r.code} {n.Substring(3)}");
             }
             log.Add(FacadeModules.End()); EntranceApproach.Save();
             {

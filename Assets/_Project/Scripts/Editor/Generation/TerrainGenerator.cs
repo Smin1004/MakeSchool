@@ -60,7 +60,7 @@ namespace MakeSchool.EditorTools.Generation
                 var go = new GameObject(ring.name);
                 go.transform.SetParent(root.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = ring;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = GreyboxMaterials.GroundUrban;
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = GreyboxMaterials.GroundForest; // 29단계: 원경 산은 숲 색 + 안개(브레인)
                 mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 log.Add(rlog);
             }
@@ -149,15 +149,17 @@ namespace MakeSchool.EditorTools.Generation
         }
 
         /// <summary>
-        /// 원경 고리(21단계 지평선): 지형 직사각형 가장자리(1 m 간격 꼭짓점, 지형 청크 가장자리와 같은 높이)에서 중심 반대 방향으로
-        /// lighting_defaults far_ring.distances_m 거리의 고리들을 잇는다. 높이는 가장자리 높이 → 가장자리 높이 중앙값(blend_m에 걸쳐),
-        /// 맨 바깥 고리만 rim_rise_m 올려 하늘 아래 반구를 가린다(안개에 잠김). 높이 자료 밖이라 모양은 추정(임시).
+        /// 원경 고리(29단계): 지형 직사각형 가장자리(1 m 간격 꼭짓점, 지형 청크 가장자리와 같은 높이)에서 중심 반대 방향으로
+        /// lighting_defaults far_ring.distances_m 거리의 고리들을 잇는다. 높이는 P0 terrain_far.json(SRTM GL1, 300 m 격자 ±15 km) 쌍선형 값에
+        /// 지구 곡률·대기 굴절 강하(r²(1−k)/2R, k 0.13)를 뺀 값. 캠퍼스 지형과는 중심 거리 blend_from_m → blend_to_m에서 가장자리 높이와 섞어 단차 없이 잇는다.
+        /// 맨 바깥 고리만 rim_rise_m 올려 하늘 아래 반구를 가린다(안개에 잠김). 먼 고리는 꼭짓점을 2·4개마다 써서(지퍼 삼각형) 메시 하나로 유지.
         /// </summary>
         public static Mesh FarRing(TerrainModel t, float x0, float z0, float x1, float z1, out string log)
         {
             var cfg = (Newtonsoft.Json.Linq.JObject)CampusLighting.Cfg()["far_ring"];
             var ds = cfg["distances_m"].Select(x => (float)x).ToArray();
-            float blend = (float)cfg["blend_m"], rim = (float)cfg["rim_rise_m"];
+            float bFrom = (float)cfg["blend_from_m"], bTo = (float)cfg["blend_to_m"], rim = (float)cfg["rim_rise_m"];
+            var far = FarGrid.Load();
             var edge = new List<Vector2>();
             for (float x = x0; x < x1; x += Cell) edge.Add(new Vector2(x, z0));
             for (float z = z0; z < z1; z += Cell) edge.Add(new Vector2(x1, z));
@@ -166,17 +168,25 @@ namespace MakeSchool.EditorTools.Generation
             int n = edge.Count;
             var c = new Vector2((x0 + x1) * 0.5f, (z0 + z1) * 0.5f);
             var h0 = edge.Select(p => t.Height(p.x, p.y)).ToArray();
-            var sorted = h0.OrderBy(h => h).ToArray(); float baseY = sorted[n / 2];
+            int Stride(float d) => d <= 100 ? 1 : d < 2000 ? 2 : 4;
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var nrm = new List<Vector3>();
+            var rings = new List<List<(int vi, int ei)>>(); float maxStep = 0, maxY = float.MinValue;
             for (int k = 0; k < ds.Length; k++)
-                for (int i = 0; i < n; i++)
+            {
+                var ring = new List<(int, int)>(); int st = Stride(ds[k]);
+                for (int i = 0; i < n; i += st)
                 {
                     var dir = (edge[i] - c).normalized; var p = edge[i] + dir * ds[k];
-                    float w = Mathf.SmoothStep(0, 1, Mathf.Clamp01(ds[k] / blend));
-                    float y = Mathf.Lerp(h0[i], baseY, w) + (k == ds.Length - 1 ? rim : 0);
+                    float r = p.magnitude, w = far != null ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(bFrom, bTo, r)) : 0;
+                    float y = far != null ? Mathf.Lerp(h0[i], far.Y(p.x, p.y) - FarGrid.Drop(r), w) : h0[i];
+                    if (k == ds.Length - 1) y += rim; else maxY = Mathf.Max(maxY, y);
+                    if (k == 1) maxStep = Mathf.Max(maxStep, Mathf.Abs(y - h0[i]));
+                    ring.Add((v.Count, i));
                     v.Add(new Vector3(p.x, y, p.y)); uv.Add(p);
                     nrm.Add(k == 0 ? new Vector3(t.Height(p.x - Cell, p.y) - t.Height(p.x + Cell, p.y), 2 * Cell, t.Height(p.x, p.y - Cell) - t.Height(p.x, p.y + Cell)).normalized : Vector3.up);
                 }
+                rings.Add(ring);
+            }
             var tri = new List<int>();
             void T(int a, int b, int d)
             {
@@ -184,18 +194,50 @@ namespace MakeSchool.EditorTools.Generation
                 if (Polygon2D.Cross(B - A, D - A) < 0) { tri.Add(a); tri.Add(b); tri.Add(d); } else { tri.Add(a); tri.Add(d); tri.Add(b); } // 위를 향함: 지형 청크처럼 2D 시계 방향
             }
             for (int k = 0; k + 1 < ds.Length; k++)
-                for (int i = 0; i < n; i++)
+            {
+                // 지퍼: 가장자리 순번(ei)이 작은 쪽을 한 칸씩 나아가며 삼각형(두 고리의 꼭짓점 수가 달라도 틈 없음)
+                var A = rings[k]; var B = rings[k + 1]; int ia = 0, ib = 0;
+                while (ia < A.Count || ib < B.Count)
                 {
-                    int j = (i + 1) % n, a = k * n + i, b = k * n + j, a2 = (k + 1) * n + i, b2 = (k + 1) * n + j;
-                    T(a, b, b2); T(a, b2, a2);
+                    int a0 = A[ia % A.Count].vi, b0 = B[ib % B.Count].vi;
+                    int na = ia + 1 < A.Count ? A[ia + 1].ei : n + A[0].ei, nb = ib + 1 < B.Count ? B[ib + 1].ei : n + B[0].ei;
+                    if (ia < A.Count && (ib >= B.Count || na <= nb)) { T(a0, A[(ia + 1) % A.Count].vi, b0); ia++; }
+                    else { T(a0, B[(ib + 1) % B.Count].vi, b0); ib++; }
                 }
+            }
             var mesh = new Mesh { name = "Terrain_FarRing", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0);
             mesh.RecalculateNormals();
-            var rn = mesh.normals; for (int i = 0; i < n; i++) rn[i] = nrm[i]; mesh.normals = rn; // 안쪽 고리는 지형 가장자리 법선
+            var rn = mesh.normals; for (int i = 0; i < rings[0].Count; i++) rn[i] = nrm[i]; mesh.normals = rn; // 안쪽 고리는 지형 가장자리 법선
             mesh.RecalculateBounds(); mesh.RecalculateTangents();
-            log = $"원경 고리: 지형 가장자리(꼭짓점 {n}개) → {ds[ds.Length - 1] / 1000f:0.#} km, 높이 가장자리 → 중앙값 Y {baseY:0.0}({blend} m에 걸쳐, 추정), 맨 바깥 +{rim} m(안개 속, 하늘 아래 반구 가림)";
+            log = far == null ? "경고: terrain_far.json 없음 — 원경 고리를 가장자리 높이로 평평하게"
+                : $"원경 지형(29단계): terrain_far.json(SRTM GL1 300 m 격자, 퍼블릭 도메인)으로 고리 {ds.Length}개·꼭짓점 {v.Count}개·삼각형 {tri.Count / 3}개 메시 1개, 지구 곡률·굴절 강하(15 km에서 {FarGrid.Drop(15000):0.0} m) 뺌, 중심 {bFrom}~{bTo} m에서 캠퍼스 지형 가장자리 높이와 섞음(첫 고리 30 m 높이차 최대 {maxStep:0.00} m), 최고 Y {maxY:0}, 맨 바깥 +{rim} m(안개 속, 하늘 아래 반구 가림)";
             return mesh;
+        }
+
+        /// <summary>P0 terrain_far.json 격자(Y = 해발 − 40). 격자 밖은 가장자리 값.</summary>
+        public sealed class FarGrid
+        {
+            float x0, z0, step; int nx, nz; float[] y;
+            public const float EarthR = 6371000f, Refraction = 0.13f;
+            public static float Drop(float r) => r * r * (1 - Refraction) / (2 * EarthR);
+            public static FarGrid Load()
+            {
+                string path = ProjectPaths.Data + "/terrain_far.json";
+                if (!System.IO.File.Exists(path)) return null;
+                var j = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(path));
+                var g = j["grid"]; float datum = (float)j["meta"]["elevation_datum_m"];
+                var f = new FarGrid { x0 = (float)g["x0"], z0 = (float)g["z0"], step = (float)g["step_m"], nx = (int)g["nx"], nz = (int)g["nz"] };
+                f.y = new float[f.nx * f.nz]; var rows = (Newtonsoft.Json.Linq.JArray)g["elev_m"];
+                for (int jz = 0; jz < f.nz; jz++) for (int ix = 0; ix < f.nx; ix++) { var e = rows[jz][ix]; f.y[jz * f.nx + ix] = (e == null || e.Type == Newtonsoft.Json.Linq.JTokenType.Null ? datum : (float)e) - datum; }
+                return f;
+            }
+            public float Y(float x, float z)
+            {
+                float fx = Mathf.Clamp((x - x0) / step, 0, nx - 1.001f), fz = Mathf.Clamp((z - z0) / step, 0, nz - 1.001f);
+                int ix = (int)fx, iz = (int)fz; float u = fx - ix, w = fz - iz; int i = iz * nx + ix;
+                return Mathf.Lerp(Mathf.Lerp(y[i], y[i + 1], u), Mathf.Lerp(y[i + nx], y[i + nx + 1], u), w);
+            }
         }
 
         static Mesh ChunkMesh(TerrainModel t, float cx, float cz, float ex, float ez)

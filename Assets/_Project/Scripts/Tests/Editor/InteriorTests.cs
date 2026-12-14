@@ -35,6 +35,14 @@ namespace MakeSchool.Tests
                     if (used) Assert.AreEqual(e.floor.TrimEnd('F'), L.floorNames[L.lobbyFloor], $"{b.code} 출입구 ({e.pos.x}, {e.pos.y})의 문 층");
                 }
             var club = Plan("B09_Club");
+            // 29단계 P0 3a63bd3: 동아리관 #0(W벽 B1)에 문 층이 생김 → 그 확정 출입구를 씀
+            var conf = CampusMenu.LoadModel().Find("B09_Club").entrances.Find(e => !e.IsCandidate && !string.IsNullOrEmpty(e.floor));
+            if (conf != null)
+            {
+                Assert.Less((conf.pos - club.entrance).magnitude, 1.5f, "확정 출입구의 문 층이 있으면 그 출입구를 씀");
+                Assert.AreEqual(conf.floor.TrimEnd('F'), club.floorNames[club.lobbyFloor]);
+                return;
+            }
             var cand = CampusMenu.LoadModel().Find("B09_Club").entrances.Find(e => e.IsCandidate && e.floor == "2F");
             if (cand == null) Assert.Ignore("B09 후보 출입구(2F) 없음");
             Assert.AreEqual(cand.pos, club.entrance, "확정 출입구의 문 층이 미확인이면 문 층이 있는 후보를 씀");

@@ -197,7 +197,9 @@ namespace MakeSchool.Data
     [Serializable] public class TreeSpec { public string id, leaf, note; public Vector2 pos; public float y, crownD; }
     [Serializable] public class ForestSpec { public string id, name; public List<Vector2> outline = new(); }
     [Serializable] public class GroundCoverSpec { public string id, cover, name, refId, outlineFrom; public List<Vector2> outline = new(); }
-    [Serializable] public class LineFeatureSpec { public string id, name, note; public List<Vector2> points = new(); public float dropMin, dropMax, heightM = -1; }
+    [Serializable] public class LineFeatureSpec { public string id, name, note; public List<Vector2> points = new(); public float dropMin, dropMax, heightM = -1;
+        /// <summary>29단계 P0 fa23ee9 낮은 옹벽(단): 점마다 위·아래 지면 Y(관측), 높은 쪽 방향</summary>
+        public bool step; public List<float> topY = new(), bottomY = new(); public Vector2 highDir; }
     [Serializable] public class RaisedTerraceSpec { public string id, topConf; public float topY; public List<Vector2> outline = new(); public List<int> wallEdges = new(); }
     [Serializable] public class FenceSpec { public string id, name; public List<Vector2> outline = new(); public float heightM = -1; }
     [Serializable] public class GatePartSpec { public string name; public Vector2 pos; }
