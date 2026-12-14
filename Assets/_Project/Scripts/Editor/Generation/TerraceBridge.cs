@@ -19,6 +19,8 @@ namespace MakeSchool.EditorTools.Generation
         const string Json = ProjectPaths.Data + "/streetview_features.json";
         public const float ColumnW = 0.6f, ColumnSpacing = 7.5f, RailH = 1.1f, BridgeWallH = 2.7f, BoxStorey = 3.6f;
         // 브리지 단면(가정): 경사로 최대 기울기 1/12(8.3%), 계단 단 높이 최대 0.18 m·디딤 0.30 m, 호천관 문 앞 단 2.0 m(여닫이 문짝이 열리는 자리)
+        // PilotisApron: 필로티 바닥 포장을 바깥 변 밖으로 늘리는 최대 폭(추정)
+        public const float PilotisApron = 4f;
         public const float MaxRampGrade = 0.083f, StepRiseMax = 0.18f, StepTread = 0.30f, LandN = 2.0f;
 
         static JArray Items => File.Exists(Path.Combine(ProjectPaths.RepoRoot, Json)) ? (JArray)JObject.Parse(File.ReadAllText(Path.Combine(ProjectPaths.RepoRoot, Json)))["items"] : new JArray();
@@ -66,10 +68,13 @@ namespace MakeSchool.EditorTools.Generation
         public static Material IndoorCeiling => GreyboxMaterials.Get("InteriorCeiling", Hex("#EEEEEA"), 0.1f, "ceiling_tile");
         static Color Hex(string h) => ColorUtility.TryParseHtmlString(h, out var c) ? c : Color.gray;
         /// <summary>흥학관 창 유리의 가짜 실내 재질(BuildingGenerator.FakeInteriors가 만든 것). 없으면 일반 유리.</summary>
-        static Material CurtainGlass(string code)
+        static Material CurtainGlass(string code, bool greenest = false)
         {
             string dir = ProjectPaths.Root + "/Shared/WindowInterior";
-            var g = AssetDatabase.FindAssets("t:Material", new[] { dir }).Select(AssetDatabase.GUIDToAssetPath).Where(x => x.EndsWith($"_glass_{code}.mat")).OrderBy(x => x).FirstOrDefault();
+            var all = AssetDatabase.FindAssets("t:Material", new[] { dir }).Select(AssetDatabase.GUIDToAssetPath).Where(x => x.EndsWith($"_glass_{code}.mat")).OrderBy(x => x).ToList();
+            // greenest: 그 건물 유리 색 중 가장 녹색 쪽(필로티 "짙은 녹색 유리", 색은 입면 자료 값)
+            float Green(string x) { var mm = System.Text.RegularExpressions.Regex.Match(x, "Fa_([0-9A-F]{6})_glass"); if (!mm.Success || !ColorUtility.TryParseHtmlString("#" + mm.Groups[1].Value, out var cc)) return -1; return cc.g - (cc.r + cc.b) / 2; }
+            var g = greenest ? all.OrderByDescending(Green).FirstOrDefault() : all.FirstOrDefault();
             return g != null ? AssetDatabase.LoadAssetAtPath<Material>(g) : GlassMat;
         }
         public static Material Planting => GreyboxMaterials.Get("PlanterGreen", new Color(0.28f, 0.42f, 0.22f), 0.1f, kind: "grass");
@@ -115,6 +120,15 @@ namespace MakeSchool.EditorTools.Generation
             var poly = new List<Vector2> { e1, new(boxW, e1.y), new(boxW, bz1 + 0.2f), new(xE, bz1 + 0.2f), new(xE, zN), new(e2.x, zN), e2 };
             var edges = new List<TerrainModel.Edge> { TerrainModel.Edge.Wall, TerrainModel.Edge.Building, TerrainModel.Edge.Building, TerrainModel.Edge.Wall, TerrainModel.Edge.Building, TerrainModel.Edge.Wall, TerrainModel.Edge.Building };
             if (Polygon2D.SignedArea(poly) < 0) { poly.Reverse(); var e = new List<TerrainModel.Edge>(); for (int i = 0; i < edges.Count; i++) e.Add(edges[(edges.Count - 2 - i + edges.Count) % edges.Count]); edges = e; }
+            // 계단 위 끝 단 + 브리지 아래 광장 포장 구역(브레인: SV2 사진에서 계단 위는 건물·유리 브리지 아래 단; P0 브리지 메모 "아래는 계단 위 광장"). 동쪽 끝 = 브리지 동쪽 변 + 3.5 m(추정)
+            {
+                var brp = Item("feature/glass_bridge") is JObject brj ? Pts(brj) : new List<Vector2>();
+                float xB = brp.Count > 0 ? brp.Max(p => p.x) + 3.5f : xE;
+                float zS = bp.Min(p => p.y);
+                StreetPaving.StairTopZone = new List<Vector2> { new(Mathf.Min(e1.x, e2.x) - 0.3f, zS), new(xB, zS), new(xB, zN), new(Mathf.Min(e1.x, e2.x) - 0.3f, zN) };
+                PlanterEdges = new List<(Vector2, Vector2)> { (new(bx1, zS), new(xB, zS)), (new(xB, zS), new(xB, zN)) };
+                t.log.Add($"계단 위 광장 포장 구역(28단계, 추정): x {Mathf.Min(e1.x, e2.x) - 0.3f:0.0}~{xB:0.0}, z {zS:0.0}~{zN:0.0}(브리지 동쪽 변 + 3.5 m), 남·동쪽 가장자리 화단 경계석");
+            }
             t.platforms.Add(new TerrainModel.Platform { id = "grand_stair_top", y = yT, poly = poly, edges = edges, basis = "28단계: 대계단 위 끝 단(관측: 거리뷰 2·항공 사진 7에서 위 끝이 유리 박스 동·호천관 쪽 단으로 이어짐). 높이 = 대계단 위 끝, 범위 추정" });
             LandingBox = (boxW, bx1, bp.Min(p => p.y), bz1, yT);
             t.log.Add($"대계단 위 끝 단(28단계, 추정): Y {yT:0.00}, 계단 위 끝 변 ~ 유리 박스 동(서쪽 면 x {boxW:0.0}, P0 {bx0:0.0}에서 계단과 겹치지 않게 옮김) ~ 북쪽 건물 벽 z {zN:0.0}");
@@ -130,11 +144,13 @@ namespace MakeSchool.EditorTools.Generation
             Vector2 a = bp[0], b = bp[^1]; if (a.y < b.y) (a, b) = (b, a);
             return (a, yN, (b - a).normalized);
         }
-        public static void Reset() { LandingBox = null; FootPad = null; }
+        public static void Reset() { LandingBox = null; FootPad = null; PlanterEdges = null; }
+        /// <summary>계단 위 광장 포장 구역의 화단 쪽 가장자리(경계석).</summary>
+        public static List<(Vector2 a, Vector2 b)> PlanterEdges;
 
         public static void Build(Transform root, CampusModel m, TerrainModel t, List<Mesh> meshes, List<string> log)
         {
-            var mb = new MeshBuilder(16); // 0 포장, 1 콘크리트 기둥, 2 짙은 틀, 3 짙은 유리, 4 나무, 5 식재, 6 투명 유리, 7 실내 바닥, 8 실내 천장, 9 커튼월(가짜 실내), 10 화강석, 11 흰 원기둥, 12 은회색 금속 원기둥, 13 붉은 벽돌색 포장, 14 짙은 천장, 15 매입등
+            var mb = new MeshBuilder(18); // 16 필로티 녹색 유리, 17 짙은 화강석 벽; 0 포장, 1 콘크리트 기둥, 2 짙은 틀, 3 짙은 유리, 4 나무, 5 식재, 6 투명 유리, 7 실내 바닥, 8 실내 천장, 9 커튼월(가짜 실내), 10 화강석, 11 흰 원기둥, 12 은회색 금속 원기둥, 13 붉은 벽돌색 포장, 14 짙은 천장, 15 매입등
             string curtainCode = "";
             var notes = new List<string>();
             Transform rails = new GameObject("TerraceRailings").transform; rails.SetParent(root, false);
@@ -146,7 +162,8 @@ namespace MakeSchool.EditorTools.Generation
 
             // 1) 물린 층: 바깥 변을 따라 기둥(관측: 흥학관 Y 0~3.7 "기둥이 드러난 유리 층", Y 12.65~16.8 "기둥만 있는 열린 층"(P0 78207a5: 테라스 바닥 = 2층 바닥)), 테라스면 포장·난간·벤치·화분
             int cols = 0, benches = 0, planters = 0, doors = 0; float terraceArea = 0, pilotisArea = 0;
-            int colsMoved = 0, colsSkipped = 0;
+            int colsMoved = 0, colsSkipped = 0; float pilotisWall = 0, pilotisApron = 0; string pilotisCode = "";
+            var roadsSeg = m.paths.Where(l => l.group == "roads" && l.points.Count >= 2).SelectMany(l => Enumerable.Range(0, l.points.Count - 1).Select(i => (l.P(i), l.P(i + 1), t.paths.Width(l) / 2))).ToList();
             var walkways = m.paths.Where(l => l.group == "paths" && l.points.Count >= 2).SelectMany(l => Enumerable.Range(0, l.points.Count - 1).Select(i => (l.P(i), l.P(i + 1)))).ToList();
             foreach (var b in m.buildings) foreach (var k in b.blocks)
             {
@@ -163,6 +180,7 @@ namespace MakeSchool.EditorTools.Generation
                             // 필로티(P0 e8c5d78): 둥근 기둥(지름 = pilotis.columns 값), 유리 변(glass_edges)은 흰 원기둥, 열린 변은 은회색 금속. 기둥 수·간격은 미확보 → ColumnSpacing(추정).
                             // P0 기둥 좌표(±4~6 m)는 모델 외곽선과 항공 화면이 5~9 m 어긋나 개별 좌표로 놓지 않음
                             var pj = PilotisData(k.id); float dia = pj.dia > 0 ? pj.dia : ColumnW;
+                            pilotisCode = b.code;
                             var rb = k.recessBands.FirstOrDefault(r => Mathf.Abs(r.y0 - band.y0) < 0.2f);
                             var er = rb?.edges.OrderBy(e => ((e.a + e.b) / 2 - (a + c) / 2).sqrMagnitude).FirstOrDefault();
                             bool glassE = er != null && pj.glass.Contains(er.label ?? "");
@@ -184,8 +202,18 @@ namespace MakeSchool.EditorTools.Generation
                             // 바닥은 지형을 따른다(필로티 바닥 높이 미확보: 1층 바닥 9.5와 둘레 지형 9.8~11.2가 달라 단으로 펴면 둘레가 1 m 넘는 벽이 됨, 가정)
                             float yc = band.y1 - 0.02f;
                             {
-                                int nu = Mathf.Max(1, Mathf.CeilToInt(L / 0.5f)), nv = Mathf.Max(1, Mathf.CeilToInt(depth / 0.5f));
-                                Vector2 P(int i, int j) { float u = (float)i / nu, v = (float)j / nv; return Vector2.Lerp(Vector2.Lerp(q[0], q[1], u), Vector2.Lerp(q[3], q[2], u), v); }
+                                // 포장을 바깥 변 밖으로 길 쪽 경계까지 늘린다(브레인: 잔디가 필로티 바로 옆까지 들어옴). 도로 가장자리 0.3 m 앞까지, 최대 PilotisApron m(추정)
+                                float ext = PilotisApron;
+                                for (float u = 0; u <= 1.001f; u += 0.1f)
+                                {
+                                    var op = Vector2.Lerp(q[0], q[1], u);
+                                    for (float e = 0; e <= PilotisApron; e += 0.25f)
+                                        if (roadsSeg.Any(rs => Polygon2D.DistanceToSegment(op - nIn * e, rs.Item1, rs.Item2) < rs.Item3 + 0.3f)) { ext = Mathf.Min(ext, Mathf.Max(0, e - 0.25f)); break; }
+                                }
+                                Vector2 o0 = q[0] - nIn * ext, o1 = q[1] - nIn * ext; float dep2 = depth + ext;
+                                int nu = Mathf.Max(1, Mathf.CeilToInt(L / 0.5f)), nv = Mathf.Max(1, Mathf.CeilToInt(dep2 / 0.5f));
+                                Vector2 P(int i, int j) { float u = (float)i / nu, v = (float)j / nv; return Vector2.Lerp(Vector2.Lerp(o0, o1, u), Vector2.Lerp(q[3], q[2], u), v); }
+                                pilotisApron = Mathf.Max(pilotisApron, ext);
                                 Vector3 G(Vector2 x) => V(x, t.SurfaceHeight(x.x, x.y) + 0.03f);
                                 for (int i = 0; i < nu; i++) for (int j = 0; j < nv; j++)
                                 {
@@ -197,6 +225,25 @@ namespace MakeSchool.EditorTools.Generation
                             mb.Quad(14, V(q[0], yc), V(q[1], yc), V(q[2], yc), V(q[3], yc), Vector3.down, q[0], q[1], q[2], q[3]);
                             mb.Quad(14, V(q[0], yc), V(q[3], yc), V(q[2], yc), V(q[1], yc), Vector3.down, q[0], q[3], q[2], q[1]);
                             for (float u = 2f; u < L - 1f; u += 4f) { var lp = a + d * u + nIn * (depth / 2); mb.Box(15, V(lp, yc - 0.015f), new Vector3(0.6f, 0.02f, 0.6f), rot); }
+                            // 안쪽 벽(브레인·P0 사진 3·4): 유리 변 = 짙은 녹색 유리 커튼월(그 건물 가짜 실내 유리, 멀리언 1.5 m), 열린 변 = 짙은 화강석 벽. 물린 벽 면 0.05 m 앞, 지형 아래 0.3 m ~ 천장
+                            {
+                                Vector2 w0 = q[3] - nIn * 0.05f, w1 = q[2] - nIn * 0.05f; float wl = (w1 - w0).magnitude;
+                                if (wl > 0.3f)
+                                {
+                                    Vector2 wd = (w1 - w0) / wl; int ns = Mathf.Max(1, Mathf.CeilToInt(wl / 1.5f)); int wsub = glassE ? 16 : 17;
+                                    for (int j = 0; j < ns; j++)
+                                    {
+                                        Vector2 s0 = w0 + wd * (wl * j / ns), s1 = w0 + wd * (wl * (j + 1) / ns);
+                                        float b0 = Mathf.Min(band.y0, t.Height(s0.x, s0.y)) - 0.3f, b1 = Mathf.Min(band.y0, t.Height(s1.x, s1.y)) - 0.3f;
+                                        float ua = wl * j / ns, ub = wl * (j + 1) / ns; // UV = (변 따라 거리, 높이)
+                                        mb.Quad(wsub, V(s0, b0), V(s1, b1), V(s1, yc), V(s0, yc), new Vector3(-nIn.x, 0, -nIn.y), new Vector2(ua, b0), new Vector2(ub, b1), new Vector2(ub, yc), new Vector2(ua, yc));
+                                        mb.Quad(wsub, V(s1, b1), V(s0, b0), V(s0, yc), V(s1, yc), new Vector3(nIn.x, 0, nIn.y), new Vector2(ub, b1), new Vector2(ua, b0), new Vector2(ua, yc), new Vector2(ub, yc));
+                                        if (glassE) mb.Box(2, V(s0 - nIn * 0.04f, (b0 + yc) / 2), new Vector3(0.08f, yc - b0, 0.08f), rot);
+                                    }
+                                    if (glassE) mb.Box(2, V(w1 - nIn * 0.04f, (band.y0 + yc) / 2), new Vector3(0.08f, yc - band.y0 + 0.6f, 0.08f), rot);
+                                    pilotisWall += wl;
+                                }
+                            }
                             pilotisArea += Mathf.Abs(Polygon2D.SignedArea(q));
                             continue;
                         }
@@ -268,7 +315,7 @@ namespace MakeSchool.EditorTools.Generation
                         }
                     }
             }
-            if (pilotisArea > 0) notes.Add($"필로티(P0 e8c5d78): 바닥 붉은 벽돌색 포장·짙은 천장·매입등 {pilotisArea:0} m², 둥근 기둥(지름 P0 값, 간격 {ColumnSpacing} m 추정, 유리 변 흰색·열린 변 은회색 금속), 보도 중심선 1 m 안이라 옮긴 기둥 {colsMoved}·뺀 기둥 {colsSkipped}");
+            if (pilotisArea > 0) notes.Add($"필로티(P0 e8c5d78): 바닥 붉은 벽돌색 포장·짙은 천장·매입등 {pilotisArea:0} m², 바깥 변 밖 포장 최대 {pilotisApron:0.0} m(길 0.3 m 앞까지), 안쪽 벽 {pilotisWall:0} m(유리 변 녹색 유리 커튼월·열린 변 짙은 화강석, 입면 창·모듈은 필로티 높이에서 끊음), 둥근 기둥(지름 P0 값, 간격 {ColumnSpacing} m 추정, 유리 변 흰색·열린 변 은회색 금속), 보도 중심선 1 m 안이라 옮긴 기둥 {colsMoved}·뺀 기둥 {colsSkipped}");
             notes.Add($"물린 층 기둥 {cols}개(간격 약 {ColumnSpacing} m, {ColumnW} m 각, 추정), 테라스 포장 {terraceArea:0} m², 난간 {railN}개, 벤치 {benches}·화분 {planters}(추정), 안쪽 벽 유리 커튼월·유리문 {doors}곳(겉모양, 관측: 참고 그림 5·항공 사진 7)");
 
             // 2) 브리지(feature/glass_bridge): 북쪽 끝 = 호천관 4층 바닥, 남쪽 끝 = 테라스 바닥(P0 추정값). 바닥·지붕·유리 벽·짙은 멀리언, 양 끝 유리문
@@ -368,6 +415,21 @@ namespace MakeSchool.EditorTools.Generation
             }
 
             // 3) 유리 박스 동(feature/glass_box): 바닥 = 대계단 위 끝 단, 유리 2개 층(관측: 항공 사진 7), 층 높이 추정, 옥상 난간
+            // 계단 위 광장 화단 경계석(화강석 0.2 × 0.3 m, 지형을 따라 1 m 조각, 추정)
+            if (PlanterEdges != null)
+            {
+                float curbM = 0;
+                foreach (var (pa, pb) in PlanterEdges)
+                {
+                    float le = (pb - pa).magnitude; if (le < 0.3f) continue; Vector2 dd = (pb - pa) / le; var cr = Quaternion.LookRotation(new Vector3(dd.x, 0, dd.y));
+                    for (float u = 0; u < le; u += 1f)
+                    {
+                        float u1 = Mathf.Min(u + 1f, le); var cp = pa + dd * ((u + u1) / 2); float gy = t.SurfaceHeight(cp.x, cp.y);
+                        mb.Box(10, V(cp, gy + 0.1f), new Vector3(0.2f, 0.4f, u1 - u + 0.01f), cr); curbM += u1 - u;
+                    }
+                }
+                notes.Add($"계단 위 광장 화단 경계석 {curbM:0} m(추정)");
+            }
             if (LandingBox is var (x0, x1, z0, z1, yb))
             {
                 float gy = Mathf.Min(t.Height(x0, z0), t.Height(x1, z0), yb) - 0.3f, top = yb + 2 * BoxStorey;
@@ -394,7 +456,8 @@ namespace MakeSchool.EditorTools.Generation
                 var go = new GameObject("TerraceBridge"); go.transform.SetParent(root, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterials = new[] { Paving, Concrete, DarkFrame, GlassMat, Wood, Planting, InteriorGenerator.ClearGlass("BridgeGlass"), IndoorFloor, IndoorCeiling, curtainCode != "" ? CurtainGlass(curtainCode) : GlassMat, StreetFeatures.Granite,
-                    StreetFeatures.WhiteStone, GreyboxMaterials.Get("PilotisMetal", new Color(0.70f, 0.71f, 0.72f), 0.55f, kind: "metal_panel"), GreyboxMaterials.Get("PilotisBrick", new Color(0.55f, 0.29f, 0.23f), 0.15f), GreyboxMaterials.Get("PilotisSoffit", new Color(0.17f, 0.17f, 0.18f), 0.2f), GreyboxMaterials.Get("PilotisLight", new Color(0.98f, 0.97f, 0.92f), 0.3f) };
+                    StreetFeatures.WhiteStone, GreyboxMaterials.Get("PilotisMetal", new Color(0.70f, 0.71f, 0.72f), 0.55f, kind: "metal_panel"), GreyboxMaterials.Get("PilotisBrick", new Color(0.55f, 0.29f, 0.23f), 0.15f), GreyboxMaterials.Get("PilotisSoffit", new Color(0.17f, 0.17f, 0.18f), 0.2f), GreyboxMaterials.Get("PilotisLight", new Color(0.98f, 0.97f, 0.92f), 0.3f),
+                    pilotisCode != "" ? CurtainGlass(pilotisCode, true) : GlassMat, GreyboxMaterials.Get("PilotisGranite", new Color(0.30f, 0.30f, 0.31f), 0.3f, kind: "stone") };
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
             }

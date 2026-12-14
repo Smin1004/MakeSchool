@@ -36,13 +36,13 @@ namespace MakeSchool.EditorTools.Generation
             var lines = (env["power_lines"] as JArray ?? new JArray()).OfType<JObject>().Select(l => (l["poles"] as JArray ?? new JArray()).Select(x => (string)x).Where(poles.ContainsKey).ToList()).Where(l => l.Count >= 2).ToList();
             var dirs = poles.Keys.ToDictionary(k => k, _ => Vector2.zero);
             foreach (var l in lines) for (int i = 0; i + 1 < l.Count; i++) { var dd = (poles[l[i + 1]].p - poles[l[i]].p).normalized; dirs[l[i]] += dd; dirs[l[i + 1]] += dd; }
-            var mb = new MeshBuilder(3); // 0 콘크리트 기둥, 1 짙은 금속(완금·변압기·전선), 2 노랑·검정 보호대
+            var mb = new MeshBuilder(4); // 0 콘크리트 기둥, 1 짙은 금속(완금·변압기·전선), 2 노랑·검정 보호대, 3 흰 애자
             int trN = 0;
             foreach (var (id, (p, y, tr)) in poles)
             {
                 // 밑동: 기록 높이와 지형 중 낮은 쪽에서 0.3 m 아래부터(뜨지 않게)
                 float yb = Mathf.Min(y, t.Height(p.x, p.y)) - 0.3f;
-                int n = 10;
+                int n = 16; // 브레인: 사각 기둥으로 보임 → 16각 원기둥, 위로 갈수록 가늘게
                 for (int i = 0; i < n; i++)
                 {
                     float a0 = 2 * Mathf.PI * i / n, a1 = 2 * Mathf.PI * (i + 1) / n;
@@ -54,7 +54,15 @@ namespace MakeSchool.EditorTools.Generation
                 }
                 var dir = dirs[id].sqrMagnitude > 1e-4f ? dirs[id].normalized : Vector2.right; var side = new Vector2(-dir.y, dir.x);
                 var rot = Quaternion.LookRotation(new Vector3(side.x, 0, side.y));
-                mb.Box(1, V(p, y + H - 0.4f), new Vector3(0.1f, 0.1f, arm), rot);                       // 완금
+                mb.Box(1, V(p, y + H - 0.4f), new Vector3(0.09f, 0.09f, arm), rot);                       // 완금(ㄱ형강, 추정)
+                foreach (float e in new[] { -1f, 1f }) mb.Box(1, V(p + side * e * arm * 0.25f, y + H - 0.62f), new Vector3(0.04f, 0.5f, 0.04f), Quaternion.LookRotation(new Vector3(side.x, 0, side.y)) * Quaternion.Euler(e * 40f, 0, 0)); // 완금 받침대
+                for (int w = 0; w < wires; w++)
+                {
+                    float off = wires == 1 ? 0 : Mathf.Lerp(-arm / 2 + 0.15f, arm / 2 - 0.15f, (float)w / (wires - 1));
+                    var ip = p + side * off;
+                    mb.Box(3, V(ip, y + H - 0.28f), new Vector3(0.11f, 0.14f, 0.11f), Quaternion.identity);      // 애자(자기, 추정)
+                    mb.Box(3, V(ip, y + H - 0.19f), new Vector3(0.15f, 0.04f, 0.15f), Quaternion.identity);
+                }
                 mb.Box(2, V(p, y + 0.6f), new Vector3(d0 + 0.04f, 1.2f, d0 + 0.04f), Quaternion.identity); // 밑동 보호대(관측: 노랑·검정, 일부 기둥)
                 if (tr) { mb.Box(1, V(p + dir * (d0 / 2 + td / 2), y + H - 3f), new Vector3(td, th, td), Quaternion.identity); trN++; }
             }
@@ -69,7 +77,7 @@ namespace MakeSchool.EditorTools.Generation
                     for (int w = 0; w < wires; w++)
                     {
                         float off = wires == 1 ? 0 : Mathf.Lerp(-arm / 2 + 0.15f, arm / 2 - 0.15f, (float)w / (wires - 1));
-                        Vector3 A = V(pa + sa * off, ya + H - 0.3f), B = V(pb + sb * off, yb2 + H - 0.3f);
+                        Vector3 A = V(pa + sa * off, ya + H - 0.17f), B = V(pb + sb * off, yb2 + H - 0.17f);
                         Vector3 prev = A;
                         for (int s = 1; s <= 8; s++)
                         {
@@ -84,7 +92,8 @@ namespace MakeSchool.EditorTools.Generation
             go.AddComponent<MeshRenderer>().sharedMaterials = new[] {
                 GreyboxMaterials.Get("PoleConcrete", new Color(0.62f, 0.62f, 0.60f), 0.15f, kind: "concrete"),
                 GreyboxMaterials.Get("PoleMetal", new Color(0.12f, 0.12f, 0.13f), 0.3f),
-                GreyboxMaterials.Get("HumpYellow", new Color(0.85f, 0.70f, 0.10f), 0.2f) };
+                GreyboxMaterials.Get("HumpYellow", new Color(0.85f, 0.70f, 0.10f), 0.2f),
+                GreyboxMaterials.Get("Insulator", new Color(0.88f, 0.88f, 0.86f), 0.6f) };
             GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic);
             log.Add($"전신주(28단계, P0 e8c5d78): {poles.Count}개(위치·밑동 높이 P0 추정, 높이 {H} m·굵기 {d0}~{d1} m 추정), 변압기 {trN}개(P0 관측 기둥만), 가공선 {spans}경간 {total:0} m × {wires}가닥(처짐 {sag * 100:0.0}%, 추정), 충돌체 없음");
         }

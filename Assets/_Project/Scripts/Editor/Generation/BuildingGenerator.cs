@@ -205,6 +205,7 @@ namespace MakeSchool.EditorTools.Generation
                         else
                         {
                             int ei = kv.Key;
+                            fb.SkipAt = y => bands.Any(bd => bd.pilotis && bd.sel.Contains(ei) && y > bd.y0 && y < bd.y1);
                             fb.Wall(k, kv.Value, outline[ei], outline[(ei + 1) % outline.Count],
                                 y => bands.Where(bd => bd.sel.Contains(ei) && y > bd.y0 && y < bd.y1).Select(bd => bd.inset).DefaultIfEmpty(0).Max(), res.notes);
                         }
@@ -374,7 +375,7 @@ namespace MakeSchool.EditorTools.Generation
             {
                 var fb = new FacadeBuilder(new MeshBuilder(2), 0, 1);
                 if (kv.Key == -2) for (int i = 0; i < outline.Count; i++) fb.Wall(k, kv.Value, outline[i], outline[(i + 1) % outline.Count], y => 0, new List<string>(), true);
-                else { int ei = kv.Key; fb.Wall(k, kv.Value, outline[ei], outline[(ei + 1) % outline.Count], y => bands.Where(bd => bd.sel.Contains(ei) && y > bd.y0 && y < bd.y1).Select(bd => bd.inset).DefaultIfEmpty(0).Max(), new List<string>()); }
+                else { int ei = kv.Key; fb.SkipAt = y => bands.Any(bd => bd.pilotis && bd.sel.Contains(ei) && y > bd.y0 && y < bd.y1); fb.Wall(k, kv.Value, outline[ei], outline[(ei + 1) % outline.Count], y => bands.Where(bd => bd.sel.Contains(ei) && y > bd.y0 && y < bd.y1).Select(bd => bd.inset).DefaultIfEmpty(0).Max(), new List<string>()); }
                 res.AddRange(fb.modules);
             }
             return res;

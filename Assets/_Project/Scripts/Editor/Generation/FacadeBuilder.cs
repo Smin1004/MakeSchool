@@ -24,6 +24,8 @@ namespace MakeSchool.EditorTools.Generation
 
         /// <summary>28단계: 변 바깥 지면(최저). 있으면 지면 위로 드러난 지하층에도 1층과 같은 입면을 단다(거리뷰 1: 흥학관 W면 B1·B2 커튼월).</summary>
         public System.Func<Vector2, Vector2, float> Ground;
+        /// <summary>28단계: 이 층 높이(가운데 y)에는 입면 창·모듈을 두지 않음(필로티: 기둥만 선 열린 층, 안쪽 벽은 TerraceBridge가 그림).</summary>
+        public System.Func<float, bool> SkipAt;
         public int exposedBasementFloors;
         public FacadeBuilder(MeshBuilder mb, int glassSub, int frameSub)
         {
@@ -71,6 +73,7 @@ namespace MakeSchool.EditorTools.Generation
                 var (kind, bays) = w.At(f <= 0 ? 1 : f);
                 if (f <= 0 && kind != FacadePlan.Kind.None) exposedBasementFloors++;
                 if (kind == FacadePlan.Kind.None || y1 - y0 < 1.5f) continue;
+                if (SkipAt != null && SkipAt((y0 + y1) * 0.5f)) continue;
                 if (y0 < w.minY - 0.05f) continue; // above_neighbor: 이웃 블록 꼭대기보다 낮은 층은 가려짐
                 float o = off - inset((y0 + y1) * 0.5f);
                 Vector3 P(float s, float y, float extra = 0) { var q = a + dir * s + n * (o + extra); return new Vector3(q.x, y, q.y); }
