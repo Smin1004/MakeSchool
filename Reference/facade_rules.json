@@ -8,8 +8,8 @@
   "edge": "edge i = blocks[].footprint의 i번째 점에서 i+1번째 점까지(0부터). 좌표를 함께 적어 외곽선이 바뀌면 검사에서 걸리게 함. 원통은 edge -1",
   "faces_observed": 19,
   "faces_placeholder": 21,
-  "walls_observed": 22,
-  "walls_placeholder": 165
+  "walls_observed": 25,
+  "walls_placeholder": 162
  },
  "buildings": [
   {
@@ -2729,14 +2729,82 @@
     {
      "face": "S",
      "status": "observed",
-     "face_conf": "추정 (86길 로드뷰에서 북서쪽을 본 방향)",
-     "source": "roadview",
-     "source_note": "카카오 로드뷰 2026-07 촬영분, 2026-12-02 화면 관찰",
+     "face_conf": "관측 (사용자 제공 거리뷰 3·4, 86길 끝에서 본 방위로 판정. 건물은 탑의 \"누리관\" 글자로 확인)",
+     "source": "sv",
+     "source_note": "사용자 제공 네이버 거리뷰 캡처(저장소 밖, 2026-02·03·06 촬영), 2026-12-11 화면 관찰. 촬영점·방위는 compare_views.json SV1~SV4 + 카카오 로드뷰 2026-07 촬영분, 2026-12-02 화면 관찰",
      "floors_visible": -1,
      "floors_visible_conf": "미확보",
-     "floors_note": "이 건물이 누리관이라는 것은 위치로 본 추정. 공식 사진의 회색 콘크리트와 재료가 같은지 미확인",
-     "note": "",
+     "floors_note": "이전 기록(카카오 로드뷰, 짙은 회색 패널)을 거리뷰로 고침. 공식 사진 N면 설명(\"창 없는 코어 아래 유리 현관, 둥근 기둥 필로티\")과 닮음",
+     "note": "탑: 창 없는 짙은 회색 석재 면(격자 줄눈), 꼭대기에 \"누리관\" 글자, 세로 유리 띠 1줄, 아래는 둥근 기둥 필로티 통로(거리뷰 3). 서남쪽 매스: 저층 짙은 녹색 유리 + 흰 원기둥, 위층 회색 석재와 청록 유리 상자(거리뷰 4)",
      "zones": [
+      {
+       "zone_id": "tower",
+       "label": "탑",
+       "order_from_left": 2,
+       "block_ids": [
+        "B06_Nuri#77"
+       ],
+       "edges": [
+        {
+         "block_id": "B06_Nuri#77",
+         "edge": 10,
+         "x0": -66.08,
+         "z0": -69.89,
+         "x1": -56.44,
+         "z1": -74.08
+        }
+       ],
+       "map_conf": "추정",
+       "map_basis": "사용자 제공 거리뷰 4 (-87.0, -67.6)에서 \"누리관\" 탑의 방위(약 94~114도)가 #77 변 10(S, 10.5 m)과 맞음. 탑이 변 전체인지는 미확인",
+       "bays": -1,
+       "bays_conf": "미확보",
+       "bays_note": "",
+       "window_type": "",
+       "window_type_conf": "미확보",
+       "curtain_wall": "",
+       "curtain_wall_conf": "미확보",
+       "material": "짙은 회색 석재(탑)",
+       "material_conf": "관측 (사진으로 본 인상, 실제 재료는 미확인)",
+       "color_note": "",
+       "color_conf": "미확보",
+       "entrance": "탑 아래 외부 계단, 다이아몬드 무늬 패널",
+       "entrance_conf": "관측",
+       "bands": []
+      },
+      {
+       "zone_id": "sw_mass",
+       "label": "서남쪽 매스",
+       "order_from_left": 1,
+       "block_ids": [
+        "B06_Nuri#94"
+       ],
+       "edges": [
+        {
+         "block_id": "B06_Nuri#94",
+         "edge": 7,
+         "x0": -82.79,
+         "z0": -58.56,
+         "x1": -72.82,
+         "z1": -62.89
+        }
+       ],
+       "map_conf": "추정",
+       "map_basis": "거리뷰 4에서 가까운 흰 원기둥의 방위(약 62도)가 #94 변 7(S, 10.9 m)과 만남",
+       "bays": -1,
+       "bays_conf": "미확보",
+       "bays_note": "",
+       "window_type": "",
+       "window_type_conf": "미확보",
+       "curtain_wall": "서남쪽 매스 저층 2개 층 높이 짙은 녹색 유리 커튼월 + 흰 원기둥(필로티)",
+       "curtain_wall_conf": "관측",
+       "material": "회색 석재 패널(서남쪽 매스 위층)",
+       "material_conf": "관측 (사진으로 본 인상, 실제 재료는 미확인)",
+       "color_note": "",
+       "color_conf": "미확보",
+       "entrance": "흰 원기둥 뒤 유리 출입구",
+       "entrance_conf": "관측",
+       "bands": []
+      },
       {
        "zone_id": "face",
        "label": "",
@@ -2744,20 +2812,20 @@
        "block_ids": [],
        "edges": [],
        "map_conf": "미확보",
-       "map_basis": "건물 식별 자체가 위치로 본 추정이라 벽을 비움",
+       "map_basis": "구간을 나누지 않은 관측",
        "bays": -1,
        "bays_conf": "미확보",
        "bays_note": "",
        "window_type": "세로 띠 형태의 녹색 유리 구간",
        "window_type_conf": "관측",
-       "curtain_wall": "주동 중앙부에 여러 층 높이의 녹색 유리 격자",
-       "curtain_wall_conf": "관측",
-       "material": "짙은 회색 패널",
-       "material_conf": "관측 (사진으로 본 인상, 실제 재료는 미확인)",
+       "curtain_wall": "",
+       "curtain_wall_conf": "미확보",
+       "material": "",
+       "material_conf": "미확보",
        "color_note": "짙은 회색, 녹색 유리",
        "color_conf": "관측 (정성, 색상값 아님)",
-       "entrance": "1층 외부 계단, 다이아몬드 무늬 패널",
-       "entrance_conf": "관측",
+       "entrance": "",
+       "entrance_conf": "미확보",
        "bands": []
       }
      ],
@@ -2789,8 +2857,10 @@
        "exposure": "outer",
        "neighbor_block_id": "",
        "face_note": "",
-       "status": "placeholder",
-       "zone_ids": []
+       "status": "observed",
+       "zone_ids": [
+        "tower"
+       ]
       },
       {
        "block_id": "B06_Nuri#94",
@@ -2819,8 +2889,10 @@
        "exposure": "outer",
        "neighbor_block_id": "",
        "face_note": "",
-       "status": "placeholder",
-       "zone_ids": []
+       "status": "observed",
+       "zone_ids": [
+        "sw_mass"
+       ]
       },
       {
        "block_id": "B06_Nuri#141",
@@ -2887,13 +2959,13 @@
     {
      "face": "W",
      "status": "observed",
-     "face_conf": "관측 (86길 로드뷰 E1의 촬영점과 방향으로 계산)",
+     "face_conf": "관측 (86길 로드뷰 E1의 촬영점과 방향으로 계산. 남쪽 끝은 사용자 제공 거리뷰 4)",
      "source": "roadview2",
-     "source_note": "카카오 로드뷰 2026-07 촬영분, 2026-12-03 화면 관찰(촬영점과 방향을 프로젝트 좌표로 계산, comparison.md)",
+     "source_note": "카카오 로드뷰 2026-07 촬영분, 2026-12-03 화면 관찰(촬영점과 방향을 프로젝트 좌표로 계산, comparison.md) + 사용자 제공 네이버 거리뷰 캡처(저장소 밖, 2026-02·03·06 촬영), 2026-12-11 화면 관찰. 촬영점·방위는 compare_views.json SV1~SV4",
      "floors_visible": -1,
      "floors_visible_conf": "미확보",
      "floors_note": "유리 격자라 층을 세지 못함",
-     "note": "왼쪽(북쪽)의 낮은 매스(B06 #141)와 오른쪽의 높은 매스가 모두 유리 벽. 아래에 지붕 달린 자전거 보관대",
+     "note": "왼쪽(북쪽)의 낮은 매스(B06 #141)와 오른쪽의 높은 매스가 모두 유리 벽. 아래에 지붕 달린 자전거 보관대. 거리뷰 4: 남서쪽 매스는 저층 2개 층이 짙은 녹색 유리, 그 앞에 흰 원기둥 2개가 위층을 받치는 필로티, 위층은 회색 석재 패널과 청록 유리 모서리 상자",
      "zones": [
       {
        "zone_id": "face",
@@ -2937,6 +3009,75 @@
        "entrance": "",
        "entrance_conf": "미확보",
        "bands": []
+      },
+      {
+       "zone_id": "sw_mass",
+       "label": "남서쪽 매스",
+       "order_from_left": -1,
+       "block_ids": [
+        "B06_Nuri#77"
+       ],
+       "edges": [
+        {
+         "block_id": "B06_Nuri#77",
+         "edge": 9,
+         "x0": -61.16,
+         "z0": -58.56,
+         "x1": -66.08,
+         "z1": -69.89
+        }
+       ],
+       "map_conf": "추정",
+       "map_basis": "사용자 제공 거리뷰 4: 먼 흰 원기둥과 유리 출입구의 방위(약 84~92도)가 #77 변 9(W, 12.3 m)와 만남",
+       "bays": -1,
+       "bays_conf": "미확보",
+       "bays_note": "",
+       "window_type": "",
+       "window_type_conf": "미확보",
+       "curtain_wall": "",
+       "curtain_wall_conf": "미확보",
+       "material": "",
+       "material_conf": "미확보",
+       "color_note": "",
+       "color_conf": "미확보",
+       "entrance": "",
+       "entrance_conf": "미확보",
+       "bands": [
+        {
+         "order_from_bottom": 1,
+         "label": "저층 2개 층",
+         "floor_from": -1,
+         "floor_to": -1,
+         "floors_conf": "미확보",
+         "window_type": "",
+         "window_type_conf": "미확보",
+         "curtain_wall": "남쪽 끝 저층: 2개 층 높이 짙은 녹색 유리 커튼월 + 흰 원기둥",
+         "curtain_wall_conf": "관측",
+         "material": "",
+         "material_conf": "미확보",
+         "color_note": "",
+         "color_conf": "미확보",
+         "entrance": "남쪽 끝 흰 원기둥 뒤 유리 출입구(거리뷰 4)",
+         "entrance_conf": "관측"
+        },
+        {
+         "order_from_bottom": 2,
+         "label": "위층은 회색 석재 패널",
+         "floor_from": -1,
+         "floor_to": -1,
+         "floors_conf": "미확보",
+         "window_type": "",
+         "window_type_conf": "미확보",
+         "curtain_wall": "",
+         "curtain_wall_conf": "미확보",
+         "material": "남쪽 끝 위층은 회색 석재 패널",
+         "material_conf": "관측 (사진으로 본 인상, 실제 재료는 미확인)",
+         "color_note": "",
+         "color_conf": "미확보",
+         "entrance": "",
+         "entrance_conf": "미확보"
+        }
+       ]
       }
      ],
      "walls": [
@@ -3012,8 +3153,10 @@
        "exposure": "outer",
        "neighbor_block_id": "",
        "face_note": "",
-       "status": "placeholder",
-       "zone_ids": []
+       "status": "observed",
+       "zone_ids": [
+        "sw_mass"
+       ]
       },
       {
        "block_id": "B06_Nuri#94",
@@ -4275,13 +4418,13 @@
     {
      "face": "W",
      "status": "observed",
-     "face_conf": "관측 (86길 로드뷰 F1의 촬영점과 방향으로 계산)",
+     "face_conf": "관측 (86길 로드뷰 F1의 촬영점과 방향으로 계산. 사용자 제공 거리뷰 4에서도 이 면)",
      "source": "roadview2",
-     "source_note": "카카오 로드뷰 2026-07 촬영분, 2026-12-03 화면 관찰(촬영점과 방향을 프로젝트 좌표로 계산, comparison.md)",
+     "source_note": "카카오 로드뷰 2026-07 촬영분, 2026-12-03 화면 관찰(촬영점과 방향을 프로젝트 좌표로 계산, comparison.md) + 사용자 제공 네이버 거리뷰 캡처(저장소 밖, 2026-02·03·06 촬영), 2026-12-11 화면 관찰. 촬영점·방위는 compare_views.json SV1~SV4",
      "floors_visible": -1,
      "floors_visible_conf": "미확보",
      "floors_note": "",
-     "note": "아래는 화단과 낮은 옹벽. 경사 도로라 높이는 비교하지 않음",
+     "note": "아래는 화단과 낮은 옹벽. 경사 도로라 높이는 비교하지 않음. 거리뷰 4: 북쪽 끝에 파란 유리 세로 띠. 파란 바탕 흰 글자 세로 현수막은 임시물(모델에 넣지 말 것)",
      "zones": [
       {
        "zone_id": "face",
@@ -4301,18 +4444,18 @@
         }
        ],
        "map_conf": "추정",
-       "map_basis": "로드뷰 F1에서 화면 오른쪽이 #26 변 6(36 m)과 같은 방향. 남쪽 #15는 가려졌는지 미확인",
+       "map_basis": "로드뷰 F1에서 화면 오른쪽이 #26 변 6(36 m)과 같은 방향. 사용자 제공 거리뷰 4에서도 방위 약 120~142도로 이 변. 남쪽 #15는 가려졌는지 미확인",
        "bays": -1,
        "bays_conf": "미확보",
        "bays_note": "",
-       "window_type": "층마다 격자 창",
+       "window_type": "층마다 격자 창. 거리뷰 4: 세로로 긴 펀치창이 2개씩 짝지어 반복(띠창 아님)",
        "window_type_conf": "관측",
        "curtain_wall": "",
        "curtain_wall_conf": "미확보",
-       "material": "석재풍 벽",
+       "material": "밝은 베이지 석재",
        "material_conf": "관측 (사진으로 본 인상, 실제 재료는 미확인)",
-       "color_note": "",
-       "color_conf": "미확보",
+       "color_note": "밝은 베이지, 북쪽 끝 파란 유리 세로 띠",
+       "color_conf": "관측 (정성, 색상값 아님)",
        "entrance": "",
        "entrance_conf": "미확보",
        "bands": []

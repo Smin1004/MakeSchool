@@ -74,6 +74,11 @@ for l in d['lines']:
     e = dict(osm_id=l['osm_id'], kind=l['kind'], name=l['name'], zone='campus' if frac >= 0.5 else 'outside',
              clipped=cut, oneway=l['tags'].get('oneway') == 'yes', crossing=l['tags'].get('footway') == 'crossing', points=p, xz_conf=XZ_CONF, y_conf=Y_CONF,
              width_m=-1, width_conf='미확보', surface='', surface_conf='미확보', note='')
+    if l['osm_id'] == 'way/239719824':          # user street view 4 (2026-06) + Kakao aerial screen 2026-12-11
+        e.update(width_m=9.0, width_conf='추정 (카카오 항공 화면 2026-12-11에서 양쪽 연석 사이를 잼, ±1 m. 2차로, 노란 가장자리선 포함)',
+                 note='사용자 제공 거리뷰 4: 북쪽(누리관 쪽) 길가에 볼라드형 금속 난간, 남쪽은 붉은 도색 보도 + 노란 점자블록(캠퍼스 밖 건물이 도로에 붙음). '
+                      '동쪽 끝(후문 문틀)에서 남쪽으로 꺾이는 배양관 앞 진입로는 차로 약 3.5 m + 서쪽 붉은 보도 약 3 m이고 배양관 쪽은 차로에 바로 붙어 있음(항공 화면, ±1 m). '
+                      '이 구역은 모델 외곽선·OSM 선과 항공 화면이 약 5~9 m 어긋나 보여 진입로를 선으로 넣지 않음')
     if l['osm_id'] == 'way/1235287658':
         e['note'] = '이웃 아파트 주차장 통로'
     if l['kind'] == 'steps':

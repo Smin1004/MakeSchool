@@ -30,8 +30,8 @@
 | B05_Jideok | W | painted_concrete |  | 추정 (B05_Jideok/N) |  |
 | B06_Nuri | N | exposed_concrete | base=curtain_wall (1층 출입구 유리); accent=metal_panel (앞쪽 낮은 부속동의 파란 금속 지붕) | 관측 | 회색 콘크리트 면에 얼룩과 판 줄눈. 노출콘크리트로 보임(시멘트 패널일 수 있음) |
 | B06_Nuri | E | exposed_concrete |  | 추정 (B06_Nuri/N) | 면마다 재질이 달라 미룬 값의 신뢰가 낮음 |
-| B06_Nuri | S | metal_panel |  | 관측 | 로드뷰. 짙은 회색 패널 |
-| B06_Nuri | W | curtain_wall |  | 관측 | 로드뷰. 청록 반사 유리 |
+| B06_Nuri | S | stone | accent=stone (탑(#77 변 10): 창 없는 짙은 회색 석재, 꼭대기 "누리관" 글자); base=curtain_wall (서남쪽 매스(#94 변 7) 저층 2개 층 짙은 녹색 유리 + 흰 원기둥 필로티); accent=stone (서남쪽 매스 위층 회색 석재 패널) | 관측 | 86길에서 봄(거리뷰 3·4). 이전 "짙은 회색 패널"(로드뷰)을 석재로 고침 |
+| B06_Nuri | W | curtain_wall | base=curtain_wall (남쪽 끝(#77 변 9) 저층 2개 층 짙은 녹색 유리 + 흰 원기둥(거리뷰 4)); accent=stone (남쪽 끝 위층 회색 석재 패널(거리뷰 4)) | 관측 | 로드뷰 E1. 청록 반사 유리. 남쪽 끝은 사용자 제공 거리뷰 4 |
 | B07_Library | N | painted_concrete | accent=painted_concrete (원통 계단실: 파란 도장 벽 + 층마다 가로 띠창); base=curtain_wall (저층부 파란 유리) | 관측 | 판상부는 흰~밝은 회색 매끈한 벽에 작은 사각 창. 도장으로 봄(패널일 수 있음) |
 | B07_Library | E | painted_concrete |  | 추정 (B07_Library/N) |  |
 | B07_Library | S | painted_concrete |  | 추정 (B07_Library/N) |  |
@@ -39,7 +39,7 @@
 | B08_Baeyang | N | stone | accent=stone (가운데 현관 포르티코의 석재 기둥 2개 층); band=stone (박공 탑과 층 사이 수평 띠) | 관측 | 서일관과 같은 아이보리 석재풍 판, 청색 유리 |
 | B08_Baeyang | E | stone |  | 추정 (B08_Baeyang/N) |  |
 | B08_Baeyang | S | stone |  | 추정 (B08_Baeyang/N) |  |
-| B08_Baeyang | W | stone |  | 관측 | 로드뷰. 석재풍 벽 |
+| B08_Baeyang | W | stone | accent=curtain_wall (북쪽 끝 파란 유리 세로 띠(거리뷰 4)) | 관측 | 밝은 베이지 석재. 세로로 긴 펀치창이 2개씩 짝지어 반복(띠창 아님). 파란 바탕 흰 글자 세로 현수막은 임시물. 로드뷰 F1과 같은 면 |
 | B09_Club | N | metal_panel |  | 추정 (B09_Club/W) |  |
 | B09_Club | E | metal_panel |  | 추정 (B09_Club/W) |  |
 | B09_Club | S | metal_panel | accent=stone (모서리 쪽 베이지 석재풍 벽) | 관측 | W면 사진의 오른쪽 면 |
