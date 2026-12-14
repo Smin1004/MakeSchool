@@ -34,16 +34,15 @@ namespace MakeSchool.EditorTools.Generation
         public static void Save()
         {
             var path = CachePath; System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
-            System.IO.File.WriteAllText(path, JsonUtility.ToJson(new Store { plans = Last.Values.ToList() }, true));
+            System.IO.File.WriteAllText(path, JsonUtility.ToJson(new Store { plans = Last.Values.Concat(All.Where(a => a.entrance < 100)).Distinct().ToList() }, true));
         }
 
         /// <summary>마지막 전체 외관 생성이 남긴 계획(Save). 외관 테스트가 Last를 따로 채워도 실내 보행 경로는 실제 외관과 같은 계단을 쓴다.</summary>
-        public static Dictionary<string, Plan> LoadSaved()
+        /// <summary>30단계: 건물마다 하나가 아니라 문 앞 계단 전부(한 건물에 계단 있는 문이 둘이면 실내 경로가 자기 문의 계단을 찾게).</summary>
+        public static List<Plan> LoadSaved()
         {
-            var d = new Dictionary<string, Plan>();
-            if (!System.IO.File.Exists(CachePath)) return d;
-            foreach (var p in JsonUtility.FromJson<Store>(System.IO.File.ReadAllText(CachePath)).plans) d[p.code] = p;
-            return d;
+            if (!System.IO.File.Exists(CachePath)) return new List<Plan>();
+            return JsonUtility.FromJson<Store>(System.IO.File.ReadAllText(CachePath)).plans;
         }
 
         /// <summary>문 점(벽 위)과 바깥 법선, 문 바닥 높이로 계단을 계획한다. 지면은 생성 지형(없으면 출입구 지면값).</summary>
@@ -124,7 +123,7 @@ namespace MakeSchool.EditorTools.Generation
                 Vector2 p0 = p.foot + off, p1 = p.top + off;
                 var dir3 = new Vector3(p1.x - p0.x, 0, p1.y - p0.y).normalized;
                 FacadeModules.Place(go.transform, new Vector3(p0.x, p.footY, p0.y) - pivot, Quaternion.LookRotation(Vector3.Cross(dir3, Vector3.up), Vector3.up), FacadeModules.Railing(p.run, p.doorY - p.footY), new[] { railMat },
-                    new MakeSchool.Buildings.FacadeModule { kind = "railing", blockId = p.blockId, floor = "", edge = -1, s = 0, width = p.run, height = dm.railH, basis = $"문 앞 외부 계단(추정): 높이 {p.doorY - p.footY:0.0} m, 계단 양옆 난간(가정, 23단계). 치수 추정(임시)" },
+                    new MakeSchool.Buildings.FacadeModule { kind = "railing", blockId = p.blockId, floor = "", edge = -1, s = 0, width = p.run, height = dm.railH, basis = $"{(p.entrance >= 100 ? "문 안 실내 단차 계단" : "문 앞 외부 계단")}(추정): 높이 {p.doorY - p.footY:0.0} m, 계단 양옆 난간(가정, 23단계). 치수 추정(임시)" },
                     $"Railing_{(s > 0 ? "L" : "R")}");
             }
         }

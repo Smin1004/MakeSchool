@@ -1330,7 +1330,7 @@ namespace MakeSchool.EditorTools.Generation
                 foreach (var s in seq) P(s.p, y);
             }
             else if (L.via != null) { P(L.outer + (L.outer - L.entrance).normalized * 2f, L.entranceGround); P(L.entrance, y); }
-            else if (_approach.TryGetValue(L.code, out var ap) && (ap.door - L.entrance).magnitude < 1f)
+            else if (_approach.FirstOrDefault(a => a.code == L.code && (a.door - L.entrance).magnitude < 1f) is { } ap)
             {
                 // 문 앞 외부 계단(추정): 계단 아래 지면 → 계단 → 문 앞 참
                 P(ap.start, ap.startY); if ((ap.start - ap.foot).magnitude > 1.6f) P(ap.foot + ap.dir * 0.5f, ap.footY); P(ap.door + ap.n * (ap.landing * 0.5f), ap.doorY);
@@ -1359,7 +1359,7 @@ namespace MakeSchool.EditorTools.Generation
         /// <summary>원통 계단실 경로: 출입구 밖 → 1층 홀(참) → 디딤판 가운데를 따라 감겨 올라 맨 위층 참.</summary>
         /// <summary>로비 층 안에서 pts를 차례로 잇는 걸을 수 있는 길. 곧은 구간이 막히면 그 점부터 마지막 점까지 0.2 m 격자 최단 길(8방향)로 바꾸고 보이는 점끼리 줄인다.</summary>
         static string _lobbyFail;
-        static Dictionary<string, EntranceApproach.Plan> _approach = new();
+        static List<EntranceApproach.Plan> _approach = new();
         static List<Vector2> LobbyPath(Layout L, Cfg c, int fi, List<Vector2> pts)
         {
             _lobbyFail = null;
