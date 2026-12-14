@@ -7,9 +7,9 @@
   "calc_rule": "OSM footway/path를 1 m마다 지형 Y로 읽어 3 m 구간 기울기가 0.12 이상인 연속 구간 중 오르내림이 0.5 m 이상인 것. 기울기 0.25 이상은 stairs, 그 아래는 stairs_or_ramp. 건물 외곽선 안과 캠퍼스 밖은 뺌. 이미 있는 항목에서 4 m 안이면 뺌. 출입구 후보: 출입구 점 지형과 가장 가까운 층 바닥의 차가 0.5~3 m",
   "fields": "points = 중심선(아래 끝 → 위 끝), y = 그 점의 높이. width_m·handrail·material은 관측이 없으면 비움(-1, \"\"). type: stairs, ramp, stairs_or_ramp(구분 못 함), entrance_steps_or_ramp, deck_stairs. pass_no: 1 = OSM·계산, 2 = 화면 대조. conf_class: 관측(사진·항공·로드뷰·OSM에서 계단이 보임, 위치는 따로 적음) / 추정 / 추정(높이차 계산). located=false는 좌표가 없어 생성 불가",
   "counts": {
-   "관측": 10,
+   "관측": 11,
    "추정": 0,
-   "추정(높이차 계산)": 20
+   "추정(높이차 계산)": 19
   }
  },
  "items": [
@@ -241,6 +241,43 @@
    "conf_class": "관측"
   },
   {
+   "id": "obs/pitch_nw_corner_stairs",
+   "name": "운동장 북서 모서리(흥학관 남서 모서리 옆) 직선 계단",
+   "type": "stairs",
+   "located": true,
+   "points": [
+    {
+     "x": 0.7,
+     "y": -1,
+     "z": 47.2
+    },
+    {
+     "x": 4.4,
+     "y": -1,
+     "z": 53.1
+    }
+   ],
+   "width_m": 3.0,
+   "width_conf": "추정 (스카이뷰, ±1 m)",
+   "low_y": -1,
+   "high_y": -1,
+   "y_conf": "미확보 (양 끝 높이를 근거로 정할 수 없음)",
+   "rise_m": -1,
+   "length_m": 7.0,
+   "slope": -1,
+   "step_count": -1,
+   "step_count_conf": "미확보 (줄무늬 12~14개가 보이나 해상도로 단 수를 셀 수 없음)",
+   "handrail": "",
+   "handrail_conf": "미확보",
+   "material": "",
+   "material_conf": "미확보",
+   "source": "카카오맵 스카이뷰 2026-12-14 화면(저장 안 함). 사용자 제공 거리뷰 1·항공 사진 7과 대조",
+   "conf": "관측 (스카이뷰에서 디딤판 줄무늬가 보이는 직선 계단), 위치 추정 ±4 m",
+   "note": "아래 끝은 정문 남쪽 차로 동쪽의 낮은 띠(도로 높이 보도, 그늘), 위 끝은 흥학관 남서 모서리 옆, 운동장 둘레 밝은 포장 띠의 북서 끝. 길이 약 7 m(±2)라 한 번에 12 m(도로 0.3 -> 운동장 12.0)를 오를 수 없음: 도로에서 중간 높이(VWorld 지형이 이 자리에서 1.4~4.2로 읽힘, 흥학관 B1 4.4 근처)까지 오르는 계단이거나, 운동장 쪽에서 내려가는 계단의 일부로 봄. 어느 쪽인지와 양 끝 높이는 미확보. 거리뷰 1(북쪽에서 남쪽을 봄)에서는 흥학관 W면과 루버 벽 매스 사이에 가려 보이지 않음",
+   "pass_no": 3,
+   "conf_class": "관측"
+  },
+  {
    "id": "sv/1_side_ramp",
    "name": "정문 남쪽 차로 서쪽 보행 경사로",
    "type": "ramp",
@@ -284,14 +321,24 @@
    "located": true,
    "points": [
     {
-     "x": -2.1,
-     "y": 0.3,
-     "z": 42.8
+     "x": -4.5,
+     "y": 0.4,
+     "z": 43.5
     },
     {
-     "x": -11.6,
-     "y": 2.2,
-     "z": 22.0
+     "x": -9.0,
+     "y": 1.3,
+     "z": 38.0
+    },
+    {
+     "x": -12.0,
+     "y": 2.5,
+     "z": 32.0
+    },
+    {
+     "x": -12.5,
+     "y": 2.9,
+     "z": 25.0
     },
     {
      "x": -24.1,
@@ -301,11 +348,11 @@
    ],
    "width_m": 6.0,
    "width_conf": "추정 (거리뷰 1: 차로 1개 + 보도 폭)",
-   "low_y": 0.3,
+   "low_y": 0.4,
    "high_y": 4.8,
    "y_conf": "관측 (VWorld 지형, 점 위치에서 읽음)",
-   "rise_m": 4.5,
-   "length_m": 37.3,
+   "rise_m": 4.4,
+   "length_m": 36.3,
    "slope": 0.12,
    "step_count": -1,
    "step_count_conf": "미확보",
@@ -315,7 +362,7 @@
    "material_conf": "관측 (화면 인상)",
    "source": "사용자 제공 거리뷰 1(2026-02 촬영), OSM way/1416050578 선(태그는 footway)",
    "conf": "관측 (거리뷰 1), 위치 OSM ±3 m",
-   "note": "이동식 차단 펜스 뒤에서 남쪽으로 오르는 차로(블록 포장). 왼쪽(동쪽)에 난간벽이 있고 그 너머는 흥학관 쪽 낮은 보도. 차로 접근 경로. 지형 격자로는 z 23 근처까지 거의 평탄하게 나오므로 실제 기울기는 사진보다 작게 읽힘",
+   "note": "2026-12-14 선을 고침: 이전 선(-2.1, 42.8) -> (-11.6, 22.0)은 낮은 보도(Y 0.3) 위를 지나 기울기가 안 나왔음. VWorld 원 격자에서 x 약 -10 서쪽의 높은 띠(Y 0.4 -> 2.5 -> 2.9)를 따라 다시 그림. 구간 기울기: 아래 (-4.5, 43.5) -> (-12.0, 32.0) 약 0.15, 가운데 -> (-12.5, 25.0) 약 0.06, 위 -> (-24.1, 14.7) 약 0.12. 동쪽 변은 옹벽 environment.json wall/driveway_east(위에 난간벽). 이동식 차단 펜스 뒤에서 남쪽으로 오르는 차로(블록 포장). 왼쪽(동쪽)에 난간벽이 있고 그 너머는 흥학관 쪽 낮은 보도. 차로 접근 경로. 지형 격자로는 z 23 근처까지 거의 평탄하게 나오므로 실제 기울기는 사진보다 작게 읽힘",
    "pass_no": 1,
    "conf_class": "관측"
   },
@@ -691,43 +738,6 @@
   },
   {
    "id": "calc/09",
-   "name": "way/1416050564 footway 위 높이차 구간",
-   "type": "stairs_or_ramp",
-   "located": true,
-   "points": [
-    {
-     "x": -9.9,
-     "y": 0.5,
-     "z": 45.5
-    },
-    {
-     "x": -12.4,
-     "y": 1.4,
-     "z": 40.1
-    }
-   ],
-   "width_m": -1,
-   "width_conf": "미확보",
-   "low_y": 0.5,
-   "high_y": 1.4,
-   "y_conf": "관측 계산 (VWorld 지형)",
-   "rise_m": 0.9,
-   "length_m": 6.0,
-   "slope": 0.15,
-   "step_count": -1,
-   "step_count_conf": "미확보 (경사로일 수 있음)",
-   "handrail": "",
-   "handrail_conf": "미확보",
-   "material": "",
-   "material_conf": "미확보",
-   "source": "OSM way/1416050564 선 + VWorld 지형",
-   "conf": "추정(높이차 계산)",
-   "note": "평균 기울기 0.15 (1:4보다 완만해 경사로일 수도 있음). VWorld 지형(DTM, 1.5 m 격자)을 OSM 보도선 위 1 m마다 읽은 값. 격자가 단을 뭉개므로 실제 계단 길이는 더 짧고 위치는 ±3 m",
-   "pass_no": 1,
-   "conf_class": "추정(높이차 계산)"
-  },
-  {
-   "id": "calc/10",
    "name": "way/1416050569 footway 위 높이차 구간",
    "type": "stairs_or_ramp",
    "located": true,
@@ -764,7 +774,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/11",
+   "id": "calc/10",
    "name": "way/1416050569 footway 위 높이차 구간",
    "type": "stairs",
    "located": true,
@@ -801,7 +811,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/12",
+   "id": "calc/11",
    "name": "way/1416050570 footway 위 높이차 구간",
    "type": "stairs",
    "located": true,
@@ -838,7 +848,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/13",
+   "id": "calc/12",
    "name": "way/1416050570 footway 위 높이차 구간",
    "type": "stairs",
    "located": true,
@@ -875,7 +885,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/14",
+   "id": "calc/13",
    "name": "way/1416050572 footway 위 높이차 구간",
    "type": "stairs_or_ramp",
    "located": true,
@@ -912,7 +922,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/15",
+   "id": "calc/14",
    "name": "way/1416050572 footway 위 높이차 구간",
    "type": "stairs_or_ramp",
    "located": true,
@@ -949,7 +959,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/16",
+   "id": "calc/15",
    "name": "way/1416050575 footway 위 높이차 구간",
    "type": "stairs_or_ramp",
    "located": true,
@@ -986,7 +996,7 @@
    "conf_class": "추정(높이차 계산)"
   },
   {
-   "id": "calc/17",
+   "id": "calc/16",
    "name": "way/1416050576 footway 위 높이차 구간",
    "type": "stairs_or_ramp",
    "located": true,
