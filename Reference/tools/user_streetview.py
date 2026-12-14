@@ -113,7 +113,7 @@ FEATURES = [
     ('roof/bridge_north_green', '브리지 북쪽 끝 근처 녹화 지붕', 'green_roof', [7], False, [],
      dict(), '미확보 (사진 7에서 유리 박스 왼쪽 뒤, 브리지 높이 근처. 항공사진에서 구분 못 함)', ['feature/glass_bridge'], '풀·관목으로 덮인 낮은 지붕'),
     ('roof/heunghak_ne_plants', '흥학관 N면 동쪽 앞 화분·식재', 'green_roof', [SKY], True, [(47.0, 74.0), (52.0, 67.0)],
-     dict(), '추정 (항공사진, ±2 m)', ['feature/glass_bridge'], '브리지 동쪽, 낮은 지붕(또는 데크) 위에 화분·나무로 보이는 점들. 녹화 지붕인지 데크 화분인지 미확인'),
+     dict(), '추정 (항공사진, ±2 m)', ['feature/glass_bridge'], '브리지 동쪽, 낮은 지붕(또는 데크) 위에 화분·나무로 보이는 점들. 2026-12-14 판정: 지붕이 아니라 지면의 계단식 화단(VWorld DSM - DTM 약 0, 항공 사진 7). environment.json ground_cover "브리지 동쪽 계단식 화단" 항목 참조. kind는 이전 값을 그대로 둠'),
     ('paving/heunghak_nw_corner', '흥학관 북서 모서리 보도 포장', 'paving', [1], True, [(3.0, 66.0)],
      dict(), '추정 (±4 m)', [],
      '밝은 회색 사각 블록에 짙은 회색·붉은색·노란색 블록을 드문드문 섞음. 노란 점자블록 줄이 도로 쪽으로 이어짐. 둥근 모서리 연석은 빨강·노랑 도색'),
