@@ -260,6 +260,48 @@ namespace MakeSchool.EditorTools.Generation
 
         public const string FarNearPng = ProjectPaths.Environment + "/Terrain/FarRing_Near.png";
         public const float NearHalf = 1024f; const int NearPx = 2048;
+
+        /// <summary>32단계 범위(사용자 지시 "학교 근처만"): 주변 건물은 외곽선이 캠퍼스 경계(campus_local areas role campus_boundary)에서 이 거리 안에 걸치는 것만.</summary>
+        public const float KeepM = 100f;
+        /// <summary>32단계: 절차 빌라(30단계, origin=procedural_villa)는 기본 off. 코드는 남겨 둠.</summary>
+        public static bool ProceduralVillas = false;
+        /// <summary>남긴 건물과 맞닿은 도로를 잇기 위해, 도로 칠은 남긴 건물 외곽 상자에서 이 거리 안도 칠함(추정).</summary>
+        const float RoadNearKeptM = 15f;
+
+        public static List<Vector2> CampusBoundary(CampusModel m)
+        {
+            var a = m.areas.FirstOrDefault(x => x.role == "campus_boundary" && x.footprint.Count >= 3);
+            return a == null ? null : Polygon2D.Clean(a.footprint);
+        }
+
+        /// <summary>두 다각형 사이 최단 거리(겹치거나 한쪽 꼭짓점이 다른 쪽 안이면 0, 변끼리 교차해도 0).</summary>
+        public static float PolyDistance(IList<Vector2> a, IList<Vector2> b)
+        {
+            if (a.Any(p => Polygon2D.Contains(b, p)) || b.Any(p => Polygon2D.Contains(a, p))) return 0;
+            for (int i = 0; i < a.Count; i++) for (int j = 0; j < b.Count; j++)
+                if (SegCross(a[i], a[(i + 1) % a.Count], b[j], b[(j + 1) % b.Count])) return 0;
+            return Mathf.Min(a.Min(p => Polygon2D.DistanceToEdges(b, p)), b.Min(p => Polygon2D.DistanceToEdges(a, p)));
+        }
+        static bool SegCross(Vector2 p, Vector2 q, Vector2 r, Vector2 s)
+        {
+            float d1 = Polygon2D.Cross(q - p, r - p), d2 = Polygon2D.Cross(q - p, s - p), d3 = Polygon2D.Cross(s - r, p - r), d4 = Polygon2D.Cross(s - r, q - r);
+            return d1 * d2 < 0 && d3 * d4 < 0;
+        }
+
+        /// <summary>32단계: 장면에 둘 주변 건물. 손배치 이웃(environment.json neighbor_buildings, role neighbor: 향군회관)은 거리와 상관없이 남김.
+        /// 경계가 없으면 모두 남김. 자료(model.surroundings, neighborhood.json)는 그대로.</summary>
+        public static List<SurroundingSpec> KeptSurroundings(CampusModel m, out int dropped)
+        {
+            var bd = CampusBoundary(m); dropped = 0;
+            if (bd == null) return m.surroundings.ToList();
+            var r = new List<SurroundingSpec>();
+            foreach (var s in m.surroundings)
+            {
+                if (s.role == "neighbor" || s.footprint.Count >= 3 && PolyDistance(Polygon2D.Clean(s.footprint), bd) <= KeepM) r.Add(s);
+                else dropped++;
+            }
+            return r;
+        }
         /// <summary>31단계 시가지 도로 폭(추정, 자료에 폭 없음): 간선도로(P0 major_roads) 10 m, campus_local 동네 도로 6 m, 서비스 도로 4 m. 빌라 골목은 생성 폭(4~6 m).</summary>
         public const float MajorRoadW = 10f, LocalRoadW = 6f, ServiceRoadW = 4f;
 
@@ -282,6 +324,23 @@ namespace MakeSchool.EditorTools.Generation
             cover.Apply();
             var road = new Color(0.30f, 0.30f, 0.32f); // GreyboxMaterials.Road의 정의 색(재질 _BaseColor는 아스팔트 텍스처가 색을 맡아 흰색)
             var cov = new float[NearPx * NearPx]; float mpp = 2 * NearHalf / NearPx;
+            // 32단계: 도로는 캠퍼스 경계 KeepM 안과, 남긴 주변 건물 외곽 상자 RoadNearKeptM 안만 칠함(그 밖 도로·빌라 골목은 뺌)
+            var keep = new bool[NearPx * NearPx]; var bd = CampusBoundary(model);
+            void KeepRect(Rect r, System.Func<Vector2, bool> f)
+            {
+                int x0 = Mathf.Max(0, Mathf.FloorToInt((r.xMin + NearHalf) / mpp)), x1 = Mathf.Min(NearPx - 1, Mathf.CeilToInt((r.xMax + NearHalf) / mpp));
+                int z0 = Mathf.Max(0, Mathf.FloorToInt((r.yMin + NearHalf) / mpp)), z1 = Mathf.Min(NearPx - 1, Mathf.CeilToInt((r.yMax + NearHalf) / mpp));
+                for (int pz = z0; pz <= z1; pz++) for (int px = x0; px <= x1; px++)
+                    if (f == null || f(new Vector2(-NearHalf + (px + 0.5f) * mpp, -NearHalf + (pz + 0.5f) * mpp))) keep[pz * NearPx + px] = true;
+            }
+            if (bd != null)
+            {
+                var bb0 = Polygon2D.Bounds(bd);
+                KeepRect(Rect.MinMaxRect(bb0.xMin - KeepM, bb0.yMin - KeepM, bb0.xMax + KeepM, bb0.yMax + KeepM), q => Polygon2D.Contains(bd, q) || Polygon2D.DistanceToEdges(bd, q) <= KeepM);
+                foreach (var s in KeptSurroundings(model, out _)) if (s.footprint.Count >= 3)
+                    { var b1 = Polygon2D.Bounds(s.footprint); KeepRect(Rect.MinMaxRect(b1.xMin - RoadNearKeptM, b1.yMin - RoadNearKeptM, b1.xMax + RoadNearKeptM, b1.yMax + RoadNearKeptM), null); }
+            }
+            else for (int i = 0; i < keep.Length; i++) keep[i] = true;
             void Mark(Rect bb, System.Func<Vector2, bool> inside)
             {
                 int x0 = Mathf.Max(0, Mathf.FloorToInt((bb.xMin + NearHalf) / mpp)), x1 = Mathf.Min(NearPx - 1, Mathf.CeilToInt((bb.xMax + NearHalf) / mpp));
@@ -290,7 +349,7 @@ namespace MakeSchool.EditorTools.Generation
                 {
                     int hits = 0;
                     for (int s = 0; s < 4; s++) if (inside(new Vector2(-NearHalf + (px + 0.25f + 0.5f * (s & 1)) * mpp, -NearHalf + (pz + 0.25f + 0.5f * (s >> 1)) * mpp))) hits++;
-                    int i = pz * NearPx + px; cov[i] = Mathf.Max(cov[i], hits / 4f);
+                    int i = pz * NearPx + px; if (keep[i]) cov[i] = Mathf.Max(cov[i], hits / 4f);
                 }
             }
             void Seg(Vector2 a, Vector2 b, float half)
@@ -305,8 +364,8 @@ namespace MakeSchool.EditorTools.Generation
                 var nb = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(nbPath));
                 foreach (Newtonsoft.Json.Linq.JObject r in (nb["major_roads"] as Newtonsoft.Json.Linq.JArray) ?? new Newtonsoft.Json.Linq.JArray())
                 { var pts = CampusDataLoader.Pts(r["points"]); for (int i = 0; i + 1 < pts.Count; i++) Seg(pts[i], pts[i + 1], MajorRoadW / 2); majors++; }
-                vr = NeighborhoodVillas.Generate(nb, model);
-                foreach (var (cell, q) in vr.alleys)
+                if (ProceduralVillas) vr = NeighborhoodVillas.Generate(nb, model);
+                if (vr != null) foreach (var (cell, q) in vr.alleys)
                 {
                     var bb = Polygon2D.Bounds(q); var qq = q.ToList(); var cr = new Rect(cell.x - 50, cell.y - 50, 100, 100);
                     Mark(Rect.MinMaxRect(Mathf.Max(bb.xMin, cr.xMin), Mathf.Max(bb.yMin, cr.yMin), Mathf.Min(bb.xMax, cr.xMax), Mathf.Min(bb.yMax, cr.yMax)), p => cr.Contains(p) && Polygon2D.Contains(qq, p));
@@ -339,7 +398,7 @@ namespace MakeSchool.EditorTools.Generation
             m.SetTexture("_BaseMap", t2); m.mainTexture = t2; m.SetTextureScale("_BaseMap", sc); m.SetTextureOffset("_BaseMap", off); m.SetColor("_BaseColor", Color.white);
             if (m.HasProperty("_BumpMap")) m.SetTexture("_BumpMap", null); m.DisableKeyword("_NORMALMAP");
             EditorUtility.SetDirty(m);
-            NearLog = $"원경 근거리 도로 텍스처(31단계): 중심 ±{NearHalf:0} m, {NearPx} px(1 m/px), 간선도로 {majors}줄(폭 {MajorRoadW} m, 추정)·동네·서비스 도로 {locals}줄(폭 {LocalRoadW}·{ServiceRoadW} m, 추정)·빌라 골목 {vr?.alleys.Count ?? 0}개를 아스팔트 색으로. 중앙선 없음(1 m/px에서 0.15 m 선은 6배 굵어짐). 메시는 그대로(고리 삼각형만 서브메시 2개로 나눔)";
+            NearLog = $"원경 근거리 도로 텍스처(31단계): 중심 ±{NearHalf:0} m, {NearPx} px(1 m/px), 간선도로 {majors}줄(폭 {MajorRoadW} m, 추정)·동네·서비스 도로 {locals}줄(폭 {LocalRoadW}·{ServiceRoadW} m, 추정)·빌라 골목 {vr?.alleys.Count ?? 0}개를 아스팔트 색으로. 32단계: 칠은 캠퍼스 경계 {KeepM:0} m 안·남긴 주변 건물 외곽 상자 {RoadNearKeptM:0} m 안만(도로 픽셀 {cov.Count(x => x > 0)}개), 절차 빌라 {(ProceduralVillas ? "on" : "off")}. 중앙선 없음(1 m/px에서 0.15 m 선은 6배 굵어짐). 메시는 그대로(고리 삼각형만 서브메시 2개로 나눔)";
             return m;
         }
         public static string NearLog = "";
@@ -683,14 +742,18 @@ namespace MakeSchool.EditorTools.Generation
                 return (chunks.Count, tris0, tris1);
             }
 
-            var osm = Seat(model.surroundings, out int skipped, out int farOff, out float maxOff);
+            // 32단계: 캠퍼스 경계 KeepM 안에 걸치는 주변 건물과 손배치 이웃만
+            var keptSpecs = KeptSurroundings(model, out int outOfScope);
+            log.Add($"주변 건물 범위(32단계, 사용자 지시 \"학교 근처만\"): 자료 {model.surroundings.Count}동 중 캠퍼스 경계에서 {KeepM:0} m 안에 걸치는 것(외곽선–경계 최단 거리)과 손배치 이웃(environment.json neighbor_buildings) {keptSpecs.Count}동 남김, {outOfScope}동 장면에서 뺌(자료 파일은 그대로). 손배치 이웃: {string.Join(", ", keptSpecs.Where(s => s.role == "neighbor").Select(s => s.name))}");
+            var osm = Seat(keptSpecs, out int skipped, out int farOff, out float maxOff);
             var (c0, t0, t1) = Chunks("OSM", osm);
             foreach (var gq in gaps.OrderByDescending(q => Mathf.Abs(q.diff)).Take(10))
                 log.Add($"주변 건물 지면 차이 상위(31단계): {gq.s.id} {gq.s.kind} ({gq.c.x:0}, {gq.c.y:0}) P0 ground_y {gq.s.p0GroundY:0.0}, 그려지는 지면(중심) {gq.centerY:0.0}, 차이 {gq.diff:+0.0;-0.0} m → 바닥 {gq.baseY:0.0}(기초가 외곽선 아래 최저 지면까지 내려가 뜨지 않음)");
             log.Add($"주변 블록: OSM·이웃 건물 높이 있는 {osm.Count}동 생성, 높이 없거나 지면 밖인 {skipped}동은 지어내지 않고 생략. 지면 = 모델 지형(범위 안)·원경 고리 메시(밖) 높이, P0 ground_y와 중심 차이 최대 {maxOff:0.0} m, 5 m 넘는 것 {farOff}동");
 
             string nbPath = ProjectPaths.NeighborhoodJson;
-            if (System.IO.File.Exists(nbPath))
+            if (!ProceduralVillas) log.Add("절차 빌라(30단계): 32단계부터 기본 off(TerrainGenerator.ProceduralVillas) → 장면·프리팹에 없음");
+            else if (System.IO.File.Exists(nbPath))
             {
                 var vr = NeighborhoodVillas.Generate(Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(nbPath)), model);
                 var villas = Seat(vr.villas, out int vs, out _, out _);

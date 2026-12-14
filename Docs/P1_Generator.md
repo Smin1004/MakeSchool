@@ -906,3 +906,15 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
   - 걷기 경로는 경사로 아래 끝에서 시작합니다. InteriorTests의 지덕관 경로 시작 검사도 경사로 시작점을 받도록 바꿨습니다.
 - 규칙 b: 문 11곳, 계단 2곳, 지면이 문보다 높음 0곳입니다.
 - 캡처 fp_jideok_north_ramp.png, fp_jideok_south_door.png를 더했고, fp_entr_stair_B05_Jideok_101.png(사라진 실내 계단)는 지웠습니다.
+
+## 32단계 (범위: 학교와 100 m 안 이웃)
+사용자 지시 "학교 근처만 냅두고 다 빼버려"에 따라 주변 시가지를 줄였습니다. 자료 파일(neighborhood.json, campus_local.json)은 그대로입니다.
+
+- 절차 빌라(30단계, origin=procedural_villa)는 TerrainGenerator.ProceduralVillas = false(기본 off)로 두어 장면·프리팹에서 빠졌습니다. 생성 코드(NeighborhoodVillas)는 남겼습니다.
+- 주변 건물은 TerrainGenerator.KeptSurroundings로 고릅니다.
+  - 외곽선과 캠퍼스 경계(campus_local areas role campus_boundary) 사이 최단 거리가 KeepM 100 m 이하인 것만 남깁니다(겹치거나 변이 교차하면 0).
+  - 손배치 이웃(environment.json neighbor_buildings, 지금은 향군회관 1동)은 거리와 상관없이 남깁니다. 86길 쪽 이웃은 모두 100 m 안입니다.
+  - 결과: 자료 385동 중 31동을 남기고 354동을 뺐습니다. 높이 없는 1동은 지어내지 않아 30동이 생깁니다(200 m 청크 4개).
+- 원경 근거리 도로 텍스처(31단계 2부)는 캠퍼스 경계 100 m 안과, 남긴 건물 외곽 상자 15 m 안(맞닿은 도로를 잇기 위함, 추정)만 칠합니다. 빌라 골목은 빠졌습니다. 도로 픽셀은 14906개입니다.
+- 유지: 기초 연장·뜬 건물 검사(31단계 1부), 원경 산 지형·토지피복 색, 지덕관 수정(31단계 3부), 캠퍼스 안 전부.
+- 검사: GroundCoverTests.SurroundingsStayNearTheCampus를 더했습니다. 남긴 건물이 모두 100 m 안(손배치 이웃 제외)이고, 프리팹 꼭짓점이 그 범위를 벗어나지 않는지 봅니다. 빌라 묶음 검사와 뜬 건물 검사의 건물 수 하한은 빌라 off에 맞췄습니다.

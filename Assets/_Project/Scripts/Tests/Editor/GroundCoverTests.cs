@@ -129,7 +129,7 @@ namespace MakeSchool.Tests
                     }
                 var m = CampusMenu.LoadModel();
                 var nb = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(ProjectPaths.NeighborhoodJson));
-                var specs = m.surroundings.Concat(NeighborhoodVillas.Generate(nb, m).villas).Where(s => !float.IsNaN(s.heightM) && s.heightM > 0 && s.footprint.Count >= 3).ToList();
+                var specs = TerrainGenerator.KeptSurroundings(m, out _).Concat(TerrainGenerator.ProceduralVillas ? NeighborhoodVillas.Generate(nb, m).villas : new List<SurroundingSpec>()).Where(s => !float.IsNaN(s.heightM) && s.heightM > 0 && s.footprint.Count >= 3).ToList();
                 int checkedN = 0, missing = 0; var bad = new List<string>();
                 foreach (var s in specs)
                 {
@@ -144,11 +144,40 @@ namespace MakeSchool.Tests
                         if (floor > hit.point.y + 0.1f) { bad.Add($"{s.id} ({p.x:0.0}, {p.y:0.0}) 바닥 {floor:0.00} > 지면 {hit.point.y:0.00}"); break; }
                     }
                 }
-                Assert.Greater(checkedN, 4000, "검사한 건물 수");
+                Assert.Greater(checkedN, TerrainGenerator.ProceduralVillas ? 4000 : 20, "검사한 건물 수");
                 Assert.Less(missing, specs.Count / 100 + 1, "메시에서 바닥을 못 찾은 건물");
                 Assert.IsEmpty(bad, $"뜬 건물 {bad.Count}동: " + string.Join("; ", bad.Take(5)));
             }
             finally { Object.DestroyImmediate(surr); Object.DestroyImmediate(terr); }
+        }
+
+        /// <summary>
+        /// 32단계 범위: 남긴 주변 건물은 손배치 이웃이거나 외곽선이 캠퍼스 경계에서 KeepM 안에 걸친다.
+        /// 장면(프리팹)의 건물 꼭짓점도 경계에서 KeepM + 남긴 건물 중 가장 큰 외곽 상자 대각선 안에만 있다.
+        /// </summary>
+        [Test]
+        public void SurroundingsStayNearTheCampus()
+        {
+            var m = CampusMenu.LoadModel();
+            var bd = TerrainGenerator.CampusBoundary(m);
+            Assert.IsNotNull(bd, "campus_boundary");
+            var kept = TerrainGenerator.KeptSurroundings(m, out int dropped);
+            Assert.Greater(dropped, 0, "100 m 밖 건물을 뺌");
+            Assert.IsTrue(kept.Any(s => s.role == "neighbor"), "손배치 이웃 유지");
+            foreach (var s in kept.Where(s => s.role != "neighbor"))
+                Assert.LessOrEqual(TerrainGenerator.PolyDistance(Polygon2D.Clean(s.footprint), bd), TerrainGenerator.KeepM + 1e-3f, s.id);
+            float diag = kept.Where(s => s.footprint.Count >= 3).Max(s => { var b = Polygon2D.Bounds(s.footprint); return b.size.magnitude; });
+            var far = kept.Where(s => s.role == "neighbor").SelectMany(s => s.footprint).ToList();
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TerrainGenerator.SurrPrefab);
+            int n = 0;
+            foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>().Where(f => f.name == "LOD1"))
+                foreach (var v in mf.sharedMesh.vertices)
+                {
+                    var w = mf.transform.TransformPoint(v); var q = new Vector2(w.x, w.z); n++;
+                    float d = Polygon2D.Contains(bd, q) ? 0 : Polygon2D.DistanceToEdges(bd, q);
+                    if (d > TerrainGenerator.KeepM + diag) Assert.IsTrue(far.Any(p => (p - q).magnitude < diag), $"경계에서 {d:0} m 떨어진 꼭짓점 ({q.x:0}, {q.y:0})");
+                }
+            Assert.Greater(n, 0);
         }
 
         /// <summary>30단계: 주변 건물은 200 m 청크마다 LODGroup(창 무늬 → 단색 → 그림자 off), 재질은 아틀라스 1개.</summary>
@@ -161,8 +190,8 @@ namespace MakeSchool.Tests
             Assert.Greater(groups.Length, 0, "청크 LODGroup");
             Assert.AreEqual(groups.Length, prefab.GetComponentsInChildren<Transform>().Count(x => x.name.StartsWith("SurrChunk_")), "청크마다 LODGroup");
             var villas = prefab.transform.Find("Villas_Procedural");
-            Assert.IsNotNull(villas, "절차 빌라는 따로 묶음(나중에 다른 자료로 바꿀 수 있게)");
-            Assert.Greater(villas.GetComponentsInChildren<LODGroup>().Length, 0);
+            if (TerrainGenerator.ProceduralVillas) { Assert.IsNotNull(villas, "절차 빌라는 따로 묶음(나중에 다른 자료로 바꿀 수 있게)"); Assert.Greater(villas.GetComponentsInChildren<LODGroup>().Length, 0); }
+            else Assert.IsNull(villas, "32단계: 절차 빌라 기본 off");
             var mats = prefab.GetComponentsInChildren<MeshRenderer>().SelectMany(r => r.sharedMaterials).Distinct().ToList();
             Assert.AreEqual(1, mats.Count, "재질 1개");
             foreach (var g in groups)
