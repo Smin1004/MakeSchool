@@ -549,9 +549,9 @@ namespace MakeSchool.EditorTools.Generation
                 var go = new GameObject("TerraceBridge"); go.transform.SetParent(root, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterials = new[] { Paving, Concrete, DarkFrame, GlassMat, Wood, Planting, InteriorGenerator.ClearGlass("BridgeGlass"), IndoorFloor, IndoorCeiling, curtainCode != "" ? CurtainGlass(curtainCode) : GlassMat, StreetFeatures.Granite,
-                    StreetFeatures.WhiteStone, GreyboxMaterials.Get("PilotisMetal", new Color(0.70f, 0.71f, 0.72f), 0.55f, kind: "metal_panel"), GreyboxMaterials.Get("PilotisBrick", new Color(0.55f, 0.29f, 0.23f), 0.15f), GreyboxMaterials.Get("PilotisSoffit", new Color(0.17f, 0.17f, 0.18f), 0.2f), GreyboxMaterials.Get("PilotisLight", new Color(0.98f, 0.97f, 0.92f), 0.3f),
+                    StreetFeatures.WhiteStone, GreyboxMaterials.Get("PilotisMetal", new Color(0.70f, 0.71f, 0.72f), 0.55f, kind: "metal_panel"), GreyboxMaterials.Get("PilotisBrick", new Color(0.55f, 0.29f, 0.23f), 0.15f, kind: "paving") /* 브레인: 기존 포장 텍스처를 붉은 벽돌색으로 틴트 */, GreyboxMaterials.Get("PilotisSoffit", new Color(0.17f, 0.17f, 0.18f), 0.2f), GreyboxMaterials.Get("PilotisLight", new Color(0.98f, 0.97f, 0.92f), 0.3f),
                     pilotisCode != "" ? CurtainGlass(pilotisCode, true) : GlassMat, GreyboxMaterials.Get("PilotisPanel", new Color(0.29f, 0.30f, 0.31f), 0.35f),
-                    GreyboxMaterials.Get("PilotisPerforated", new Color(0.80f, 0.80f, 0.78f), 0.2f) };
+                    GreyboxMaterials.Get("PilotisPerforated", new Color(0.784f, 0.784f, 0.769f), 0.2f) /* P0 밝은 회색 타공판, 브레인 #C8C8C4 */ };
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
             }

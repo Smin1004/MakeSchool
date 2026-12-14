@@ -1526,5 +1526,5 @@ B11_Kindergarten: 삼각형 LOD0 5980 / LOD1 1426 / LOD2 24, 관측 입면을 �
   내부 B09_Club +v쪽 실 폭(m, u 10.9~14.5, 같은 폭 1칸 → 창 피해 옮긴 뒤): 3.6
   내부 B09_Club −v쪽 실 폭(m, u 10.9~14.5, 같은 폭 1칸 → 창 피해 옮긴 뒤): 3.6
   내부 B09_Club 보행 경로: 로비 층의 곧은 길이 벽·계단실에 걸려 3개 점으로 돌아감(격자 길찾기)
-Occlusion Culling 굽기: 성공, Campus_Main + 실내 씬 9개 함께, 8 초, 데이터 1504 KB (smallestOccluder 5 m, smallestHole 0.25 m)
+Occlusion Culling 굽기: 성공, Campus_Main + 실내 씬 9개 함께, 4 초, 데이터 1504 KB (smallestOccluder 5 m, smallestHole 0.25 m)
 ```
