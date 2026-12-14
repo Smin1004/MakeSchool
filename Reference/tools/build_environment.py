@@ -74,6 +74,18 @@ for l in d['lines']:
     e = dict(osm_id=l['osm_id'], kind=l['kind'], name=l['name'], zone='campus' if frac >= 0.5 else 'outside',
              clipped=cut, oneway=l['tags'].get('oneway') == 'yes', crossing=l['tags'].get('footway') == 'crossing', points=p, xz_conf=XZ_CONF, y_conf=Y_CONF,
              width_m=-1, width_conf='미확보', surface='', surface_conf='미확보', note='')
+    if l['osm_id'] == 'way/239719824':          # user street view 4 (2026-06) + Kakao aerial screen 2026-12-11
+        e.update(width_m=9.0, width_conf='추정 (카카오 항공 화면 2026-12-11에서 양쪽 연석 사이를 잼, ±1 m. 2차로, 노란 가장자리선 포함. 거리뷰 4 화면 아래쪽 노면 폭을 카메라 높이 2.5 m로 환산해도 약 9 m)',
+                 sidewalk_m=dict(north=0.0, south=2.0),
+                 sidewalk_conf='추정 (사용자 제공 거리뷰 4, 카카오 로드뷰 2026-07 1212509755·1212509756). 남쪽: 향군회관 앞 붉은 도색 + 노란 점자블록 보도 약 2 m(±0.7). 북쪽: 보도 없음, 볼라드형 금속 난간 뒤가 누리관 앞 마당(캠퍼스)',
+                 note='사용자 제공 거리뷰 4: 북쪽(누리관 쪽) 길가에 볼라드형 금속 난간, 남쪽은 붉은 도색 보도 + 노란 점자블록(캠퍼스 밖 건물이 도로에 붙음). '
+                      '동쪽 끝(후문 문틀)에서 남쪽으로 꺾이는 배양관 앞 진입로는 차로 약 3.5 m + 서쪽 붉은 보도 약 3 m이고 배양관 쪽은 차로에 바로 붙어 있음(항공 화면, ±1 m). '
+                      '이 구역은 모델 외곽선·OSM 선과 항공 화면이 약 5~9 m 어긋나 보여 진입로를 선으로 넣지 않음')
+    if l['osm_id'] == 'way/781980187':          # Kakao road view 2026-07, screen observation 2026-12-14
+        e.update(width_m=5.0, width_conf='추정 (카카오 로드뷰 1212755512 (−83.9, −36.3)에서 화면 아래쪽 노면 폭을 카메라 높이 2.4 m로 환산, ±1 m)',
+                 sidewalk_m=dict(west=0.0, east=0.0),
+                 sidewalk_conf='관측 (카카오 로드뷰 2026-07): 보도 없음. 서쪽은 아파트 초록 망 펜스와 생울타리(전신주가 이 선에 섬), 동쪽은 누리관 앞 붉은 벽돌 포장 마당(캠퍼스, 연석으로 구분)',
+                 note='일방통행(OSM). z 약 25 북쪽은 다세대 주택 사이 골목(폭 4~5 m로 보임, 재지 않음)')
     if l['osm_id'] == 'way/1235287658':
         e['note'] = '이웃 아파트 주차장 통로'
     if l['kind'] == 'steps':
@@ -216,6 +228,47 @@ for f in FORESTS:
                              cover_conf='추정 (항공사진 판독)', basis='forest_areas와 같은 외곽선', material_note='', source=f['source'], note='forest_areas의 복사본'))
 
 
+
+POLE_SRC = '카카오 로드뷰 2026-07, 2026-12-14 화면 관찰 (촬영점 = 로드뷰 주소의 urlX·urlY를 프로젝트 좌표로 바꾼 값)'
+POLES = [  # (id, x, z, transformer, xz_conf, note) in wire order along 86길 from the 후문 gate
+    ('86gil_gate', -72.0, -74.5, '미확인', '추정 (로드뷰 1212509755 (−86.7, −67.1) 방위 118.7도와 1212509756 (−77.9, −71.5) 방위 122.7도의 교점, 항공 화면의 진입로 모서리와 비교, ±3 m)',
+     '86길 동쪽 끝 남쪽, 후문 문틀 오른쪽(배양관 진입로 모서리). 밑동에 노랑·검정 줄무늬 보호대. 사용자 제공 거리뷰 4에도 보임'),
+    ('86gil_junction', -95.2, -58.0, '있음 (원통형)', '추정 (로드뷰 1212509755 방위 317도와 1212755512 (−83.9, −36.3) 방위 207.5도의 교점, ±3 m)',
+     '86길이 북쪽으로 꺾이는 갈림목의 북서 모서리(아파트 초록 펜스 쪽). 전선이 여러 방향으로 갈라짐'),
+    ('86gil_n1', -82.6, -26.4, '미확인', '추정 (로드뷰 1212755512 방위 7.6도, 밑동 내려본 각도로 거리 약 10 m, 카메라 높이 2.4 m 가정, ±3 m)', '북쪽 가지 서쪽 펜스 선'),
+    ('86gil_n2', -70.3, 3.0, '있음 (원통형 2개)', '추정 (로드뷰 1212755515 (−72.7, −8.7) 방위 11.7도, 거리 약 12 m, ±3 m)',
+     '북쪽 가지 서쪽 펜스 선, 밑동에 노랑·검정 보호대. 동쪽(풋살장 쪽)으로 길을 건너는 인입선 1가닥'),
+    ('86gil_n3', -57.6, 27.0, '미확인', '추정 (로드뷰 1212755520 (−52.7, 36.9) 방위 206.2도, 거리 약 11 m, ±3 m)', '주택가 골목 서쪽 가장자리'),
+    ('86gil_n4', -42.5, 59.5, '미확인', '추정 (로드뷰 1212755520 방위 25.3도, 거리 약 25 m, 한 화면에서만 잼, ±5 m)', '주택가 골목'),
+    ('86gil_n5', -25.2, 91.8, '있음 (원통형)', '추정 (로드뷰 1212755524 (−37.1, 73.3) 방위 32.8도, 밑동이 차에 가려 거리 약 22 m, ±5 m)', '90길과 만나는 갈림목'),
+]
+
+def _hyanggun():
+    # north wall 7.0 m (vertical) south of the model 86길 centre line, ends x -91.5 / -79.0, depth 8 m perpendicular to the road
+    nw, ne = (-91.5, -72.8), (-79.0, -77.9)
+    d = (-0.378 * 8, -0.926 * 8)
+    ring = [nw, (nw[0] + d[0], nw[1] + d[1]), (ne[0] + d[0], ne[1] + d[1]), ne]
+    if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1])) < 0:
+        ring.reverse()
+    return [dict(x=round(x, 1), z=round(z, 1)) for x, z in ring]
+
+
+HYANGGUN = _hyanggun()
+
+
+def road_y(x, z):
+    # y of the nearest point on the two 86길 ways (poles stand at the road edge; VWorld ground there falls into the lower yards behind the fences)
+    best = None
+    for r in roads:
+        if r['osm_id'] not in ('way/239719824', 'way/781980187'):
+            continue
+        for a, b in zip(r['points'], r['points'][1:]):
+            dx, dz = b['x'] - a['x'], b['z'] - a['z']
+            t = max(0.0, min(1.0, ((x - a['x']) * dx + (z - a['z']) * dz) / (dx * dx + dz * dz)))
+            d = math.hypot(a['x'] + t * dx - x, a['z'] + t * dz - z)
+            if best is None or d < best[0]:
+                best = (d, round(a['y'] + t * (b['y'] - a['y']), 1))
+    return best[1]
 env = dict(
     meta=dict(updated='2026-12-03', elevation_datum_m=DATUM, y_definition=f'Y = 해발 - {DATUM}', unknown='숫자 -1(폭, 단 수, 높이, 대수), 빈 문자열, conf "미확보" = 모르는 값. located=false인 항목은 좌표가 없음. 좌표의 음수는 정상 값',
               sources='위치: OpenStreetMap (c) OpenStreetMap contributors, ODbL 1.0. 높이: VWorld 지형(2026-12-02에 받은 1.5 m 간격 표본, 실제 지형 해상도는 더 거칠 수 있음)',
@@ -232,7 +285,7 @@ env = dict(
                 located_by='배양관 서쪽 86길을 따라 이어진 급경사 점 4개(아래쪽이 서쪽). 2026-12-02 로드뷰 메모의 "배양관 북서쪽 86길 끝, 안쪽 높은 단에 배양관"과 맞음. 로드뷰 F1에서 배양관 W면 아래 낮은 옹벽이 보임',
                 xz_conf='추정 (급경사 점을 이은 선, ±4 m. 옹벽이 길의 어느 쪽 가장자리인지는 미확보)', note='안쪽 높은 단에 아이보리색 건물(배양관으로 추정)'),
            dict(id='wall/pitch_west', name='운동장 서쪽 단차(루버 벽 매스)', located=True, **step_line([(-4.8, 9.2), (-4.2, 23.3), (-2.3, 32.2), (2.7, 39.7), (4.8, 48.2)]), terrain_drop_conf=STEP_CONF, height_m=-1, height_conf='미확보',
-                material='세로 루버', material_conf='관측 (로드뷰 A2·A3)', xz_conf='추정 (급경사 점을 이은 선, 항공사진의 운동장 서쪽 데크 가장자리와 같은 방향)', note='structure/pitch_west_louver와 같은 것. 단차가 11.7 m까지 커서 옹벽보다 건물 벽에 가까움'),
+                material='세로 리브 타공 금속 패널', material_conf='관측 (로드뷰 A2·A3의 세로 루버, 사용자 제공 거리뷰 1에서 타공 금속 패널로 보임)', xz_conf='추정 (급경사 점을 이은 선, 항공사진의 운동장 서쪽 데크 가장자리와 같은 방향)', note='structure/pitch_west_louver와 같은 것. 단차가 11.7 m까지 커서 옹벽보다 건물 벽에 가까움'),
            dict(id='wall/seoil_east', name='서일관 동쪽 단차', located=True, **step_line([(21.5, -72.5), (21.5, -65.0), (26.5, -63.6), (27.3, -55.8), (29.9, -49.1), (31.9, -41.6), (36.9, -40.1)]), terrain_drop_conf=STEP_CONF, height_m=-1, height_conf='미확보',
                 material='', material_conf='미확보 (항공사진에서 나무가 덮음)', xz_conf='추정 (급경사 점을 이은 선)', note='옹벽인지 사면인지 미확보. 건물 동쪽이 언덕을 깎은 자리'),
            dict(id='wall/jideok_south', name='지덕관 남쪽 광장 단차', located=True, **step_line([(-34.1, -82.2), (-27.5, -80.8), (-19.2, -81.8), (-18.9, -85.1)]), terrain_drop_conf=STEP_CONF, height_m=-1, height_conf='미확보',
@@ -259,7 +312,20 @@ env = dict(
                  xz_conf='추정 (항공사진의 초록 펜스 선, ±2 m)', material='초록 망 펜스', material_conf='관측 (로드뷰 D1, 항공사진)', source=SKY, note='캠퍼스 OSM 경계 밖(서쪽). 학교 시설 안내의 풋살장으로 보임(추정)')],
     fences_conf='캠퍼스 둘레 담장·펜스는 항공사진에서 선으로 구분되지 않음. 로드뷰로 본 구간만 위치 없이 기록(fence/90gil_north)',
     street_furniture=[dict(id='furniture/pole_86gil', kind='utility_pole', name='86길 남쪽 전신주', located=True, x=-85.7, z=-114.6, y=ground(-85.7, -114.6), count=1, size_conf='미확보',
-                           xz_conf='추정 (로드뷰 G (−93.0, −125.8)에서 기둥 밑동 방향과 지면 교점, 카메라 높이 2.4 m 가정, ±2 m)', source='카카오 로드뷰 2026-07, 2026-12-09 화면 관찰', note='캠퍼스 경계 밖 길가. 변압기 달린 전신주')],
+                           xz_conf='추정 (로드뷰 G (−93.0, −125.8)에서 기둥 밑동 방향과 지면 교점, 카메라 높이 2.4 m 가정, ±2 m)', source='카카오 로드뷰 2026-07, 2026-12-09 화면 관찰', note='캠퍼스 경계 밖 길가. 변압기 달린 전신주. 아래 86길 선로와 연결되는지는 미확인')]
+                     + [dict(id='furniture/pole_' + i, kind='utility_pole', name='86길 전신주', located=True, x=x, z=z, y=road_y(x, z), y_conf='추정 (가장 가까운 86길 노면 높이. 기둥 자리의 VWorld 지형은 펜스 뒤 낮은 마당 쪽이라 쓰지 않음)', count=1, height_m=-1, height_conf='미확보 (꼭대기가 화면 밖이거나 재지 않음)',
+                             transformer=t, transformer_conf='관측 (로드뷰)' if t != '미확인' else '미확보', size_conf='미확보', xz_conf=c, source=POLE_SRC, note=n) for i, x, z, t, c, n in POLES],
+    power_lines=[dict(id='power/86gil', poles=['furniture/pole_' + p[0] for p in POLES], spans_m=[round(math.dist(a[1:3], b[1:3]), 1) for a, b in zip(POLES, POLES[1:])],
+                      conf='관측 (로드뷰에서 이웃 기둥 사이로 전선 다발이 이어짐). 기둥 위치는 위 항목의 추정값', source=POLE_SRC,
+                      note='후문 기둥에서 갈림목 기둥으로 86길 동서 구간을 비스듬히 건넌 뒤, 북쪽 가지의 서쪽 가장자리를 따라 90길 갈림목까지 감. 갈림목 기둥에서 86길 서쪽으로도 전선이 이어지고(범위 밖), 90길 쪽 연결은 미확인. 간격 27~37 m'),
+                 ],
+    power_lines_conf='86길(동서 구간과 북쪽 가지)만 봄. 90길·정문 도로·용마산로 쪽 전신주와 전선은 미확보',
+    neighbor_buildings=[dict(id='nb/hyanggun_hall', name='중랑구 향군회관', osm='OSM 건물 없음', located=True, footprint=HYANGGUN, y=ground(-87.0, -78.6),
+                             floors_above=4, floors_conf='관측 (카카오 로드뷰 1212509755·1212509756, 사용자 제공 거리뷰 4: 1층 + 창 줄 3개, 옥상 난간·옥탑)', height_m=14.0,
+                             height_conf='추정 (4개 층 × 약 3.3 m + 파라펫·난간 약 1 m, ±2 m. 재지 않음)', roof='평지붕, 옥탑 계단실 1개(항공 화면), 옥상 난간',
+                             material='밝은 회색 석재풍 판 벽, 흰 창틀, 녹색 반사 유리', material_conf='관측 (로드뷰 화면 인상)',
+                             xz_conf='추정 (도로 방향 길이 약 12.5 m·깊이 약 8 m는 카카오 항공 화면(±2 m). 북쪽 벽은 모델 86길 중심선에서 남쪽 약 6.5 m(차도 반폭 4.5 + 보도 2.0)에 맞춤. 항공 화면의 지붕은 기울어 보여 그대로 쓰지 않음)',
+                             note='86길 남쪽, 차도에 붙은 보도 바로 뒤. 동쪽은 배양관 진입로, 서쪽은 면목어울공원. 세로 현수막은 임시물. 남쪽에 낮은 부속 건물이 붙어 보이나 넣지 않음')],
     street_furniture_conf='OSM(2026-12-02 자료)에 캠퍼스 안 가로등·벤치·표지판·볼라드·휴지통이 없음. 항공사진 해상도(약 8 px/m)에서도 구분되지 않음. 로드뷰는 공공도로에서만 볼 수 있어 캠퍼스 안쪽은 미확보. 캠퍼스 안의 가로등·벤치·휴지통·볼라드·안내판은 모두 미확보(간격 규칙으로 채울 대상)',
     parking=[dict(name='흥학관·운동장 지하 주차장', entrance='흥학관 서쪽에 차량 출구("OUT") 개구부', capacity=-1, located=False, conf='위치 관측(좌표 미확보). 보도된 수: 운동장 지하 109면, 흥학관 포함 172대'),
              dict(name='호천관 지하 주차장', entrance='1층 출입구(24.6, 105.0)를 바라볼 때 왼쪽 램프', capacity=-1, located=False, conf='관측 (로드뷰, 좌표 미확보)'),
@@ -270,6 +336,7 @@ env = dict(
     ground_cover_rule='목록 순서대로 칠하고 뒤의 항목이 앞의 항목을 덮음. 건물·도로·보도(roads, paths)·계단은 그 위에 따로 그림. 어느 항목에도 들지 않은 캠퍼스 안 지면과 cover "미확인" 구역은 P1 기본값. cover 값: 포장, 잔디·관목, 맨흙, 숲, 미확인. ref가 있으면 그 항목(pitch 또는 forest_areas id)의 외곽선을 씀. 숲 구역 안이라도 건물 외곽선 안에는 나무를 두지 않음(forest/2·3·4 외곽선이 세종관·서일관·배양관·도서관 일부와 겹침)',
     ground_cover_conf='추정 (항공사진 판독, 2026-12-10). 캠퍼스 OSM 경계 안만. 개별 화단은 폭 3 m 이상 보이는 것만 넣음. 촬영 시기는 겨울로 보여 잔디와 맨흙의 구분이 약함',
     tree_notes=['배양관 현관 양옆에 소나무류와 침엽수 (공식 사진)', '호천관 출입구 앞 화단에 소나무 여러 그루와 자연석 (로드뷰)', '세종관 앞 잔디 가장자리에 작은 나무들 (공식 사진)', '캠퍼스 동쪽·남쪽은 숲 (위성사진)'])
+assert all(r > 0 for r in [sum(a['x'] * b['z'] - b['x'] * a['z'] for a, b in zip(HYANGGUN, HYANGGUN[1:] + HYANGGUN[:1]))])
 json.dump(env, open(f'{sys.argv[2]}/environment.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('roads', len(roads), 'paths', len(paths), 'in campus', sum(e['zone'] == 'campus' for e in roads + paths), 'edges', len(edges), 'of which under building', sum(bool(e['under_building']) for e in edges))
 print('pitch y', env['pitch']['y'], env['pitch']['y_min'], env['pitch']['y_max'], 'gate y', env['gate']['y'])

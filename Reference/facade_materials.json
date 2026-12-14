@@ -1,6 +1,6 @@
 {
  "meta": {
-  "updated": "2026-12-10",
+  "updated": "2026-12-11",
   "materials": [
    "exposed_concrete",
    "painted_concrete",
@@ -15,7 +15,7 @@
   "color": "색은 정하지 않음. color_ref = material_palette.json(Assets/_Project/Data)의 키. 관측 면은 그 면, 추정 면은 미룬 면의 키. 빈 목록이면 팔레트에 그 면 색이 없음",
   "accents": "part: base(기단·저층부), band(수평 띠·난간·최상부 띠), frame(격자 프레임), accent(포인트 구간)",
   "status": "관측 = 사진이나 로드뷰에 그 면이 보임(재질은 화면 인상, 실제 재료 확인은 없음). 추정 = 같은 건물 다른 면에서 미룸. 비움 = 근거 없음",
-  "sources": "학교 캠퍼스맵 공식 사진(2026-12-10 화면으로만 봄, 저장 안 함), 카카오 로드뷰 2026-07 촬영분의 이전 관찰(facades.json). 위성 화면은 지붕만 보여 벽 재질 근거로 쓰지 않음",
+  "sources": "학교 캠퍼스맵 공식 사진(2026-12-10 화면으로만 봄, 저장 안 함), 카카오 로드뷰 2026-07 촬영분의 이전 관찰(facades.json), 사용자 제공 네이버 거리뷰 캡처 1~4(2026-12-11, 저장소 밖). 위성 화면은 지붕만 보여 벽 재질 근거로 쓰지 않음",
   "counts": {
    "관측": 19,
    "추정": 21,
@@ -84,7 +84,7 @@
    "status": "추정",
    "conf": "추정 (같은 건물 W면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
    "inferred_from": "B01_Heunghak/W",
-   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1700551770502100.png",
+   "source_url": "사용자 제공 네이버 거리뷰 캡처 1 (저장소 밖. 촬영점·방위는 compare_views.json SV1)",
    "memo": "대운동장 쪽. 지하층 노출부 재질은 미확보",
    "color_ref": [
     "B01_Heunghak/W/main"
@@ -102,6 +102,16 @@
      "note": "차콜 금속 격자 프레임"
     },
     {
+     "part": "base",
+     "material": "curtain_wall",
+     "note": "저층 2개 층 높이 유리 커튼월, 짙은 멀리언(거리뷰 1)"
+    },
+    {
+     "part": "base",
+     "material": "metal_panel",
+     "note": "남쪽 끝 약 7 m 저층: 석재 기둥 + 타공 금속 패널 + 지하주차장 입구(거리뷰 1)"
+    },
+    {
      "part": "band",
      "material": "metal_panel",
      "note": "돌출 박스 맨 윗단 띠(엠블럼 사인 자리)"
@@ -110,8 +120,8 @@
    "status": "관측",
    "conf": "관측 (화면 인상, 실제 재료는 미확인)",
    "inferred_from": "",
-   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1700551770502100.png",
-   "memo": "학생회관 사진 배경에서도 같은 격자 면이 보임",
+   "source_url": "사용자 제공 네이버 거리뷰 캡처 1 (저장소 밖. 촬영점·방위는 compare_views.json SV1)",
+   "memo": "주차장 입구 면. 저층부는 무창이 아니라 2개 층 높이 유리. 공식 사진과 학생회관 사진 배경에서도 같은 격자 면. 남쪽으로 이어지는 긴 타공 금속 패널 벽은 운동장 서쪽 매스(environment.json wall/pitch_west)",
    "color_ref": [
     "B01_Heunghak/W/main"
    ],
@@ -144,7 +154,7 @@
    "status": "추정",
    "conf": "추정 (같은 건물 S면에서 미룸, 이 면은 사진·로드뷰에 안 보임)",
    "inferred_from": "B02_Hocheon/S",
-   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206164519100.jpg",
+   "source_url": "사용자 제공 네이버 거리뷰 캡처 2 (저장소 밖. 촬영점·방위는 compare_views.json SV2)",
    "memo": "",
    "color_ref": [
     "B02_Hocheon/S/face"
@@ -158,8 +168,13 @@
    "accents": [
     {
      "part": "accent",
+     "material": "metal_panel",
+     "note": "흰 패널 위 촘촘한 세로 알루미늄 핀(거리뷰 2)"
+    },
+    {
+     "part": "accent",
      "material": "curtain_wall",
-     "note": "면 오른쪽 구간은 유리 커튼월(가로 격자)"
+     "note": "가운데 구간 유리 계단탑, 저층부터 상층까지(거리뷰 2)"
     },
     {
      "part": "band",
@@ -170,12 +185,12 @@
    "status": "관측",
    "conf": "관측 (화면 인상, 실제 재료는 미확인)",
    "inferred_from": "",
-   "source_url": "https://www.seoil.ac.kr/sites/seoil/atchmnfl/campusMap/temp_1705206164519100.jpg",
-   "memo": "밝은 회색 금속 패널 + 세로로 긴 창 열. 면 방향은 facades.json 추정을 따름",
+   "source_url": "사용자 제공 네이버 거리뷰 캡처 2 (저장소 밖. 촬영점·방위는 compare_views.json SV2)",
+   "memo": "대계단 쪽 면 = 타워 #286 변 0. 흰 금속 패널 + 촘촘한 세로 알루미늄 핀, 창은 층을 이어 세로 띠. 서쪽부터 창 구간 / 유리 계단탑 / 금속 패널 돌출부(facade_rules.json). 무창 벽 아님. 공식 사진과도 같은 면",
    "color_ref": [
     "B02_Hocheon/S/face"
    ],
-   "color_note": "밝은 회색 패널, 푸른 유리, 최상부 짙은 회색 띠"
+   "color_note": "흰~밝은 회색 패널, 푸른 유리, 최상부 짙은 회색 띠"
   },
   {
    "code": "B02_Hocheon",
@@ -477,13 +492,29 @@
   {
    "code": "B06_Nuri",
    "face": "S",
-   "material": "metal_panel",
-   "accents": [],
+   "material": "stone",
+   "accents": [
+    {
+     "part": "accent",
+     "material": "stone",
+     "note": "탑(#77 변 10): 창 없는 짙은 회색 석재, 꼭대기 \"누리관\" 글자"
+    },
+    {
+     "part": "base",
+     "material": "curtain_wall",
+     "note": "서남쪽 매스(#94 변 7) 저층 2개 층 짙은 녹색 유리 + 흰 원기둥 필로티"
+    },
+    {
+     "part": "accent",
+     "material": "stone",
+     "note": "서남쪽 매스 위층 회색 석재 패널"
+    }
+   ],
    "status": "관측",
    "conf": "관측 (화면 인상, 실제 재료는 미확인)",
    "inferred_from": "",
-   "source_url": "https://map.kakao.com (로드뷰 2026-07 촬영분, 촬영점·방향은 compare_views.json / comparison.md)",
-   "memo": "로드뷰. 짙은 회색 패널",
+   "source_url": "사용자 제공 네이버 거리뷰 캡처 4 (저장소 밖. 촬영점·방위는 compare_views.json SV4)",
+   "memo": "86길에서 봄(거리뷰 3·4). 이전 \"짙은 회색 패널\"(로드뷰)을 석재로 고침",
    "color_ref": [
     "B06_Nuri/S/face"
    ],
@@ -493,12 +524,23 @@
    "code": "B06_Nuri",
    "face": "W",
    "material": "curtain_wall",
-   "accents": [],
+   "accents": [
+    {
+     "part": "base",
+     "material": "curtain_wall",
+     "note": "남쪽 끝(#77 변 9) 저층 2개 층 짙은 녹색 유리 + 흰 원기둥(거리뷰 4)"
+    },
+    {
+     "part": "accent",
+     "material": "stone",
+     "note": "남쪽 끝 위층 회색 석재 패널(거리뷰 4)"
+    }
+   ],
    "status": "관측",
    "conf": "관측 (화면 인상, 실제 재료는 미확인)",
    "inferred_from": "",
    "source_url": "https://map.kakao.com (로드뷰 2026-07 촬영분, 촬영점·방향은 compare_views.json / comparison.md)",
-   "memo": "로드뷰. 청록 반사 유리",
+   "memo": "로드뷰 E1. 청록 반사 유리. 남쪽 끝은 사용자 제공 거리뷰 4",
    "color_ref": [
     "B06_Nuri/W/face"
    ],
@@ -597,6 +639,11 @@
      "part": "band",
      "material": "stone",
      "note": "박공 탑과 층 사이 수평 띠"
+    },
+    {
+     "part": "accent",
+     "material": "stone",
+     "note": "86길 끝 북서쪽 끝(#26 변 5, #63 변 2): 밝은 회색 거친 화강석 기둥 + 파란 창틀 유리(거리뷰 3, 배양관 판정은 추정)"
     }
    ],
    "status": "관측",
@@ -643,14 +690,20 @@
    "code": "B08_Baeyang",
    "face": "W",
    "material": "stone",
-   "accents": [],
+   "accents": [
+    {
+     "part": "accent",
+     "material": "curtain_wall",
+     "note": "북쪽 끝 파란 유리 세로 띠(거리뷰 4)"
+    }
+   ],
    "status": "관측",
    "conf": "관측 (화면 인상, 실제 재료는 미확인)",
    "inferred_from": "",
-   "source_url": "https://map.kakao.com (로드뷰 2026-07 촬영분, 촬영점·방향은 compare_views.json / comparison.md)",
-   "memo": "로드뷰. 석재풍 벽",
+   "source_url": "사용자 제공 네이버 거리뷰 캡처 4 (저장소 밖. 촬영점·방위는 compare_views.json SV4)",
+   "memo": "밝은 베이지 석재. 세로로 긴 펀치창이 2개씩 짝지어 반복(띠창 아님). 파란 바탕 흰 글자 세로 현수막은 임시물. 로드뷰 F1과 같은 면",
    "color_ref": [],
-   "color_note": ""
+   "color_note": "밝은 베이지, 북쪽 끝 파란 유리 세로 띠"
   },
   {
    "code": "B09_Club",

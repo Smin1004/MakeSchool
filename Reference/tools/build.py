@@ -220,11 +220,37 @@ def extra_shapes(code, out):
         src = '카카오 로드뷰 2026-07 (comparison.md A2, A3)'
         k['recess_bands'] = [dict(y0=a, y1=b, edges=edges, inset_m=-1, conf=c, source=src) for a, b, c in
                              ((0.0, 3.7, '모양은 관측(기둥이 드러난 유리 층), Y 경계는 추정(±1 m), 물린 깊이 미확보'), (11.3, 13.8, '모양은 관측(기둥만 보이는 열린 층), Y 경계는 추정(±1 m), 물린 깊이 미확보'))]
+        k['recess_bands'][1].update(y0=round(k['ground_floor_y'] + k['floor_height_m'], 2), y1=round(k['ground_floor_y'] + 2 * k['floor_height_m'], 2),
+                                    conf='모양은 관측(기둥만 보이는 열린 층), Y는 추정: 2층 바닥~3층 바닥(층고 모델 값, 판정 근거 floor_basis), 물린 깊이 미확보',
+                                    floor='2F', floor_basis='2026-12-14 정정: 이전 값 11.3~13.8은 로드뷰에서 눈으로 잡은 경계(±1 m)였음. 테라스 바닥 = 2층 바닥으로 판정. 근거: (1) 사용자 제공 항공 사진 7에서 테라스 아래·열린 층·위 매스의 화면 높이 비(170:40:185 px)를 원근 보정하면 테라스 바닥 약 Y 12 (±1.5). (2) 사진 7에서 테라스 W 끝이 운동장 높이(VWorld Y 12.0)의 루버 매스 지붕과 이어짐. (3) 학교 층별 안내에서 1층에 주차장이 있어 1층(8.5~12.65)은 운동장 아래 주차층, 2층(12.65)이 운동장 면과 같은 높이이고 2층에 카페ING가 있음. 사진 7의 위 매스 창 줄은 해상도가 낮아 2개인지 3개인지 세지 못함. 층고 4.15 m(VWorld 지붕고 기준 균등 분할)는 틀리지 않았다고 봄',
+                                    clear_height_note='사진 7에서 열린 높이는 약 2.6~3 m로 보여, 위쪽 약 1~1.5 m는 위 매스 밑의 짙은 띠(보·슬래브)일 수 있음. 천장 높이는 미확보')
         k['recess_bands'][1].update(   # 2026-12-11: user description + user aerial photo 7 (outside the repo)
             use='옥외 휴게 테라스', use_conf='관측: 사용자 설명 (2026-12-11, 브레인 전달)',
             open_edges='N, W', open_edges_conf='N: 관측 (사용자 제공 항공 사진 7, 보이는 구간 전체에 기둥만 있는 열린 층), W: 관측 (로드뷰 A2·A3), S·E: 미확인 (보이는 사진 없음)',
             connects='N변 x 42~46.5 지점에 호천관 4층 연결 브리지가 닿음(streetview_features.json feature/glass_bridge). W 끝은 운동장 높이(Y 12.0)의 낮은 루버 매스 지붕과 이어져 보임(사진 7, 추정)',
             source=src + ', 사용자 설명(2026-12-11), 사용자 제공 항공 사진 7')
+    if code == 'B06_Nuri':                         # 2026-12-14: user street views 3 and 4 (outside the repo)
+        k, r = at['B06_Nuri#77'], at['B06_Nuri#77']['footprint']
+        sv = '사용자 제공 거리뷰 3(2026-03 촬영), 4(2026-06 촬영). 촬영점·방위는 compare_views.json SV3·SV4'
+        k['recess_bands'] = [dict(y0=k['ground_floor_y'], y1=16.1, edges=[dict(edge=i, x0=r[i]['x'], z0=r[i]['z'], x1=r[(i + 1) % len(r)]['x'], z1=r[(i + 1) % len(r)]['z']) for i in (9, 10, 11)], inset_m=-1,
+                                  conf='모양은 관측(아래 2개 층이 기둥으로 받친 열린 층·물린 유리 벽), Y 위끝은 추정(±1 m), 물린 깊이 미확보', source=sv, use='필로티(아래 pilotis 참조)')]
+        k['pilotis'] = dict(
+            status='관측 (거리뷰 3: 86길 끝에서 누리관 탑 아래로 들어가는 기둥 통로, 거리뷰 4: 남쪽 끝 W면의 흰 원기둥과 그 뒤 짙은 녹색 유리)',
+            floor_y=k['ground_floor_y'], soffit_y=16.1,
+            soffit_conf='추정 (2개 층, 층고 3.3 m. 거리뷰 4의 흰 기둥 윗끝을 시선으로 계산하면 약 Y 15.8, 거리뷰 3은 약 Y 14~16. ±1 m)',
+            open_edges=[dict(edge=11, kind='기둥만 (통로 동쪽, 바깥 계단·광장 쪽으로 열림)'), dict(edge=10, kind='통로 남쪽 입구 (위는 "누리관" 탑)')],
+            glass_edges=[dict(edge=9, kind='흰 원기둥 뒤로 물린 2개 층 높이 짙은 녹색 유리 벽, 유리 출입구')],
+            open_edges_conf='추정 (어느 변인지는 사진 방위와 OSM 보도 way/1416050568로 판단. 이 구역은 모델 외곽선과 항공 화면이 약 5~9 m 어긋남)',
+            passage=dict(osm_id='way/1416050568', note='통로가 #77 긴 막대 부분을 남쪽 끝에서 북쪽 끝까지 지나감(거리뷰 3에서 끝의 밝은 출구가 보임). 통로 서쪽은 유리 실내, 경계선 미확보', width_m=-1, width_conf='미확보 (6~8 m로 보이나 재지 않음)'),
+            columns=[dict(id='e1', x=-58.6, z=-68.1, diameter_m=1.2, finish='은회색 금속 마감 원기둥', where='통로 남쪽 입구 동쪽',
+                          xz_conf='추정 (거리뷰 3 방위와 밑동 내려본 각도, 통로 방향을 OSM 보도에 맞춤, ±4 m)', diameter_conf='추정 (화면 폭과 거리, ±0.4 m)'),
+                     dict(id='e2', x=-49.5, z=-52.7, diameter_m=1.2, finish='은회색 금속 마감 원기둥', where='통로 안쪽 동쪽 열',
+                          xz_conf='추정 (거리뷰 3, 거리 약 27 m, ±6 m)', diameter_conf='추정 (e1과 같다고 봄)'),
+                     dict(id='w1', x=-65.0, z=-67.2, diameter_m=1.2, finish='흰 원기둥', where='남쪽 끝 W면(변 9) 유리 출입구 앞',
+                          xz_conf='추정 (거리뷰 4 방위와 W변의 교점, ±4 m)', diameter_conf='추정 (거리뷰 4 화면 폭과 거리, 1.1~1.3 m)')],
+            columns_note='e1과 e2 사이(약 18 m)의 기둥 수와 간격은 미확보. 거리뷰 4의 가까운 흰 원기둥(약 (−75.8, −61.6))은 #94 S변(변 7) 앞이라 #77이 아님. 기둥은 위 블록을 받치며, 필로티 높이 동안 속이 찬 벽으로 만들지 말 것',
+            split='블록 분할(필로티 블록 + supported_by 위 블록)은 하지 않음: check_blocks 기준에서 위 블록(top_y 33.8)이 받침 블록(16.1)보다 15 m를 넘게 높고(17.7 m), 옥탑 #102가 지상 블록이 아닌 블록에 얹히게 됨. 기준은 바꾸지 않고 recess_bands + pilotis로 기록',
+            source=sv)
     if code == 'B04_Seoil':
         m = at['B04_Seoil#79']
         slab = round(m['top_y'] - m['parapet_m'], 1)
