@@ -41,22 +41,33 @@ namespace MakeSchool.Tests
         [Test]
         public void EverySignedBuildingHasStaticAtlasLettersOnItsPrefab()
         {
-            var signs = (JArray)JObject.Parse(File.ReadAllText(Path.Combine(ProjectPaths.RepoRoot, BuildingSigns.SignageJson)))["signs"];
+            // 33단계: 간판마다 LOD0/Signs/Sign_면(한 건물에 여럿), 글자는 자료 text_ko(없으면 공식 명칭) + text_en
+            var signs = ((JArray)JObject.Parse(File.ReadAllText(Path.Combine(ProjectPaths.RepoRoot, BuildingSigns.SignageJson)))["signs"]).Where(x => (string)x["kind"] == "name").ToList();
             var campus = JObject.Parse(File.ReadAllText(Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.CampusJson)));
             var atlas = JObject.Parse(File.ReadAllText(Path.Combine(ProjectPaths.RepoRoot, BuildingSigns.AtlasJson)));
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Texture2D>(BuildingSigns.AtlasPng), "정적 아틀라스 PNG");
-            foreach (var s in signs.Where(x => (string)x["kind"] == "name"))
+            Assert.GreaterOrEqual(signs.Count, 9, "P0 f061871: 간판 9개");
+            foreach (var s in signs)
             {
-                string code = (string)s["code"], name = (string)campus["buildings"].First(b => (string)b["code"] == code)["name"];
-                Assert.IsTrue(name.All(c => ((string)atlas["chars"]).Contains(c)), $"{code} {name}: 아틀라스에 글자");
+                string code = (string)s["code"], face = (string)s["face"], name = (string)campus["buildings"].First(b => (string)b["code"] == code)["name"];
+                string text = BuildingSigns.TextOf(s, name) + ((string)s["text_en"] ?? "");
+                Assert.IsTrue(text.Where(c => c != ' ').All(c => ((string)atlas["chars"]).Contains(c)), $"{code} {text}: 아틀라스에 글자");
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ProjectPaths.BuildingPrefab(code));
-                var go = prefab.transform.Find("LOD0/Signs");
-                Assert.IsNotNull(go, $"{code}: LOD0/Signs");
+                var go = prefab.transform.Find($"LOD0/Signs/Sign_{face}");
+                Assert.IsNotNull(go, $"{code}: LOD0/Signs/Sign_{face}");
                 var mr = go.GetComponent<MeshRenderer>();
                 Assert.AreEqual(BuildingSigns.AtlasPng, AssetDatabase.GetAssetPath(mr.sharedMaterial.GetTexture("_BaseMap")), code);
-                Assert.AreEqual(name.Length * 3 * 2, go.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3, $"{code}: 글자마다 사각형 3겹");
+                Assert.AreEqual(text.Count(c => c != ' ') * 3 * 2, go.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3, $"{code} {face}: 글자마다 사각형 3겹");
                 Assert.IsTrue(prefab.GetComponent<LODGroup>().GetLODs()[1].renderers.Contains(mr), $"{code}: LOD1에서도 보임");
+                // 글자 높이: 자료 값 이하(벽 폭·창 띠에 맞추면 줄어듦). 영문 줄이 있으면 한글 × (1 + 간격 0.2 + 영문 0.4)
+                float h = go.GetComponent<MeshFilter>().sharedMesh.bounds.size.y;
+                Assert.LessOrEqual(h, (float)s["letter_height_m"] * (string.IsNullOrEmpty((string)s["text_en"]) ? 1f : 1.6f) + 0.05f, $"{code} {face}: 글자 높이");
             }
+            // 흥학관 W면은 학교 이름 + 영문 + 엠블럼(P0 관측), 동아리관은 none_seen이라 외벽 간판 없음
+            var hh = AssetDatabase.LoadAssetAtPath<GameObject>(ProjectPaths.BuildingPrefab("B01_Heunghak"));
+            Assert.IsNotNull(hh.transform.Find("LOD0/Signs/Emblem_W"), "흥학관 엠블럼");
+            var club = AssetDatabase.LoadAssetAtPath<GameObject>(ProjectPaths.BuildingPrefab("B09_Club"));
+            Assert.IsNull(club.transform.Find("LOD0/Signs"), "동아리관 외벽 간판 없음");
         }
 
         [Test]
