@@ -62,7 +62,7 @@ namespace MakeSchool.EditorTools.Generation
                             if (!Ok(qm) || NearOtherRoad(qm) || NearZebra(qm)) continue;
                             Vector3 A = new(q0.x, Y(q0), q0.y), B = new(q1.x, Y(q1), q1.y);
                             var dir = B - A; float l3 = dir.magnitude; if (l3 < 1e-3f) continue;
-                            curb.Box(0, (A + B) / 2 + Vector3.up * (cfg.curbH / 2 - 0.05f), new Vector3(cfg.curbW, cfg.curbH + 0.1f, l3 + 0.02f), Quaternion.LookRotation(dir, Vector3.up));
+                            curb.Box(StreetPaving.CurbSub(qm), (A + B) / 2 + Vector3.up * (cfg.curbH / 2 - 0.05f), new Vector3(cfg.curbW, cfg.curbH + 0.1f, l3 + 0.02f), Quaternion.LookRotation(dir, Vector3.up));
                             res.curbM++;
                         }
                         // 중앙선 (노란 실선)

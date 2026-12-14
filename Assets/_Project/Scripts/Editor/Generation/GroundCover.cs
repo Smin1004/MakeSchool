@@ -14,8 +14,8 @@ namespace MakeSchool.EditorTools.Generation
     /// </summary>
     public static class GroundCover
     {
-        public const int Default = 0, Grass = 1, Soil = 2, Paved = 3, Forest = 4, Urban = 5;
-        public static readonly string[] Names = { "기본(풀 섞인 땅)", "잔디·관목", "맨흙", "포장", "숲 바닥", "도시 지면(캠퍼스 밖)" };
+        public const int Default = 0, Grass = 1, Soil = 2, Paved = 3, Forest = 4, Urban = 5, GatePaved = 6;
+        public static readonly string[] Names = { "기본(풀 섞인 땅)", "잔디·관목", "맨흙", "포장", "숲 바닥", "도시 지면(캠퍼스 밖)", "블록 무늬 포장(거리뷰 관측 자리 근처)" };
 
         /// <summary>데이터 cover 값 → 코드. "미확인"과 모르는 값은 기본값.</summary>
         public static int Code(string cover) => cover switch { "잔디·관목" => Grass, "맨흙" => Soil, "포장" => Paved, "숲" => Forest, _ => Default };
@@ -27,6 +27,7 @@ namespace MakeSchool.EditorTools.Generation
             Paved => GreyboxMaterials.GroundPaved,
             Forest => GreyboxMaterials.GroundForest,
             Urban => GreyboxMaterials.GroundUrban,
+            GatePaved => StreetPaving.Pattern(),
             _ => GreyboxMaterials.Ground,
         };
 
@@ -167,7 +168,9 @@ namespace MakeSchool.EditorTools.Generation
                 Vector3 A = v[ia], B = v[ib], C = v[ic];
                 float ar = Mathf.Abs(Polygon2D.Cross(new Vector2(B.x - A.x, B.z - A.z), new Vector2(C.x - A.x, C.z - A.z))) * 0.5f;
                 int ka = Cv(ia), kb = Cv(ib), kc = Cv(ic);
-                if (ka == kb && kb == kc) { Add(ka, ia, ib, ic, ar); continue; }
+                // 28단계: 관측 자리 반경 안 포장 = 블록 무늬(삼각형 무게중심으로 판정, 반경 추정)
+                int Gate(int k, Vector2 cen) => k == Paved && StreetPaving.Near(cen) != null ? GatePaved : k;
+                if (ka == kb && kb == kc) { Add(Gate(ka, new Vector2((A.x + B.x + C.x) / 3 + origin.x, (A.z + B.z + C.z) / 3 + origin.y)), ia, ib, ic, ar); continue; }
                 // 경계 삼각형: 월드 XZ로 잘라 조각마다 꼭짓점 보간
                 Vector2 a2 = new(A.x + origin.x, A.z + origin.y), b2 = new(B.x + origin.x, B.z + origin.y), c2 = new(C.x + origin.x, C.z + origin.y);
                 float det = Polygon2D.Cross(b2 - a2, c2 - a2);
@@ -184,7 +187,8 @@ namespace MakeSchool.EditorTools.Generation
                         uv.Add(uv.Count > ia ? wa * uv[ia] + wb * uv[ib] + wc * uv[ic] : s);
                     }
                     float pa = Polygon2D.Area(poly);
-                    for (int j = 1; j + 1 < poly.Count; j++) Add(k, i0, i0 + j, i0 + j + 1, j == 1 ? pa : 0); // 원래 삼각형과 같은 감기(조각은 입력 순서를 유지)
+                    var cen = poly.Aggregate(Vector2.zero, (q, w) => q + w) / poly.Count;
+                    for (int j = 1; j + 1 < poly.Count; j++) Add(Gate(k, cen), i0, i0 + j, i0 + j + 1, j == 1 ? pa : 0); // 원래 삼각형과 같은 감기(조각은 입력 순서를 유지)
                 }
             }
             var others = new List<int[]>(); for (int s = 1; s < mesh.subMeshCount; s++) others.Add(mesh.GetTriangles(s));
