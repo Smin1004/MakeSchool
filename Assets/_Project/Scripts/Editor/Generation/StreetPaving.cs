@@ -22,7 +22,11 @@ namespace MakeSchool.EditorTools.Generation
 
         public class Spot { public string id, note; public Vector2 p; }
         static List<Spot> _spots;
-        public static void Reset() { _spots = null; _mat = null; }
+        public static void Reset() { _spots = null; _mat = null; StairTopZone = null; }
+
+        /// <summary>28단계: 대계단 위 끝 단 + 유리 브리지 아래 광장(TerraceBridge.AddLanding이 정함). 이 안 지형·단 덮개는 보도 무늬 포장.</summary>
+        public static List<Vector2> StairTopZone;
+        public static bool InZone(Vector2 p) => StairTopZone != null && Geo.Polygon2D.Contains(StairTopZone, p);
 
         /// <summary>캠퍼스 안 보도 포장 관측 자리(캠퍼스 밖·필로티 바닥 제외).</summary>
         public static List<Spot> Spots()

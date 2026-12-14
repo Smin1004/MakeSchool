@@ -169,7 +169,7 @@ namespace MakeSchool.EditorTools.Generation
                 float ar = Mathf.Abs(Polygon2D.Cross(new Vector2(B.x - A.x, B.z - A.z), new Vector2(C.x - A.x, C.z - A.z))) * 0.5f;
                 int ka = Cv(ia), kb = Cv(ib), kc = Cv(ic);
                 // 28단계: 관측 자리 반경 안 포장 = 블록 무늬(삼각형 무게중심으로 판정, 반경 추정)
-                int Gate(int k, Vector2 cen) => k == Paved && StreetPaving.Near(cen) != null ? GatePaved : k;
+                int Gate(int k, Vector2 cen) => k == Paved && StreetPaving.Near(cen) != null || StreetPaving.InZone(cen) ? GatePaved : k;
                 if (ka == kb && kb == kc) { Add(Gate(ka, new Vector2((A.x + B.x + C.x) / 3 + origin.x, (A.z + B.z + C.z) / 3 + origin.y)), ia, ib, ic, ar); continue; }
                 // 경계 삼각형: 월드 XZ로 잘라 조각마다 꼭짓점 보간
                 Vector2 a2 = new(A.x + origin.x, A.z + origin.y), b2 = new(B.x + origin.x, B.z + origin.y), c2 = new(C.x + origin.x, C.z + origin.y);
