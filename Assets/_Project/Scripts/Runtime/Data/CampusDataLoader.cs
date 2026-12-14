@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using MakeSchool.Geo;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
@@ -341,6 +342,9 @@ namespace MakeSchool.Data
                 gc.outline = o;
                 if (gc.outline.Count >= 3) m.groundCover.Add(gc); else m.warnings.Add($"ground_cover {gc.id}: 외곽선 없음 → 칠하지 않음");
             }
+            foreach (JObject r in Arr(e, "raised_terraces"))
+                if ((bool?)r["located"] == true && Pts(r["outline"]).Count >= 3)
+                    m.raisedTerraces.Add(new RaisedTerraceSpec { id = S(r, "id"), topY = F(r, "top_y"), topConf = S(r, "top_y_conf"), outline = Pts(r["outline"]), wallEdges = Arr(r, "retaining_edges").Select(x => x["edge"].Value<int>()).ToList() });
             foreach (JObject w in Arr(e, "walls"))
                 if ((bool?)w["located"] != false && Pts(w["points"]).Count >= 2)
                     m.retainingWalls.Add(new LineFeatureSpec { id = S(w, "id"), name = S(w, "name"), note = S(w, "note"), points = Pts(w["points"]), dropMin = F(w, "terrain_drop_min_m"), dropMax = F(w, "terrain_drop_max_m"), heightM = F(w, "height_m") });

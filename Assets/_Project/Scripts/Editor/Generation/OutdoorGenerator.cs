@@ -180,7 +180,49 @@ namespace MakeSchool.EditorTools.Generation
                 }
                 if (gb0.TriangleCount > 0) Put("GreenRoof_shrubs", greens.transform, gb0.ToMesh(""), treeMats, gb1.ToMesh(""));
                 if (pots > 0) Put("GreenRoof_planters", greens.transform, potM.ToMesh("GreenRoof_planters"), new[] { GreyboxMaterials.Get("PlanterConcrete", new Color(0.62f, 0.61f, 0.58f), 0.1f, kind: "concrete") });
-                log.Add($"옥상 녹화·화분(28단계 항공 7, P0 green_roof): 관목 {shrubs}·화단/화분 {pots}. " + string.Join("; ", gnotes));
+                log.Add($"옥상 녹화·화분(28단계 항공 7, P0 green_roof): 관목 {shrubs}·화단/화분 {pots}. " + string.Join("; ", gnotes) + " (P0 5c9ee00: roof/heunghak_ne_plants는 지붕이 아니라 지면 계단식 화단 ground/18의 서쪽 부분)");
+            }
+
+            // ---------------------------------------------------------------- P0 5c9ee00·9d8cc4a: 위 단 화단 나무, 브리지 동쪽 계단식 화단 관목
+            {
+                var envPath = System.IO.Path.Combine(ProjectPaths.RepoRoot, "Assets/_Project/Data/environment.json");
+                var env = System.IO.File.Exists(envPath) ? Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(envPath)) : new Newtonsoft.Json.Linq.JObject();
+                var extra = new GameObject("TerraceGardens"); extra.transform.SetParent(root.transform, false);
+                var notes2 = new List<string>();
+                // 위 단 화단 나무: 위치 ±3 m(DSM - DTM), 높이 = tree_height_m(관측, DSM 최댓값). 소나무 → 상록 침엽 덩어리, 수관 지름 = 높이 ÷ 상록 높이 비(추정). 화단 높이는 미확보라 테두리를 그리지 않음
+                foreach (var rt in (env["raised_terraces"] as Newtonsoft.Json.Linq.JArray) ?? new Newtonsoft.Json.Linq.JArray())
+                    foreach (var pb in (rt["planters"] as Newtonsoft.Json.Linq.JArray) ?? new Newtonsoft.Json.Linq.JArray())
+                    {
+                        float th = pb["tree_height_m"]?.Value<float>() ?? -1; if (th <= 0) continue;
+                        var at = new Vector2(pb["x"].Value<float>(), pb["z"].Value<float>());
+                        float cd = th / c.heightPerCrownEvergreen;
+                        var (l0, l1) = Tree(c, new Vector3(at.x, t.SurfaceHeight(at.x, at.y), at.y), cd, true, Seed((string)rt["id"] + (string)pb["id"]));
+                        Put(((string)rt["id"] + "_" + (string)pb["id"]).Replace('/', '_'), extra.transform, l0, treeMats, l1);
+                        notes2.Add($"{(string)rt["id"]} {(string)pb["id"]}: 소나무(상록) 높이 {th:0.0} m(DSM 관측)·수관 지름 {cd:0.0} m(추정), 위치 ±3 m, 화단 테두리 높이 미확보");
+                    }
+                // 브리지 동쪽 계단식 화단(ground/18, 외곽선 ±3 m): 관목·화초는 관측, 자리는 3 m 격자에 흔들림(고정 난수, 추정). 건물 블록·보도·계단 1 m 안은 비움.
+                // 단 사이 낮은 옹벽과 보도 배치는 자료가 없어 그리지 않음
+                var g18 = m.groundCover.FirstOrDefault(g => g.id == "ground/18");
+                if (g18 != null && g18.outline.Count >= 3)
+                {
+                    var sb0 = new TreeBuilder(); var sb1 = new TreeBuilder(); int ns = 0; var rnd = new System.Random(Seed(g18.id));
+                    var bounds = Polygon2D.Bounds(g18.outline);
+                    for (float x = bounds.xMin + 1.5f; x < bounds.xMax; x += 3f)
+                        for (float z = bounds.yMin + 1.5f; z < bounds.yMax; z += 3f)
+                        {
+                            var p = new Vector2(x + (float)(rnd.NextDouble() - 0.5) * 1.6f, z + (float)(rnd.NextDouble() - 0.5) * 1.6f);
+                            if (!Polygon2D.Contains(g18.outline, p) || Polygon2D.DistanceToEdges(g18.outline, p) < 0.8f) continue;
+                            if (m.buildings.Any(b => b.blocks.Any(k => Polygon2D.Contains(k.Outline(), p) || Polygon2D.DistanceToEdges(k.Outline(), p) < 1f))) continue;
+                            if (m.paths.Any(l => Enumerable.Range(0, l.points.Count - 1).Any(i => Polygon2D.DistanceToSegment(p, l.P(i), l.P(i + 1)) < 1.8f))) continue;
+                            if (t.TryStair(p, out _)) continue;
+                            int seed = Seed(g18.id) + 7919 * ns;
+                            var at = new Vector3(p.x, t.SurfaceHeight(p.x, p.y), p.y); float d = 1.0f + (float)rnd.NextDouble() * 0.6f;
+                            TreeInto(sb0, c, at, d, TreeBuilder.Kind.Shrub, seed, 0); TreeInto(sb1, c, at, d, TreeBuilder.Kind.Shrub, seed, 1, lowest: true); ns++;
+                        }
+                    if (sb0.TriangleCount > 0) Put("ground_18_shrubs", extra.transform, sb0.ToMesh(""), treeMats, sb1.ToMesh(""));
+                    notes2.Add($"ground/18 브리지 동쪽 계단식 화단: 관목 {ns}개(관목은 관측, 자리 3 m 격자 + 흔들림 추정), 단 사이 낮은 옹벽·보도 배치는 자료 없어 그리지 않음");
+                }
+                log.Add("위 단·계단식 화단(P0 5c9ee00·9d8cc4a): " + string.Join("; ", notes2));
             }
 
             // ---------------------------------------------------------------- 옹벽·단차 (높이는 지형 차에서만)

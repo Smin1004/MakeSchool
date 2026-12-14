@@ -110,6 +110,8 @@ namespace MakeSchool.EditorTools.Generation
                 }
             }
 
+            t.AddRaisedTerraces(m);
+
             if (!string.IsNullOrEmpty(pathsJson))
             {
                 var c = JObject.Parse(pathsJson);
@@ -246,6 +248,34 @@ namespace MakeSchool.EditorTools.Generation
             OutdoorStairs.Merge(m, t); // 28단계: P0 outdoor_stairs.json이 environment.json 계단보다 우선. 끝 높이를 걷는 땅에 맞추려고 TIN·단 다음에 둠
             t.SmoothPaved(m);
             return t;
+        }
+
+        /// <summary>
+        /// P0 9d8cc4a environment.json raised_terraces(raised_terraces_rule): 지형 격자에 없거나 경사로 번진 단. 외곽선 안을 top_y 평면으로 올리고
+        /// retaining_edges 변은 옹벽(Wall). 나머지 변은 건물 외곽선 위(중점이 블록 변 0.5 m 안)면 Building(건물 우선), 아니면 Slope(바깥 지형까지 사면, 옹벽인지 미확인).
+        /// </summary>
+        void AddRaisedTerraces(CampusModel m)
+        {
+            foreach (var r in m.raisedTerraces)
+            {
+                var poly = r.outline.ToList();
+                var walls = new HashSet<int>(r.wallEdges);
+                var blocks = m.buildings.SelectMany(b => b.blocks.Where(k => string.IsNullOrEmpty(k.supportedBy)).Select(k => Polygon2D.Clean(k.Outline()))).ToList();
+                var edges = new List<Edge>();
+                for (int i = 0; i < poly.Count; i++)
+                {
+                    var mid = (poly[i] + poly[(i + 1) % poly.Count]) / 2;
+                    edges.Add(walls.Contains(i) ? Edge.Wall : blocks.Any(o => Polygon2D.DistanceToEdges(o, mid) < 0.5f) ? Edge.Building : Edge.Slope);
+                }
+                if (Polygon2D.SignedArea(poly) < 0) // 반시계로 뒤집고 변 종류도 같이 뒤집는다(뒤집은 변 j = 원래 변 n-2-j)
+                {
+                    int n = poly.Count; poly.Reverse();
+                    edges = Enumerable.Range(0, n).Select(j => edges[((n - 2 - j) % n + n) % n]).ToList();
+                }
+                var pl = new Platform { id = r.id.Replace('/', '_'), y = r.topY, poly = poly, edges = edges, basis = $"P0 raised_terraces {r.id}: {r.topConf}" };
+                platforms.Add(pl);
+                log.Add($"위 단 {r.id}(P0 raised_terraces): Y {pl.y:0.0}(±0.4), 외곽선 {poly.Count}점(±2~3 m), 변 종류 옹벽 {edges.Count(e => e == Edge.Wall)}·건물 {edges.Count(e => e == Edge.Building)}·사면 {edges.Count(e => e == Edge.Slope)}(옹벽 아닌 변은 미확인이라 사면)");
+            }
         }
 
         /// <summary>단을 무시한 자연 지형 (TIN, TIN 밖이면 DEM). 포장 띠 안은 평활한 값(26단계).</summary>

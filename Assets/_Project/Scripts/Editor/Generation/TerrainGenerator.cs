@@ -279,6 +279,8 @@ namespace MakeSchool.EditorTools.Generation
                 for (int s = 0; s < segs; s++)
                 {
                     Vector2 p0 = Vector2.Lerp(a, b, (float)s / segs), p1 = Vector2.Lerp(a, b, (float)(s + 1) / segs);
+                    // 계단이 단 가장자리를 지나는 곳은 벽을 비운다(P0 sv/3_pilotis_stairs가 terrace/nuri_east 서쪽 옹벽을 지남)
+                    if (wall && t.stairs.Any(st => st.Local((p0 + p1) / 2, 0.1f, out _, out _))) continue;
                     float at = wall ? 0.6f : 0f; // 사면 구간은 경계선 바로 위의 지형과 비교
                     float o0 = t.BaseHeight(p0.x + on.x * at, p0.y + on.y * at), o1 = t.BaseHeight(p1.x + on.x * at, p1.y + on.y * at);
                     float y = pl.y, low = Mathf.Min(o0, o1);

@@ -40,7 +40,7 @@ namespace MakeSchool.Tests
         public void RealGroundCoverUsesReferencedOutlines()
         {
             var m = CampusMenu.LoadModel();
-            Assert.AreEqual(17, m.groundCover.Count);
+            Assert.AreEqual(18, m.groundCover.Count); // P0 5c9ee00 ground/18 브리지 동쪽 계단식 화단
             var pitch = m.groundCover.Single(g => g.refId == "pitch");
             Assert.AreEqual("pitch.footprint", pitch.outlineFrom); Assert.GreaterOrEqual(pitch.outline.Count, 3);
             foreach (var g in m.groundCover.Where(g => g.refId.StartsWith("forest/")))
