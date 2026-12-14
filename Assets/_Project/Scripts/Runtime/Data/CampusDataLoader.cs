@@ -185,7 +185,7 @@ namespace MakeSchool.Data
             foreach (JObject r in Arr(o, "recess_bands"))
             {
                 float inset = F(r, "inset_m");
-                var band = new RecessBand { y0 = F(r, "y0") + m.yCorrection, y1 = F(r, "y1") + m.yCorrection, inset = float.IsNaN(inset) ? -1 : inset, conf = S(r, "conf"), source = S(r, "source"), use = S(r, "use") ?? "", openEdges = S(r, "open_edges") ?? "" };
+                var band = new RecessBand { y0 = F(r, "y0") + m.yCorrection, y1 = F(r, "y1") + m.yCorrection, inset = float.IsNaN(inset) ? -1 : inset, conf = S(r, "conf"), source = S(r, "source"), use = S(r, "use") ?? "", openEdges = S(r, "open_edges") ?? "", innerWall = S(r, "inner_wall") ?? "", insetConf = S(r, "inset_conf") ?? "" };
                 foreach (JObject e in Arr(r, "edges"))
                     band.edges.Add(new RecessBand.EdgeRef { label = S(e, "edge"), a = new Vector2(F(e, "x0"), F(e, "z0")), b = new Vector2(F(e, "x1"), F(e, "z1")) });
                 k.recessBands.Add(band);

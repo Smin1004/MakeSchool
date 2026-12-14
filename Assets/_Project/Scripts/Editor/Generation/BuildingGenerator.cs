@@ -103,7 +103,7 @@ namespace MakeSchool.EditorTools.Generation
                 res.facadeWalls += found.Count;
                 foreach (var kv in found) if (kv.Value.At(1).kind == FacadePlan.Kind.Curtain) plinthSkip.Add((k.id, kv.Key)); // 1층 커튼월 밑단엔 걸레받이 없음
                 foreach (var bd in BlockShapes.Bands(k, outline, levels0(k, baseY), k.RoofSlabY, new List<string>()))
-                    if (bd.inset > 0.05f && bd.y0 <= k.groundFloorY + 0.5f) foreach (int j in bd.sel) plinthSkip.Add((k.id, j)); // 물린 밑층 앞에 뜨지 않게
+                    if (bd.inset > 0.05f && (bd.y0 <= k.groundFloorY + 0.5f || bd.pilotis)) foreach (int j in bd.sel) plinthSkip.Add((k.id, j)); // 물린 밑층 앞에 뜨지 않게
                 var blockMats = new List<Material>(mats);
                 var edgeSub = new Dictionary<int, int>();
                 foreach (var kv in found)

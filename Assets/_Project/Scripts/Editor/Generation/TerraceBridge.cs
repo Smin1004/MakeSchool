@@ -41,6 +41,19 @@ namespace MakeSchool.EditorTools.Generation
             return res;
         }
 
+        /// <summary>campus_local pilotis.floor_y_south / floor_y_north(P0 099c097). 없으면 NaN.</summary>
+        public static (float south, float north) PilotisFloor(string blockId)
+        {
+            try
+            {
+                var root = JToken.Parse(File.ReadAllText("Assets/_Project/Data/campus_local.json"));
+                var blk = root.SelectTokens("$..[?(@.block_id)]").OfType<JObject>().FirstOrDefault(o => (string)o["block_id"] == blockId);
+                if (blk?["pilotis"] is JObject pj && pj["floor_y_south"] != null && pj["floor_y_north"] != null) return (pj["floor_y_south"].Value<float>(), pj["floor_y_north"].Value<float>());
+            }
+            catch (System.Exception) { }
+            return (float.NaN, float.NaN);
+        }
+
         /// <summary>둥근 기둥(옆면만, n각).</summary>
         static void RoundColumn(MeshBuilder mb, int sub, Vector2 c, float r, float y0, float y1, int n)
         {
@@ -150,7 +163,7 @@ namespace MakeSchool.EditorTools.Generation
 
         public static void Build(Transform root, CampusModel m, TerrainModel t, List<Mesh> meshes, List<string> log)
         {
-            var mb = new MeshBuilder(18); // 16 필로티 녹색 유리, 17 짙은 화강석 벽; 0 포장, 1 콘크리트 기둥, 2 짙은 틀, 3 짙은 유리, 4 나무, 5 식재, 6 투명 유리, 7 실내 바닥, 8 실내 천장, 9 커튼월(가짜 실내), 10 화강석, 11 흰 원기둥, 12 은회색 금속 원기둥, 13 붉은 벽돌색 포장, 14 짙은 천장, 15 매입등
+            var mb = new MeshBuilder(19); // 18 통로 밝은 회색 타공 천장판; // 16 필로티 녹색 유리, 17 짙은 화강석 벽; 0 포장, 1 콘크리트 기둥, 2 짙은 틀, 3 짙은 유리, 4 나무, 5 식재, 6 투명 유리, 7 실내 바닥, 8 실내 천장, 9 커튼월(가짜 실내), 10 화강석, 11 흰 원기둥, 12 은회색 금속 원기둥, 13 붉은 벽돌색 포장, 14 짙은 천장, 15 매입등
             string curtainCode = "";
             var notes = new List<string>();
             Transform rails = new GameObject("TerraceRailings").transform; rails.SetParent(root, false);
@@ -163,6 +176,8 @@ namespace MakeSchool.EditorTools.Generation
             // 1) 물린 층: 바깥 변을 따라 기둥(관측: 흥학관 Y 0~3.7 "기둥이 드러난 유리 층", Y 12.65~16.8 "기둥만 있는 열린 층"(P0 78207a5: 테라스 바닥 = 2층 바닥)), 테라스면 포장·난간·벤치·화분
             int cols = 0, benches = 0, planters = 0, doors = 0; float terraceArea = 0, pilotisArea = 0;
             int colsMoved = 0, colsSkipped = 0; float pilotisWall = 0, pilotisApron = 0; string pilotisCode = "";
+            int ceilLights = 0, passDoors = 0, wedges = 0; float passLouver = 0;
+            var pilLedges = new List<(string id, Vector2[] q, Vector2 nIn, float ext)>();
             var roadsSeg = m.paths.Where(l => l.group == "roads" && l.points.Count >= 2).SelectMany(l => Enumerable.Range(0, l.points.Count - 1).Select(i => (l.P(i), l.P(i + 1), t.paths.Width(l) / 2))).ToList();
             var walkways = m.paths.Where(l => l.group == "paths" && l.points.Count >= 2).SelectMany(l => Enumerable.Range(0, l.points.Count - 1).Select(i => (l.P(i), l.P(i + 1)))).ToList();
             foreach (var b in m.buildings) foreach (var k in b.blocks)
@@ -181,9 +196,12 @@ namespace MakeSchool.EditorTools.Generation
                             // P0 기둥 좌표(±4~6 m)는 모델 외곽선과 항공 화면이 5~9 m 어긋나 개별 좌표로 놓지 않음
                             var pj = PilotisData(k.id); float dia = pj.dia > 0 ? pj.dia : ColumnW;
                             pilotisCode = b.code;
-                            var rb = k.recessBands.FirstOrDefault(r => Mathf.Abs(r.y0 - band.y0) < 0.2f);
+                            var rb = band.src ?? k.recessBands.FirstOrDefault(r => Mathf.Abs(r.y0 - band.y0) < 0.2f);
                             var er = rb?.edges.OrderBy(e => ((e.a + e.b) / 2 - (a + c) / 2).sqrMagnitude).FirstOrDefault();
-                            bool glassE = er != null && pj.glass.Contains(er.label ?? "");
+                            // P0 099c097: 안쪽 벽은 띠의 inner_wall(회랑 = 녹색 유리 커튼월, 통로 = 짙은 회색 판 + 유리문 + 세로 루버). 없으면 glass_edges 변 이름
+                            string iw = rb?.innerWall ?? "";
+                            bool glassE = iw != "" ? iw.Contains("녹색 유리") : er != null && pj.glass.Contains(er.label ?? "");
+                            bool passage = (rb?.use ?? "").Contains("통로");
                             int ncp = Mathf.Max(1, Mathf.RoundToInt(L / ColumnSpacing));
                             for (int j = 0; j <= ncp; j++)
                             {
@@ -214,7 +232,8 @@ namespace MakeSchool.EditorTools.Generation
                                 int nu = Mathf.Max(1, Mathf.CeilToInt(L / 0.5f)), nv = Mathf.Max(1, Mathf.CeilToInt(dep2 / 0.5f));
                                 Vector2 P(int i, int j) { float u = (float)i / nu, v = (float)j / nv; return Vector2.Lerp(Vector2.Lerp(o0, o1, u), Vector2.Lerp(q[3], q[2], u), v); }
                                 pilotisApron = Mathf.Max(pilotisApron, ext);
-                                Vector3 G(Vector2 x) => V(x, t.SurfaceHeight(x.x, x.y) + 0.03f);
+                                pilLedges.Add((k.id, q, nIn, ext));
+                                Vector3 G(Vector2 x) => V(x, t.SurfaceHeight(x.x, x.y) + 0.05f);
                                 for (int i = 0; i < nu; i++) for (int j = 0; j < nv; j++)
                                 {
                                     Vector2 g0 = P(i, j), g1 = P(i + 1, j), g2 = P(i + 1, j + 1), g3 = P(i, j + 1);
@@ -222,9 +241,17 @@ namespace MakeSchool.EditorTools.Generation
                                     mb.Quad(13, G(g0), G(g1), G(g2), G(g3), Vector3.up, g0, g1, g2, g3);
                                 }
                             }
-                            mb.Quad(14, V(q[0], yc), V(q[1], yc), V(q[2], yc), V(q[3], yc), Vector3.down, q[0], q[1], q[2], q[3]);
-                            mb.Quad(14, V(q[0], yc), V(q[3], yc), V(q[2], yc), V(q[1], yc), Vector3.down, q[0], q[3], q[2], q[1]);
-                            for (float u = 2f; u < L - 1f; u += 4f) { var lp = a + d * u + nIn * (depth / 2); mb.Box(15, V(lp, yc - 0.015f), new Vector3(0.6f, 0.02f, 0.6f), rot); }
+                            // 천장: 통로 = 밝은 회색 타공판 + 매입 원형 등(관측 거리뷰 3, 등 간격 추정 4 m × 2줄), 회랑 = 짙은 판 + 매입등
+                            int csub = passage ? 18 : 14;
+                            mb.Quad(csub, V(q[0], yc), V(q[1], yc), V(q[2], yc), V(q[3], yc), Vector3.down, q[0], q[1], q[2], q[3]);
+                            mb.Quad(csub, V(q[0], yc), V(q[3], yc), V(q[2], yc), V(q[1], yc), Vector3.down, q[0], q[3], q[2], q[1]);
+                            if (passage)
+                            {
+                                for (float u = 1.2f; u < L - 0.5f; u += 1.2f) mb.Box(2, V(a + d * u + nIn * (depth / 2), yc - 0.01f), new Vector3(0.02f, 0.01f, depth - 0.2f), Quaternion.LookRotation(new Vector3(nIn.x, 0, nIn.y))); // 천장판 줄눈 1.2 m(추정)
+                                foreach (float fr in new[] { 1f / 3, 2f / 3 })
+                                    for (float u = 2f; u < L - 1f; u += 4f) { var lp = a + d * u + nIn * (depth * fr); mb.Cap(15, Polygon2D.Circle(lp, 0.22f, 12), yc - 0.015f, up: false); ceilLights++; }
+                            }
+                            else for (float u = 2f; u < L - 1f; u += 4f) { var lp = a + d * u + nIn * (depth / 2); mb.Box(15, V(lp, yc - 0.015f), new Vector3(0.6f, 0.02f, 0.6f), rot); ceilLights++; }
                             // 안쪽 벽(브레인·P0 사진 3·4): 유리 변 = 짙은 녹색 유리 커튼월(그 건물 가짜 실내 유리, 멀리언 1.5 m), 열린 변 = 짙은 화강석 벽. 물린 벽 면 0.05 m 앞, 지형 아래 0.3 m ~ 천장
                             {
                                 Vector2 w0 = q[3] - nIn * 0.05f, w1 = q[2] - nIn * 0.05f; float wl = (w1 - w0).magnitude;
@@ -241,6 +268,28 @@ namespace MakeSchool.EditorTools.Generation
                                         if (glassE) mb.Box(2, V(s0 - nIn * 0.04f, (b0 + yc) / 2), new Vector3(0.08f, yc - b0, 0.08f), rot);
                                     }
                                     if (glassE) mb.Box(2, V(w1 - nIn * 0.04f, (band.y0 + yc) / 2), new Vector3(0.08f, yc - band.y0 + 0.6f, 0.08f), rot);
+                                    if (passage)
+                                    {
+                                        // 통로 안쪽 벽: 짙은 회색 판 줄눈(1.5 m) + 유리문(12 m마다, 위치 추정) + 세로 루버 한 구간(3 m, 위치 추정). 문·루버는 판 0.06 m 앞
+                                        var rotW = Quaternion.LookRotation(new Vector3(-nIn.x, 0, -nIn.y));
+                                        float Fl(Vector2 x) => t.SurfaceHeight(x.x, x.y);
+                                        for (float u = 1.5f; u < wl; u += 1.5f) { var jp = w0 + wd * u - nIn * 0.01f; float fy0 = Fl(jp); mb.Box(2, V(jp, (fy0 + yc) / 2), new Vector3(0.02f, yc - fy0, 0.02f), rotW); }
+                                        int nd = Mathf.Max(1, Mathf.FloorToInt(wl / 12f));
+                                        for (int j = 0; j < nd; j++)
+                                        {
+                                            var dp = w0 + wd * (wl * (j + 0.5f) / nd) - nIn * 0.06f; float fy0 = Fl(dp);
+                                            mb.Box(2, V(dp, fy0 + 1.25f), new Vector3(2.2f, 2.5f, 0.08f), rotW);
+                                            mb.Box(3, V(dp - nIn * 0.03f, fy0 + 1.2f), new Vector3(2.0f, 2.35f, 0.025f), rotW);
+                                            mb.Box(2, V(dp - nIn * 0.05f, fy0 + 1.2f), new Vector3(0.05f, 2.35f, 0.03f), rotW);
+                                            passDoors++;
+                                        }
+                                        if (wl > 8f)
+                                        {
+                                            float lu0 = wl * 0.5f / nd + 2.5f; // 첫 문 옆
+                                            for (float u = lu0; u < Mathf.Min(lu0 + 3f, wl - 0.3f); u += 0.15f) { var lp2 = w0 + wd * u - nIn * 0.08f; float fy0 = Fl(lp2); mb.Box(2, V(lp2, (fy0 + 0.1f + yc - 0.4f) / 2), new Vector3(0.04f, yc - 0.4f - fy0 - 0.1f, 0.12f), rotW); }
+                                            passLouver += 3f;
+                                        }
+                                    }
                                     pilotisWall += wl;
                                 }
                             }
@@ -315,7 +364,51 @@ namespace MakeSchool.EditorTools.Generation
                         }
                     }
             }
-            if (pilotisArea > 0) notes.Add($"필로티(P0 e8c5d78): 바닥 붉은 벽돌색 포장·짙은 천장·매입등 {pilotisArea:0} m², 바깥 변 밖 포장 최대 {pilotisApron:0.0} m(길 0.3 m 앞까지), 안쪽 벽 {pilotisWall:0} m(유리 변 녹색 유리 커튼월·열린 변 짙은 화강석, 입면 창·모듈은 필로티 높이에서 끊음), 둥근 기둥(지름 P0 값, 간격 {ColumnSpacing} m 추정, 유리 변 흰색·열린 변 은회색 금속), 보도 중심선 1 m 안이라 옮긴 기둥 {colsMoved}·뺀 기둥 {colsSkipped}");
+            // 물린 깊이보다 좁은 변이 통째로 열린 자리(BlockShapes.extra, 누리관 통로 북쪽 끝): 포장 + 천장
+            int extraN = 0;
+            foreach (var b in m.buildings) foreach (var k in b.blocks)
+            {
+                if (!k.recessBands.Any(r => r.IsPilotis) || k.Outline().Count < 3) continue;
+                foreach (var band in BlockShapes.Bands(k, Polygon2D.Clean(k.Outline()), k.BottomY, k.RoofSlabY, new List<string>()).Where(bd => bd.pilotis))
+                {
+                    bool psg = (band.src?.use ?? "").Contains("통로"); float yc2 = band.y1 - 0.02f;
+                    foreach (var tq in band.extra)
+                    {
+                        Vector3 Gx(Vector2 x) => V(x, t.SurfaceHeight(x.x, x.y) + 0.05f);
+                        const int nx = 8;
+                        for (int i = 0; i < nx; i++) for (int j = 0; j < nx; j++)
+                        {
+                            Vector2 W(int u, int v) => Vector2.Lerp(Vector2.Lerp(tq[0], tq[1], (float)u / nx), Vector2.Lerp(tq[0], tq[2], (float)u / nx), (float)v / nx);
+                            Vector2 g0 = W(i, j), g1 = W(i + 1, j), g2 = W(i + 1, j + 1), g3 = W(i, j + 1);
+                            mb.Quad(13, Gx(g0), Gx(g3), Gx(g2), Gx(g1), Vector3.up, g0, g3, g2, g1);
+                            mb.Quad(13, Gx(g0), Gx(g1), Gx(g2), Gx(g3), Vector3.up, g0, g1, g2, g3);
+                        }
+                        mb.Quad(psg ? 18 : 14, V(tq[0], yc2), V(tq[1], yc2), V(tq[2], yc2), V(tq[2], yc2), Vector3.down, tq[0], tq[1], tq[2], tq[2]);
+                        mb.Quad(psg ? 18 : 14, V(tq[0], yc2), V(tq[2], yc2), V(tq[1], yc2), V(tq[1], yc2), Vector3.down, tq[0], tq[2], tq[1], tq[1]);
+                        extraN++;
+                    }
+                }
+            }
+            if (extraN > 0) notes.Add($"필로티 물린 선으로 잘린 모서리 바닥·천장 조각 {extraN}개(통로가 짧은 변을 지나 끝까지 열림, P0 099c097)");
+            // 이웃한 필로티 조각의 바깥 포장 사이 모서리 쐐기(브레인: 붉은 바닥 사이로 잔디 삼각형이 보임)를 같은 포장으로 채운다
+            foreach (var A in pilLedges) foreach (var B in pilLedges)
+            {
+                if (A.id != B.id || A.q == B.q || (A.q[1] - B.q[0]).sqrMagnitude > 0.04f || Mathf.Min(A.ext, B.ext) < 0.05f) continue;
+                Vector2 cc = A.q[1], pA = cc - A.nIn * A.ext, pB = cc - B.nIn * B.ext;
+                if ((pA - pB).magnitude < 0.05f || Vector2.Dot((B.q[1] - B.q[0]).normalized, -A.nIn) > 0.05f) continue; // 오목 모서리는 이미 겹침
+                Vector3 Gw(Vector2 x) => V(x, t.SurfaceHeight(x.x, x.y) + 0.05f);
+                const int nw = 6;
+                for (int i = 0; i < nw; i++) for (int j = 0; j < nw; j++)
+                {
+                    Vector2 W(int u, int v) => Vector2.Lerp(Vector2.Lerp(cc, pA, (float)u / nw), Vector2.Lerp(cc, pB, (float)u / nw), (float)v / nw);
+                    Vector2 g0 = W(i, j), g1 = W(i + 1, j), g2 = W(i + 1, j + 1), g3 = W(i, j + 1);
+                    mb.Quad(13, Gw(g0), Gw(g3), Gw(g2), Gw(g1), Vector3.up, g0, g3, g2, g1);
+                    mb.Quad(13, Gw(g0), Gw(g1), Gw(g2), Gw(g3), Vector3.up, g0, g1, g2, g3);
+                }
+                wedges++;
+            }
+            if (pilotisArea > 0) notes.Add($"필로티 P0 099c097: 띠 2개(W면 회랑 녹색 유리 커튼월, 통로 짙은 회색 판 + 유리문 {passDoors}곳·세로 루버 {passLouver:0} m(위치 추정)), 통로 천장 밝은 회색 타공판 + 원형 매입등(등 {ceilLights}개, 간격 추정), 바깥 포장 모서리 쐐기 채움 {wedges}곳");
+            if (pilotisArea > 0) notes.Add($"필로티(P0 e8c5d78): 바닥 붉은 벽돌색 포장·짙은 천장·매입등 {pilotisArea:0} m², 바깥 변 밖 포장 최대 {pilotisApron:0.0} m(길 0.3 m 앞까지), 안쪽 벽 {pilotisWall:0} m(회랑 녹색 유리 커튼월·통로 짙은 회색 판, 입면 창·모듈은 필로티 높이에서 끊음), 둥근 기둥(지름 P0 값, 간격 {ColumnSpacing} m 추정, 유리 변 흰색·열린 변 은회색 금속), 보도 중심선 1 m 안이라 옮긴 기둥 {colsMoved}·뺀 기둥 {colsSkipped}");
             notes.Add($"물린 층 기둥 {cols}개(간격 약 {ColumnSpacing} m, {ColumnW} m 각, 추정), 테라스 포장 {terraceArea:0} m², 난간 {railN}개, 벤치 {benches}·화분 {planters}(추정), 안쪽 벽 유리 커튼월·유리문 {doors}곳(겉모양, 관측: 참고 그림 5·항공 사진 7)");
 
             // 2) 브리지(feature/glass_bridge): 북쪽 끝 = 호천관 4층 바닥, 남쪽 끝 = 테라스 바닥(P0 추정값). 바닥·지붕·유리 벽·짙은 멀리언, 양 끝 유리문
@@ -457,7 +550,8 @@ namespace MakeSchool.EditorTools.Generation
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 go.AddComponent<MeshRenderer>().sharedMaterials = new[] { Paving, Concrete, DarkFrame, GlassMat, Wood, Planting, InteriorGenerator.ClearGlass("BridgeGlass"), IndoorFloor, IndoorCeiling, curtainCode != "" ? CurtainGlass(curtainCode) : GlassMat, StreetFeatures.Granite,
                     StreetFeatures.WhiteStone, GreyboxMaterials.Get("PilotisMetal", new Color(0.70f, 0.71f, 0.72f), 0.55f, kind: "metal_panel"), GreyboxMaterials.Get("PilotisBrick", new Color(0.55f, 0.29f, 0.23f), 0.15f), GreyboxMaterials.Get("PilotisSoffit", new Color(0.17f, 0.17f, 0.18f), 0.2f), GreyboxMaterials.Get("PilotisLight", new Color(0.98f, 0.97f, 0.92f), 0.3f),
-                    pilotisCode != "" ? CurtainGlass(pilotisCode, true) : GlassMat, GreyboxMaterials.Get("PilotisGranite", new Color(0.30f, 0.30f, 0.31f), 0.3f, kind: "stone") };
+                    pilotisCode != "" ? CurtainGlass(pilotisCode, true) : GlassMat, GreyboxMaterials.Get("PilotisPanel", new Color(0.29f, 0.30f, 0.31f), 0.35f),
+                    GreyboxMaterials.Get("PilotisPerforated", new Color(0.80f, 0.80f, 0.78f), 0.2f) };
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
             }

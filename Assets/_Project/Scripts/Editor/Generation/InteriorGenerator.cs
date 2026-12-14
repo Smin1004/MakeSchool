@@ -613,7 +613,13 @@ namespace MakeSchool.EditorTools.Generation
         static BlockShapes.Band TerraceBand(Layout L, int fi)
         {
             if (L.main.recessBands.Count == 0) return null; float y = L.levels[fi];
-            return BlockShapes.Bands(L.main, Polygon2D.Clean(L.main.Outline()), L.main.BottomY, L.main.RoofSlabY, new List<string>()).FirstOrDefault(b => (b.terrace || b.pilotis) && b.outline != null && b.outline.Count >= 3 && y >= b.y0 - 0.1f && y < b.y1 - 0.1f);
+            // P0 099c097: 이 층 높이 [y, 다음 층) 안에서 시작하는 열린 띠도 함께(누리관 1층 9.5 위로 통로 띠 10.9가 지나감 → 실이 통로 밑·안으로 들어가지 않게)
+            float yTop = fi + 1 < L.levels.Count ? L.levels[fi + 1] : y + 3f;
+            var o = Polygon2D.Clean(L.main.Outline());
+            var act = BlockShapes.Bands(L.main, o, L.main.BottomY, L.main.RoofSlabY, new List<string>()).Where(b => (b.terrace || b.pilotis) && b.outline != null && b.outline.Count >= 3 && ((y >= b.y0 - 0.1f && y < b.y1 - 0.1f) || (b.y0 > y + 0.1f && b.y0 < yTop - 0.1f))).ToList();
+            if (act.Count == 0) return null;
+            var ol = BlockShapes.OutlineOf(o, act); if (ol == null || ol.Count < 3) return act[0];
+            return new BlockShapes.Band { y0 = act.Min(b => b.y0), y1 = act.Max(b => b.y1), outline = ol, terrace = act.Any(b => b.terrace), pilotis = act.Any(b => b.pilotis), sel = new HashSet<int>(act.SelectMany(b => b.sel)) };
         }
         static bool BridgeRoom(Layout L, Cfg c, int fi, int side, float r0, float r1) => fi == L.bridgeFloor && (side == L.bridgeSide || L.bridgeSide == 0) && r1 > L.bridgeU - c.lobbyW / 2 && r0 < L.bridgeU + c.lobbyW / 2;
         public static float LobbyU(Layout L, Cfg c) => Mathf.Clamp(L.U(L.entrance), L.uStart + c.lobbyW / 2, L.uEnd - c.lobbyW / 2);
