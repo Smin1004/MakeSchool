@@ -86,6 +86,14 @@ namespace MakeSchool.EditorTools.Generation
                 var right = Right(bn); var nn = bn;
                 Surf = x => (mid + right * x, nn); halfLen = bestLen / 2; where = $"{k.id} 변 {best}({bestLen:0.0} m)"; edgeKey = best;
             }
+            // 32단계: 글자가 벽 폭(양 끝 여유 포함)에 안 들어가면 letter_h_min_m까지 줄인다
+            float fitW = 2 * halfLen - 0.4f - 2 * D("end_margin_m");
+            if (width > fitW && Cfg["letter_h_min_m"] != null)
+            {
+                float k2 = Mathf.Max(D("letter_h_min_m") / letterH, fitW / width);
+                letterH *= k2; sc *= k2; track *= k2; width *= k2; baseY = top - text.Max(c => atlas[c].maxY) * sc;
+                notes.Add($"간판: 벽 폭에 맞춰 글자 높이 {letterH:0.00} m로 줄임");
+            }
             if (width > 2 * halfLen - 0.4f) { notes.Add($"간판: 글자 폭 {width:0.0} m가 벽({2 * halfLen:0.0} m)보다 넓음 → 간판 없음"); return; }
 
             // 가로 자리: 위치 문장(관측)의 방위·끝 → 끝(여유 end_margin_m)·4분의 1·가운데 (추정)
@@ -109,8 +117,13 @@ namespace MakeSchool.EditorTools.Generation
                 if (ratio < D("min_contrast_ratio"))
                 {
                     var lm = FacadeConfig.Hex((string)Cfg["low_contrast_color"]);
-                    colWhy += $" → 벽 #{ColorUtility.ToHtmlStringRGB(wc)}과 대비 {ratio:0.0}:1 < {D("min_contrast_ratio")}:1이라 밝은 금속 톤 {(string)Cfg["low_contrast_color"]}(추정, 대비 {Contrast(lm, wc):0.0}:1)";
-                    col = lm;
+                    var dk = Cfg["high_contrast_dark"] != null ? FacadeConfig.Hex((string)Cfg["high_contrast_dark"]) : lm;
+                    var pick = Contrast(dk, wc) > Contrast(lm, wc) ? dk : lm;
+                    // 둘 다 기준에 못 미치면 관측 색의 밝음·어두움 쪽을 지킨다(작은 대비 차이로 관측과 반대 색이 되지 않게)
+                    if (Mathf.Max(Contrast(dk, wc), Contrast(lm, wc)) < D("min_contrast_ratio"))
+                        pick = Contrast(col, Color.black) > Contrast(col, Color.white) ? lm : dk;
+                    colWhy += $" → 벽 #{ColorUtility.ToHtmlStringRGB(wc)}과 대비 {ratio:0.0}:1 < {D("min_contrast_ratio")}:1이라 #{ColorUtility.ToHtmlStringRGB(pick)}(추정, 대비 {Contrast(pick, wc):0.0}:1)";
+                    col = pick;
                 }
             }
             if (s["color_note"] != null || ((string)s["color"] ?? "").Contains("사진에서는")) colWhy += " / 사진마다 글자·띠 색 기록이 다름: \"" + (string)s["color"] + "\"";

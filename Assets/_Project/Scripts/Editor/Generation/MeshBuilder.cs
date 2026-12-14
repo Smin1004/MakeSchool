@@ -162,6 +162,19 @@ namespace MakeSchool.EditorTools.Generation
             return res;
         }
 
+        /// <summary>
+        /// 32단계: 양면 충돌체 메시. 한 면짜리 판(유리 벽·포장 띠)은 CharacterController가 뒤쪽에서 통과해 한 방향으로만 막혔다(일방통행).
+        /// 모든 삼각형을 뒤집은 것을 더해 어느 쪽에서도 막는다.
+        /// </summary>
+        public static Mesh DoubleSidedCollider(Mesh m, string name)
+        {
+            var t = new List<int>(); for (int s = 0; s < m.subMeshCount; s++) t.AddRange(m.GetTriangles(s));
+            int n = t.Count; for (int i = 0; i < n; i += 3) { t.Add(t[i]); t.Add(t[i + 2]); t.Add(t[i + 1]); }
+            var c = new Mesh { name = name, indexFormat = m.vertexCount > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            c.vertices = m.vertices; c.SetTriangles(t, 0); c.RecalculateBounds();
+            return c;
+        }
+
         /// <summary>렌더 메시 m(이 빌더로 만든 것)에 뚫은 창 자리를 막는 면(양면)을 더한 충돌체 메시. 뚫은 곳이 없으면 m 그대로.</summary>
         public Mesh ColliderWithFills(Mesh m)
         {

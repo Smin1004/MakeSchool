@@ -109,8 +109,12 @@ namespace MakeSchool.Tests
             var b = CampusDataLoader.Load(File.ReadAllText("Assets/_Project/Data/campus_local.json")).Find("B05_Jideok");
             var e = b.entrances.First(x => x.HasDoor);
             var pts = JObject.Parse(File.ReadAllText(rp))["points"].Select(t => new Vector3((float)t["x"], (float)t["y"], (float)t["z"])).ToList();
-            Assert.AreEqual(e.pos.x, pts[0].x, 0.05f); Assert.AreEqual(e.pos.y, pts[0].z, 0.05f);
-            Assert.AreEqual(e.groundY, pts[0].y, 0.3f, "시작 = 출입구 지면");
+            // 31단계: 북문 앞이 경사로(벽을 따라, 방향 추정)면 경로는 경사로 아래 시작점(그 지면)에서 시작할 수 있다
+            var ap = MakeSchool.EditorTools.Generation.EntranceApproach.LoadSaved().FirstOrDefault(a => a.code == "B05_Jideok" && (a.door - e.doorPos).magnitude < 1f);
+            bool atEntrance = new Vector2(pts[0].x - e.pos.x, pts[0].z - e.pos.y).magnitude < 0.05f;
+            bool atRamp = ap != null && ap.ramp && new Vector2(pts[0].x - ap.start.x, pts[0].z - ap.start.y).magnitude < 0.05f;
+            Assert.IsTrue(atEntrance || atRamp, $"시작 ({pts[0].x:0.00}, {pts[0].z:0.00}) = 출입구 점 또는 경사로 시작점");
+            Assert.AreEqual(atRamp ? ap.startY : e.groundY, pts[0].y, 0.3f, "시작 = 그 자리 지면");
             var atDoor = pts.First(p => Mathf.Abs(p.y - e.doorFloorY) < 0.01f);
             Assert.Less(new Vector2(atDoor.x - e.doorPos.x, atDoor.z - e.doorPos.y).magnitude, 1.5f, "문 층 바닥에 처음 닿는 곳 = 벽 위 문 앞");
         }

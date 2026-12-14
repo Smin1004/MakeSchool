@@ -176,7 +176,7 @@ namespace MakeSchool.EditorTools.Generation
             // 1) 물린 층: 바깥 변을 따라 기둥(관측: 흥학관 Y 0~3.7 "기둥이 드러난 유리 층", Y 12.65~16.8 "기둥만 있는 열린 층"(P0 78207a5: 테라스 바닥 = 2층 바닥)), 테라스면 포장·난간·벤치·화분
             int cols = 0, benches = 0, planters = 0, doors = 0; float terraceArea = 0, pilotisArea = 0;
             int colsMoved = 0, colsSkipped = 0; float pilotisWall = 0, pilotisApron = 0; string pilotisCode = "";
-            int ceilLights = 0, passDoors = 0, wedges = 0; float passLouver = 0;
+            int ceilLights = 0, passDoors = 0, wedges = 0; float passLouver = 0; var endSteps = new List<string>();
             var pilLedges = new List<(string id, Vector2[] q, Vector2 nIn, float ext)>();
             var roadsSeg = m.paths.Where(l => l.group == "roads" && l.points.Count >= 2).SelectMany(l => Enumerable.Range(0, l.points.Count - 1).Select(i => (l.P(i), l.P(i + 1), t.paths.Width(l) / 2))).ToList();
             var walkways = m.paths.Where(l => l.group == "paths" && l.points.Count >= 2).SelectMany(l => Enumerable.Range(0, l.points.Count - 1).Select(i => (l.P(i), l.P(i + 1)))).ToList();
@@ -312,6 +312,25 @@ namespace MakeSchool.EditorTools.Generation
                         mb.Quad(0, V(q[0], y), V(q[3], y), V(q[2], y), V(q[1], y), Vector3.up, q[0], q[3], q[2], q[1]);
                         mb.Quad(0, V(q[0], y), V(q[1], y), V(q[2], y), V(q[3], y), Vector3.up, q[0], q[1], q[2], q[3]); // 감기 방향을 몰라 양면(위쪽 법선)
                         terraceArea += Mathf.Abs(Polygon2D.SignedArea(q));
+                        // 32단계: 테라스 조각의 짧은 끝이 더 낮은 걷는 면(단·지면)과 0.1~1.05 m 차로 맞닿으면 끝에서 바깥으로 계단(규칙 b, 단 높이·디딤 추정).
+                        // 흥학관 테라스 서쪽 띠 남쪽 끝(12.65)과 운동장 단(12.0) 사이 0.65 m를 내려가기만 하고 오르지 못하던 일방통행을 고침
+                        foreach (var (e0, e1, outD) in new[] { (q[0], q[3], -d), (q[1], q[2], d) })
+                        {
+                            Vector2 em = (e0 + e1) / 2, probe = em + outD * 0.6f; float ew = (e1 - e0).magnitude;
+                            if (ew < 1f || band.ledges.Any(o2 => o2 != q && Polygon2D.Contains(o2.ToList(), probe))) continue;
+                            if (m.buildings.SelectMany(bb => bb.blocks).Any(kk => kk.Outline().Count >= 3 && Polygon2D.Contains(kk.Outline(), probe))) continue;
+                            float gy = t.SurfaceHeight(probe.x, probe.y), diff = band.y0 - gy;
+                            if (diff <= 0.1f || diff > 1.05f) continue;
+                            int ns2 = Mathf.CeilToInt(diff / StepRiseMax); float rs2 = diff / ns2;
+                            var rotE = Quaternion.LookRotation(new Vector3(outD.x, 0, outD.y));
+                            for (int si = 1; si < ns2; si++)
+                            {
+                                float top = band.y0 - rs2 * si, bot = gy - 0.3f;
+                                Vector2 cen = em + outD * (StepTread * (si - 0.5f));
+                                mb.Box(0, V(cen, (top + bot) / 2), new Vector3(ew - 0.1f, top - bot, StepTread), rotE);
+                            }
+                            endSteps.Add($"({em.x:0.0}, {em.y:0.0}) 테라스 {band.y0:0.00} → 지면 {gy:0.00}: {ns2}단(단 {rs2:0.000} m, 디딤 {StepTread} m, 폭 {ew - 0.1f:0.0} m)");
+                        }
                         // 안쪽 벽 = 유리 커튼월(관측: 참고 그림 5·항공 사진 7, 멀리언 1.5 m·문 위치 추정). 벽 면 0.05 m 앞
                         {
                             curtainCode = b.code;
@@ -556,9 +575,12 @@ namespace MakeSchool.EditorTools.Generation
                     StreetFeatures.WhiteStone, GreyboxMaterials.Get("PilotisMetal", new Color(0.70f, 0.71f, 0.72f), 0.55f, kind: "metal_panel"), GreyboxMaterials.Get("PilotisBrick", new Color(0.55f, 0.29f, 0.23f), 0.15f, kind: "paving") /* 브레인: 기존 포장 텍스처를 붉은 벽돌색으로 틴트 */, GreyboxMaterials.Get("PilotisSoffit", new Color(0.17f, 0.17f, 0.18f), 0.2f), GreyboxMaterials.Get("PilotisLight", new Color(0.98f, 0.97f, 0.92f), 0.3f),
                     pilotisCode != "" ? CurtainGlass(pilotisCode, true) : GlassMat, GreyboxMaterials.Get("PilotisPanel", new Color(0.29f, 0.30f, 0.31f), 0.35f),
                     GreyboxMaterials.Get("PilotisPerforated", new Color(0.784f, 0.784f, 0.769f), 0.05f) /* P0 밝은 회색 타공판, 브레인 #C8C8C4. 무광 타공판이라 매끄러움 0.05(추정): 0.2면 반사 프로브의 붉은 바닥이 비쳐 따뜻해 보임 */ };
-                go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                // 32단계: 양면 충돌체(유리 벽·커튼월 판이 한 면이라 한쪽에서만 막히던 일방통행을 고침)
+                var colMesh = MeshBuilder.DoubleSidedCollider(mesh, "TerraceBridge_Collider"); meshes.Add(colMesh);
+                go.AddComponent<MeshCollider>().sharedMesh = colMesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
             }
+            if (endSteps.Count > 0) notes.Add("테라스 끝 계단(32단계, 규칙 b, 추정): " + string.Join(", ", endSteps));
             log.Add("테라스·브리지(28단계): " + string.Join("; ", notes));
         }
     }

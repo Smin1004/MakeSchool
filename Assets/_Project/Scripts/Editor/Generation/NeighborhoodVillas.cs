@@ -25,6 +25,8 @@ namespace MakeSchool.EditorTools.Generation
         {
             public List<SurroundingSpec> villas = new();
             public int cells, parcels, byRoad, byBuilding, byArea, byEdge, byCover;
+            /// <summary>31단계: 골목 띠(볼록 사각형, 반시계)와 그 칸 중심. 원경 근거리 텍스처에 아스팔트로 칠함(칸 밖은 칠하지 않음).</summary>
+            public List<(Vector2 cell, Vector2[] quad)> alleys = new();
         }
 
         static float LocalClear(string kind) => kind switch
@@ -83,12 +85,14 @@ namespace MakeSchool.EditorTools.Generation
                     if (d < best) { best = d; dir = (sg.b - sg.a).normalized; }
                 }
                 Vector2 U = dir, W = new Vector2(-dir.y, dir.x);
+                Vector2[] Quad4(float a0, float a1, float b0, float b1) => new[] { cen + U * a0 + W * b0, cen + U * a1 + W * b0, cen + U * a1 + W * b1, cen + U * a0 + W * b1 };
                 float half = CellM / 2, span = half * 1.415f;
                 float w = -span - R(0, 20);
                 int k = 0;
                 while (w < span)
                 {
                     float alley = R(4, 6), d1 = R(11, 15), d2 = R(11, 15);
+                    res.alleys.Add((cen, Quad4(-span, span, w, w + alley)));
                     // 줄 두 개: 첫 줄은 아래 골목 쪽(앞 = -W), 둘째 줄은 다음 골목 쪽(앞 = +W)
                     var rows = new[] { (w0: w + alley, d: d1, frontLow: true), (w0: w + alley + d1, d: d2, frontLow: false) };
                     foreach (var row in rows)
@@ -96,7 +100,7 @@ namespace MakeSchool.EditorTools.Generation
                         float u = -span - R(0, 12); int since = 0, every = rng.Next(5, 9);
                         while (u < span)
                         {
-                            if (since == every) { u += R(4, 6); since = 0; every = rng.Next(5, 9); continue; }
+                            if (since == every) { float ca = R(4, 6); res.alleys.Add((cen, Quad4(u, u + ca, row.w0, row.w0 + row.d))); u += ca; since = 0; every = rng.Next(5, 9); continue; }
                             float pw = R(8, 12); since++;
                             int floors = rng.NextDouble() < 0.5 ? 4 : 5;
                             float bw = pw * 0.8f, bd = row.d * 0.75f;

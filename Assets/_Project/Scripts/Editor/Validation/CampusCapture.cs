@@ -52,6 +52,9 @@ namespace MakeSchool.EditorTools.Validation
             files.Add(FirstPerson(new Vector3(44.2f, 11.3f + 1.6f, 69.5f), new Vector3(3, 0, 0), "fp_bridge_north.png", 75, occlusion: false)); // 브리지 안에서 호천관 쪽(문짝은 실내 씬에 있어 이 캡처에는 없음)
             files.Add(FirstPerson(new Vector3(2.0f, 2.1f, 87f), new Vector3(-22, 100, 0), "fp_sv2_lookup.png", 75));
             files.Add(FirstPerson(Eye(4.0f, 70.0f) + Vector3.up * 1.5f, new Vector3(30, 45, 0), "fp_gate_paving.png", 75)); // 28단계 보도 무늬·점자블록·연석 도색
+            // 31단계: 지덕관 북문(경사로, 벽을 따라 동쪽으로 내려감, 추정)과 남문(1층과 같은 높이, 보조 출입구)
+            files.Add(FirstPerson(Eye(-8.9f, -20.5f), new Vector3(5, 193, 0), "fp_jideok_north_ramp.png", 75));
+            files.Add(FirstPerson(Eye(-34.9f, -85.6f), new Vector3(0, 0, 0), "fp_jideok_south_door.png", 75));
             files.Add(FirstPerson(new Vector3(-66.0f, 9.5f + 1.6f, -78.0f), new Vector3(2, 22, 0), "fp_nuri_pilotis.png", 75)); // 28단계 누리관 필로티(P0 e8c5d78)
             files.Add(FirstPerson(Eye(-58.6f, -70.9f), new Vector3(0, 23.5f, 0), "fp_nuri_passage.png", 75)); // 28단계 누리관 필로티 통로 안, 남쪽 입구에서 북쪽(P0 099c097, 거리뷰 3 방향)
             files.Add(FirstPerson(Eye(-68.0f, -75.5f) + Vector3.up * 1.6f, new Vector3(-6, 262, 0), "fp_86gil_poles.png", 75)); // 28단계 86길 전신주·가공선·향군회관·남쪽 보도

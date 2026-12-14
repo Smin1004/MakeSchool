@@ -113,7 +113,7 @@ namespace MakeSchool.EditorTools.Validation
                 bool block = m.buildings.Any(b => b.blocks.Any(k => !SupportCheck.IsElevated(b, k)
                         && k.TopY > ground + 0.4f && k.BottomY < ground + 1.75f && Polygon2D.Contains(k.Outline(), p)))
                     || Physics.OverlapCapsule(new Vector3(p.x, ground + 0.65f, p.y), new Vector3(p.x, ground + 1.5f, p.y), 0.25f)
-                        .Any(c => c.transform.IsChildOf(bRoot) || c.name.StartsWith("Stairs_") || (outdoor != null && c.transform.IsChildOf(outdoor))); // 계단 옆면·펜스·옹벽에 몸이 닿는 칸도 제외
+                        .Any(c => c.transform.IsChildOf(bRoot) || c.name.StartsWith("Stairs_") || (outdoor != null && c.transform.IsChildOf(outdoor)) || IsRail(c)); // 계단 옆면·펜스·옹벽·난간(32단계)에 몸이 닿는 칸도 제외
                 if (!block) h[i] = ground;
             }
 
@@ -200,12 +200,15 @@ namespace MakeSchool.EditorTools.Validation
             return r;
         }
 
+        /// <summary>32단계: 난간 충돌체(FacadeModule kind railing). 난간이 막게 된 뒤 격자 경로도 난간을 넘지 않게.</summary>
+        static bool IsRail(Collider c) => c.GetComponent<MakeSchool.Buildings.FacadeModule>() is { kind: "railing" };
+
         /// <summary>두 칸 사이를 0.1 m로 나눠 실제 지면을 쏘아 확인.</summary>
         static bool Steppable(Transform eRoot, Vector2 a, Vector2 b, float h0, float h1, Transform outdoor)
         {
             if (Mathf.Abs(h1 - h0) > 1f) return false;
             // 칸 사이에 펜스·옹벽처럼 얇은 장애물이 있으면 몸 높이(지면 + 0.9 m)에서 막힘
-            if (outdoor != null && Physics.Linecast(new Vector3(a.x, h0 + 0.9f, a.y), new Vector3(b.x, h1 + 0.9f, b.y), out var hit) && hit.collider.transform.IsChildOf(outdoor)) return false;
+            if (Physics.Linecast(new Vector3(a.x, h0 + 0.9f, a.y), new Vector3(b.x, h1 + 0.9f, b.y), out var hit) && (outdoor != null && hit.collider.transform.IsChildOf(outdoor) || IsRail(hit.collider))) return false;
             float prev = h0; var gs = new float[11]; gs[0] = h0;
             for (int s = 1; s <= 10; s++)
             {

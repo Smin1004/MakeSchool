@@ -97,6 +97,9 @@ namespace MakeSchool.EditorTools.Generation
 
         static uint Hash(string s) { uint h = 2166136261u ^ Seed; foreach (char ch in s) { h ^= ch; h *= 16777619u; } return h; }
 
+        /// <summary>바닥(baseY) 아래로 더 내린 창 없는 벽 띠(땅속 기초, m).</summary>
+        public const float FootingM = 1f;
+
         public class Info { public int col; public float floorM; public int floors; public bool shop; }
 
         /// <summary>건물 하나의 벽(칸 나눔) + 지붕. mb 원점 기준 좌표를 쓴다(mb.origin).</summary>
@@ -116,7 +119,7 @@ namespace MakeSchool.EditorTools.Generation
                 var n = new Vector3(on.x, 0, on.y);
                 int bays = Mathf.Max(1, Mathf.RoundToInt(len / BayM));
                 // 땅속 띠(baseY − 1 ~ baseY): 창 없는 벽
-                Quad(mb, sub, a, b, baseY - 1f, baseY, n, info.col, RowPlain, 1);
+                Quad(mb, sub, a, b, baseY - FootingM, baseY, n, info.col, RowPlain, 1);
                 for (int k = 0; k < bays; k++)
                 {
                     Vector2 p = Vector2.Lerp(a, b, (float)k / bays), q = Vector2.Lerp(a, b, (k + 1f) / bays);
@@ -149,7 +152,7 @@ namespace MakeSchool.EditorTools.Generation
                 Vector2 a = poly[i], b = poly[(i + 1) % poly.Count];
                 if ((b - a).sqrMagnitude < 1e-6f) continue;
                 Vector2 on = Polygon2D.OutwardNormal(a, b); if (!ccw) on = -on;
-                Quad(mb, sub, a, b, baseY - 1f, topY, new Vector3(on.x, 0, on.y), col, RowPlain, 1);
+                Quad(mb, sub, a, b, baseY - FootingM, topY, new Vector3(on.x, 0, on.y), col, RowPlain, 1);
             }
             var tri = Polygon2D.Triangulate(poly); var ru = UV(col, RowRoof, 0.5f, 0.5f);
             for (int i = 0; i + 2 < tri.Count; i += 3)

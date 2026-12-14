@@ -20,7 +20,14 @@ namespace MakeSchool.EditorTools.Generation
             public string code, blockId; public int entrance;
             public Vector2 door, n, dir, top, foot, start; public float doorY, footY, startY, run, width; public int steps; public float riser, tread, landing;
             public string note;
+            /// <summary>31단계: 경사로(계단 대신). 참에서 벽을 따라 RampSlope로 내려감. bottomY = 경사로 밑 채움 아래 끝.</summary>
+            public bool ramp; public float bottomY = float.NaN;
         }
+
+        /// <summary>31단계 경사로 기울기(추정): 규칙 a의 경사로 구간(OutdoorStairs.RampMin 8 % ~ StairMin 12 %) 가운데 10 %. 출입구 메모·문 근거에 "경사로"가 있는 문만.</summary>
+        public const float RampSlope = 0.10f;
+        /// <summary>경사로 최대 길이(추정): 항공사진의 N벽 띠 약 22 m에 여유를 둔 값.</summary>
+        public const float RampMaxRun = 30f;
 
         /// <summary>이번 재생성의 건물별 문 앞 계단 (실내 보행 경로의 시작점으로 쓴다).</summary>
         public static readonly Dictionary<string, Plan> Last = new();
@@ -61,6 +68,35 @@ namespace MakeSchool.EditorTools.Generation
                 Vector2 t = new Vector2(-n.y, n.x); if (Vector2.Dot(t, toE) < 0) t = -t;
                 L = Mathf.Max(landing, width); dir = t; top = door + n * (L / 2) + t * (width / 2);
             }
+            // 31단계: 자료 문장에 경사로가 있으면(P0: 지덕관 북문 "경사로로 약 2.2~2.4 m 오름", 항공 "N벽을 따라 약 22 m 띠") 참에서 벽을 따라 경사로
+            string text = (e.note ?? "") + " " + (e.doorBasis ?? "");
+            if (text.Contains("경사로"))
+            {
+                // 벽을 따라 양쪽으로 0.25 m씩 나아가며 경사로 면(doorY − u·기울기)이 지면에 처음 닿는 곳을 찾고(최대 RampMaxRun), 더 짧은 쪽을 씀.
+                // 어느 쪽도 닿지 않으면(지면이 경사로보다 빨리 내려감) 경사로를 만들지 않고 규칙 b 계단으로
+                float Lr = Mathf.Max(landing, width); Vector2 t0 = new Vector2(-n.y, n.x);
+                (Vector2 t, Vector2 top, float run) bestR = (default, default, float.MaxValue);
+                foreach (var t1 in new[] { t0, -t0 })
+                {
+                    Vector2 tp = door + n * (Lr / 2) + t1 * (width / 2);
+                    for (float u = 0.25f; u <= RampMaxRun; u += 0.25f)
+                        if (doorY - u * RampSlope <= Ground(tp + t1 * u)) { if (u < bestR.run) bestR = (t1, tp, u); break; }
+                }
+                Vector2 t = bestR.t, topR = bestR.top; float run = bestR.run; Vector2 footR = topR + t * run; float gr = run < float.MaxValue ? doorY - run * RampSlope : float.NaN;
+                if (run < float.MaxValue && doorY - gr > FacadeConfig.D("approach_min_rise_m"))
+                {
+                    float low = gr; for (float u = 0; u <= run; u += 1f) low = Mathf.Min(low, Ground(topR + t * u));
+                    for (float u = 0; u <= Lr; u += 0.5f) low = Mathf.Min(low, Ground(door + n * u));
+                    Vector2 startR = (e.pos - footR).magnitude < 1.5f || Vector2.Dot(e.pos - footR, t) < 0 ? footR + t * 1.5f : e.pos;
+                    var pr = new Plan
+                    {
+                        code = b.code, blockId = e.doorBlock, entrance = ei, door = door, n = n, dir = t, top = topR, doorY = doorY, footY = gr, foot = footR, steps = 1, ramp = true, bottomY = low - 0.5f,
+                        start = startR, startY = Ground(startR), riser = doorY - gr, tread = run, landing = Lr, run = run, width = width,
+                    };
+                    pr.note = $"문 앞 외부 경사로(31단계, 추정): 문 ({door.x:0.0}, {door.y:0.0}) {e.doorFloor} 바닥 Y {doorY:0.00}, 경사로 아래 지면 Y {gr:0.00} → 높이 {pr.riser:0.00} m를 기울기 {RampSlope * 100:0} %로 {run:0.0} m(참에서 벽을 따라, 양쪽 중 지면에 먼저 닿는 쪽), 참 {Lr:0.0} m, 폭 {width:0.0} m, 양옆 난간. 경사로인 것은 자료 문장(\"경사로\"), 기울기·길이·방향은 추정. 근거: {e.doorBasis}";
+                    return pr;
+                }
+            }
             float gy = Ground(top + dir * 0.5f); int steps = 0; Vector2 foot = top;
             for (int it = 0; it < 4; it++)
             {
@@ -85,7 +121,7 @@ namespace MakeSchool.EditorTools.Generation
         public static Mesh Build(Plan p, Vector3 origin, string name)
         {
             var mb = new MeshBuilder(1) { origin = origin };
-            float bottom = p.footY - 0.5f;
+            float bottom = float.IsNaN(p.bottomY) ? p.footY - 0.5f : p.bottomY;
             void Block(Vector2 a, Vector2 z, float top)
             {
                 // a→z: 깊이 방향, 폭은 그 수직
@@ -96,6 +132,20 @@ namespace MakeSchool.EditorTools.Generation
                 mb.Walls(0, poly, bottom, top);
             }
             Block(p.door, p.door + p.n * p.landing, p.doorY);
+            if (p.ramp)
+            {
+                // 경사진 판: 윗면(참 끝 doorY → 아래 끝 footY), 양옆·아래 끝은 bottom까지 채움
+                Vector2 sd = new Vector2(-p.dir.y, p.dir.x) * (p.width / 2);
+                Vector3 W3(Vector2 q, float y) => new Vector3(q.x, y, q.y);
+                Vector2 a0 = p.top - sd, a1 = p.top + sd, z0 = p.foot - sd, z1 = p.foot + sd;
+                var up = Vector3.Cross(W3(a1, p.doorY) - W3(a0, p.doorY), W3(z0, p.footY) - W3(a0, p.doorY)); if (up.y < 0) up = -up;
+                mb.Quad(0, W3(a0, p.doorY), W3(a1, p.doorY), W3(z1, p.footY), W3(z0, p.footY), up, Vector2.zero, new Vector2(p.width, 0), new Vector2(p.width, p.run), new Vector2(0, p.run));
+                var sn = new Vector3(sd.x, 0, sd.y).normalized;
+                mb.Quad(0, W3(a1, bottom), W3(z1, bottom), W3(z1, p.footY), W3(a1, p.doorY), sn, Vector2.zero, new Vector2(p.run, 0), new Vector2(p.run, 1), new Vector2(0, 1));
+                mb.Quad(0, W3(a0, bottom), W3(z0, bottom), W3(z0, p.footY), W3(a0, p.doorY), -sn, Vector2.zero, new Vector2(p.run, 0), new Vector2(p.run, 1), new Vector2(0, 1));
+                mb.Quad(0, W3(z0, bottom), W3(z1, bottom), W3(z1, p.footY), W3(z0, p.footY), new Vector3(p.dir.x, 0, p.dir.y), Vector2.zero, new Vector2(p.width, 0), new Vector2(p.width, 1), new Vector2(0, 1));
+                return mb.ToMesh(name);
+            }
             for (int i = 0; i < p.steps - 1; i++)
             {
                 Vector2 a = p.top + p.dir * (i * p.tread), z = a + p.dir * p.tread;
@@ -123,7 +173,7 @@ namespace MakeSchool.EditorTools.Generation
                 Vector2 p0 = p.foot + off, p1 = p.top + off;
                 var dir3 = new Vector3(p1.x - p0.x, 0, p1.y - p0.y).normalized;
                 FacadeModules.Place(go.transform, new Vector3(p0.x, p.footY, p0.y) - pivot, Quaternion.LookRotation(Vector3.Cross(dir3, Vector3.up), Vector3.up), FacadeModules.Railing(p.run, p.doorY - p.footY), new[] { railMat },
-                    new MakeSchool.Buildings.FacadeModule { kind = "railing", blockId = p.blockId, floor = "", edge = -1, s = 0, width = p.run, height = dm.railH, basis = $"{(p.entrance >= 100 ? "문 안 실내 단차 계단" : "문 앞 외부 계단")}(추정): 높이 {p.doorY - p.footY:0.0} m, 계단 양옆 난간(가정, 23단계). 치수 추정(임시)" },
+                    new MakeSchool.Buildings.FacadeModule { kind = "railing", blockId = p.blockId, floor = "", edge = -1, s = 0, width = p.run, height = dm.railH, basis = $"{(p.entrance >= 100 ? "문 안 실내 단차 계단" : p.ramp ? "문 앞 외부 경사로" : "문 앞 외부 계단")}(추정): 높이 {p.doorY - p.footY:0.0} m, 계단 양옆 난간(가정, 23단계). 치수 추정(임시)" },
                     $"Railing_{(s > 0 ? "L" : "R")}");
             }
         }

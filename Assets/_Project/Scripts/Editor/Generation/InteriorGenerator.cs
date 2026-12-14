@@ -77,6 +77,8 @@ namespace MakeSchool.EditorTools.Generation
             public HashSet<string> open = new();
             /// <summary>부속 블록(wing·pavilion) 실내. 주 블록 Layout에만 채운다.</summary>
             public List<Layout> annexes = new();
+            /// <summary>31단계: 보조 출입구(주 출입구 말고 층 바닥과 같은 높이의 문). 실내 벽 개구부 + 포털 상자(외관 충돌체 끔). (문 점, 바깥 법선, 층 바닥 Y)</summary>
+            public List<(Vector2 p, Vector2 n, float y)> sideDoors = new();
             public bool annex, hall; public HashSet<int> hallFloors = new();
             /// <summary>이 Layout 벽의 개구부 (층 인덱스는 이 Layout 기준). n = 이 Layout 밖으로 향하는 방향. owner면 문턱 바닥을 이 쪽에서 만든다.</summary>
             public List<Opening> openings = new();
@@ -288,6 +290,23 @@ namespace MakeSchool.EditorTools.Generation
                 L.entranceSide = Mathf.Abs(Vector2.Dot(L.entranceOut, L.v)) > 0.7f ? (Vector2.Dot(L.entranceOut, L.v) > 0 ? 1 : -1) : 0; // 0 = 장축 끝
                 L.notes.Add($"출입구 ({best.e.DoorPoint.x:0.0}, {best.e.DoorPoint.y:0.0}) → {L.floorNames[best.f]}층" + (FloorIndex(L, best.e.floor) >= 0 ? $" (데이터의 문 층 {best.e.floor}, {best.e.floorConf})" : " (지면과 가장 가까운 층)") + (best.e.IsCandidate ? " — **후보(candidate) 출입구**" : "") + (float.IsNaN(best.e.groundY) ? " — 지면값 없음" : "") + (best.e.HasDoor ? $" — **문 위치는 door_***: 출입구 점 ({best.e.pos.x:0.0}, {best.e.pos.y:0.0})에서 벽 위 문 ({best.e.doorPos.x:0.0}, {best.e.doorPos.y:0.0}) {best.e.doorFloor} Y {best.e.doorFloorY:0.00} ({best.e.doorConf})" : ""));
                 if (best.d > 0.35f) L.notes.Add($"출입구 지면 {best.g:0.00}과 그 층({L.floorNames[best.f]}) 바닥 {L.levels[best.f]:0.00}의 차 {best.d:0.00} m (확인 필요)");
+                // 31단계: 다른 출입구도 문 층 바닥과 0.35 m 안이면 보조 출입구로 실내와 잇는다(개구부 + 포털 상자). 원통·연결 통로는 제외
+                foreach (var o in cands.Where(x => x.e != best.e && x.d <= 0.35f && !x.round && x.via == null))
+                {
+                    var X = o.chain != null ? o.start : L; int fx = o.chain != null ? X.levels.FindIndex(y => Mathf.Abs(y - L.levels[o.f]) < 0.05f) : o.f;
+                    if (fx < 0) continue;
+                    var others = L.annexes.Where(x => x != X).Select(x => x.outline).Append(L.outline).Where(ol => ol != X.outline).ToList();
+                    var free = Enumerable.Range(0, X.outline.Count).Where(i => { Vector2 a = X.outline[i], b2 = X.outline[(i + 1) % X.outline.Count]; var mm = (a + b2) / 2 + Polygon2D.OutwardNormal(a, b2) * 0.3f; return !others.Any(ol => Polygon2D.Contains(ol, mm)); }).ToList();
+                    if (free.Count == 0) continue;
+                    int xi = free.OrderBy(i => DistOnEdge(X.outline[i], X.outline[(i + 1) % X.outline.Count], o.e.DoorPoint, c.entranceW / 2 + c.lining + 0.3f)).First();
+                    var dp = ClosestOnEdges(new List<Vector2> { X.outline[xi], X.outline[(xi + 1) % X.outline.Count] }, o.e.DoorPoint, c.entranceW / 2 + c.lining + 0.3f, open: true);
+                    var dn = Polygon2D.OutwardNormal(X.outline[xi], X.outline[(xi + 1) % X.outline.Count]);
+                    if ((dp - o.e.DoorPoint).magnitude > 2.5f) { L.notes.Add($"보조 출입구 ({o.e.DoorPoint.x:0.0}, {o.e.DoorPoint.y:0.0}): 실내 벽까지 {(dp - o.e.DoorPoint).magnitude:0.0} m로 멀어 잇지 않음"); continue; }
+                    X.openings.Add(new Opening { floor = fx, c = dp, n = dn, w = c.entranceW, h = c.entranceH, to = "출입구" });
+                    if (X != L) X.hallFloors.Add(fx); if (o.chain != null) foreach (var oc in o.chain) if (oc.other != L) oc.other.hallFloors.Add(oc.otherFloor);
+                    X.sideDoors.Add((dp, dn, X.levels[fx]));
+                    L.notes.Add($"**보조 출입구(31단계)**: ({o.e.DoorPoint.x:0.0}, {o.e.DoorPoint.y:0.0}) → {X.main.id} {X.floorNames[fx]}층(바닥 {X.levels[fx]:0.00}, 문 바닥 {o.g:0.00}) 실내 벽 개구부·포털 상자로 연결" + (X != L ? ", 그 층은 홀(가정)" : ""));
+                }
             }
             else L.notes.Add("출입구 미확보 → 진입 장치·보행 테스트 없음");
             if (L.round != null) PlanRound(L, c);
@@ -713,6 +732,8 @@ namespace MakeSchool.EditorTools.Generation
             foreach (var A in L.annexes) { portal.bottomY = Mathf.Min(portal.bottomY, A.levels[0]); portal.topY = Mathf.Max(portal.topY, A.levels[^1]); }
             foreach (var X in L.annexes.Prepend(L).Where(x => x.bridgeFloor >= 0))
                 portal.extraBoxes.Add(new Bounds(new Vector3(X.bridgeDoor.x + X.bridgeOut.x * 0.8f, X.levels[X.bridgeFloor] + 1.3f, X.bridgeDoor.y + X.bridgeOut.y * 0.8f), new Vector3(4f, 2.8f, 4f)));
+            foreach (var X in L.annexes.Prepend(L)) foreach (var sd in X.sideDoors) // 31단계 보조 출입구
+                portal.extraBoxes.Add(new Bounds(new Vector3(sd.p.x + sd.n.x * 0.8f, sd.y + 1.3f, sd.p.y + sd.n.y * 0.8f), new Vector3(4f, 2.8f, 4f)));
             if (L.entrance != default)
             {
                 float ly = L.levels[L.lobbyFloor];
