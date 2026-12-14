@@ -195,7 +195,7 @@ namespace MakeSchool.EditorTools.Generation
             // 주 블록에서 2.5 m 넘게 떨어진 출입구는, 같은 1층 바닥의 다른 블록(원통·별동 등) 벽에 있고 거기서 주 블록 가장 가까운 점까지 곧은 길이
             // 그 블록과 주 블록 안으로만 지나가면 "연결 통로(가정)"로 잇는다. 통로 폭은 복도 폭.
             var cands = new List<(EntranceSpec e, int f, float d, float g, Vector2 door, BlockSpec via, List<Opening> chain, Layout start, bool round)>();
-            foreach (var e in b.entrances.Where(e => !e.IsCandidate || FloorIndex(L, e.floor) >= 0))
+            foreach (var e in b.entrances.Where(e => (!e.IsCandidate || FloorIndex(L, e.floor) >= 0) && !e.IsVehicle))
             {
                 // door_*(P0)가 있으면 벽 위 문 점·문 층·문 바닥 높이를 쓴다(문 앞 외부 계단(추정)으로 지면에서 올라옴)
                 var ep = e.DoorPoint; string efl = e.HasDoor && !string.IsNullOrEmpty(e.doorFloor) ? e.doorFloor : e.floor; float eg = e.HasDoor && !float.IsNaN(e.doorFloorY) ? e.doorFloorY : e.groundY;

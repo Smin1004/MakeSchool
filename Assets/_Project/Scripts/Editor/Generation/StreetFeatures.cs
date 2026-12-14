@@ -17,7 +17,7 @@ namespace MakeSchool.EditorTools.Generation
     {
         public const string Json = ProjectPaths.Data + "/streetview_features.json";
         // 추정 치수
-        public const float ParapetT = 0.3f, ParapetH = 1.0f, RampWallH = 1.0f, MottoTopAboveGround = 7.5f;
+        public const float ParapetT = 0.35f, ParapetH = 1.1f, HandrailUp = 0.08f, RampWallH = 1.0f, MottoTopAboveGround = 7.5f;
 
         public static Material Granite => GreyboxMaterials.Get("StairGranite", new Color(0.70f, 0.69f, 0.66f), 0.25f, kind: "stone");
         public static Material WhiteStone => GreyboxMaterials.Get("WhiteStone", new Color(0.86f, 0.85f, 0.82f), 0.2f, kind: "stone");
@@ -80,7 +80,7 @@ namespace MakeSchool.EditorTools.Generation
         public static void Build(Transform root, CampusModel m, TerrainModel t, List<Mesh> meshes, List<string> log)
         {
             Reset();
-            var mb = new MeshBuilder(3); // 0 흰 석재 측벽, 1 베이지 석재 난간벽, 2 흰 매스
+            var mb = new MeshBuilder(4); // 0 흰 석재 측벽, 1 베이지 석재 난간벽, 2 흰 매스, 3 손잡이 금속
             int parapets = 0;
             // 1) 계단 측벽: 디딤판 바깥 옆에 두께 0.3 m, 위 = 디딤 경사선 + 1.0 m(추정), 아래 = 주변 지형 - 0.3 m
             foreach (var s in t.stairs.Where(s => s.parapet))
@@ -90,6 +90,13 @@ namespace MakeSchool.EditorTools.Generation
                     Vector2 a = s.a + s.na * e, b = s.b + s.nb * e, nrm = (s.na * e).normalized;
                     float ga = Mathf.Min(t.Height(a.x, a.y), Mathf.Min(s.ya, s.yb)) - 0.3f, gb = Mathf.Min(t.Height(b.x, b.y), Mathf.Min(s.ya, s.yb)) - 0.3f;
                     Wall(mb, 0, a, b, nrm, ParapetT, ga, gb, s.ya + ParapetH, s.yb + ParapetH);
+                    // 손잡이(관측: 거리뷰 2, 벽 위에 얹힌 금속 손잡이): 벽 윗면 가운데 위 0.08 m, 1.5 m마다 받침
+                    Vector2 ha = a + nrm * ParapetT / 2, hb = b + nrm * ParapetT / 2; float hl = (hb - ha).magnitude;
+                    var hq = Quaternion.LookRotation(new Vector3(hb.x - ha.x, s.yb - s.ya, hb.y - ha.y));
+                    var hm = (V(ha, s.ya) + V(hb, s.yb)) / 2 + Vector3.up * (ParapetH + HandrailUp);
+                    mb.Box(3, hm, new Vector3(0.05f, 0.05f, new Vector3(hb.x - ha.x, s.yb - s.ya, hb.y - ha.y).magnitude), hq);
+                    int nb = Mathf.Max(1, Mathf.RoundToInt(hl / 1.5f));
+                    for (int j = 0; j <= nb; j++) { var bp = Vector3.Lerp(V(ha, s.ya), V(hb, s.yb), (float)j / nb) + Vector3.up * (ParapetH + HandrailUp / 2); mb.Box(3, bp, new Vector3(0.03f, HandrailUp, 0.03f), Quaternion.identity); }
                     parapets++;
                 }
             }
@@ -144,8 +151,8 @@ namespace MakeSchool.EditorTools.Generation
                 masses++;
                 log.Add($"거리뷰 매스 {(string)o["id"]}: 위치 P0(±3 m), 바닥 {y0:0.0} ~ 위 {top:0.0}(지면 + {MottoTopAboveGround} m, 추정), 흰 석재(관측: 사용자 제공 거리뷰 2). 대계단과 겹친 꼭짓점은 계단 옆면 밖으로 옮김");
             }
-            // 4) 작은 요소(모두 위치 P0 ±3~5 m, 형태 관측(사용자 제공 거리뷰), 치수 추정): 금속 0, 짙은 개구부 1, 유리 2, 회색 돌 3
-            var sm = new MeshBuilder(4); var notes = new List<string>();
+            // 4) 작은 요소(모두 위치 P0 ±3~5 m, 형태 관측(사용자 제공 거리뷰), 치수 추정): 금속 0, 짙은 개구부 1, 유리 2, 회색 돌 3, 노란 띠 4, 무광 스테인리스 5, 짙은 남색 판 6
+            var sm = new MeshBuilder(7); var notes = new List<string>();
             Vector3 G(Vector2 p, float dy = 0) => new(p.x, t.SurfaceHeight(p.x, p.y) + dy, p.y);
             foreach (JObject o in Items.Where(o => o["located"]?.Value<bool>() == true))
             {
@@ -154,21 +161,24 @@ namespace MakeSchool.EditorTools.Generation
                 {
                     case "parking_entrance":
                     {
-                        // 가장 가까운 건물 블록 변에 붙인 짙은 개구부(폭 6 m, 높이 2.6 m) + 위 간판 띠(OUT · 지하주차장 · IN) + 차단기
+                        // 가장 가까운 건물 블록 변에 붙인 차량 개구부(폭 6 m, 높이 2.3 m = 간판의 높이 제한, 추정) + 위 간판 띠(OUT · 지하주차장 · IN) + 차단기 + 입구 노란 턱
                         if (!NearestWall(m, pts[0], out var wa, out var wb, out var wn)) break;
                         Vector2 c = ClosestOn(pts[0], wa, wb), d = (wb - wa).normalized;
                         // 위치 오차(±3 m) 안에서 벽을 따라 옮겨 기존 출입문(폭 6 m 개구부 + 0.5 m)과 겹치지 않게
-                        var doors = m.buildings.SelectMany(b => b.entrances).Where(e => e.HasDoor).Select(e => e.doorPos).ToList();
+                        var doors = m.buildings.SelectMany(b => b.entrances).Where(e => e.HasDoor && !e.IsVehicle).Select(e => e.doorPos).ToList();
                         bool Clear(Vector2 q) => doors.All(dp => Mathf.Abs(Vector2.Dot(dp - q, d)) > 3.5f || Polygon2D.DistanceToSegment(dp, wa, wb) > 1.5f);
                         foreach (float sh in new[] { 0f, 1f, -1f, 2f, -2f, 3f, -3f, 4f, -4f }) { var q = ClosestOn(c + d * sh, wa, wb); if (Clear(q)) { c = q; break; } }
                         float y0 = t.SurfaceHeight(c.x, c.y);
                         Vector2 f = c + wn * 0.03f;
-                        Panel(sm, 1, f, d, wn, 6f, y0, y0 + 2.6f);
-                        Panel(sm, 1, f + wn * 0.01f, d, wn, 6.4f, y0 + 2.7f, y0 + 3.3f);
-                        Label(root, "OUT      지하주차장 2.3m      IN", new Vector3(f.x + wn.x * 0.03f, y0 + 3.0f, f.y + wn.y * 0.03f), wn, Color.white, 0.035f, id);
+                        Panel(sm, 1, f, d, wn, 6f, y0 - 0.1f, y0 + 2.3f);
+                        // 개구부 테두리(짙은 금속 틀 0.15 m)와 안쪽으로 내려가는 듯한 어두운 바닥 띠
+                        foreach (float e in new[] { -1f, 1f }) { var jc = f + d * e * 3.07f + wn * 0.05f; sm.Box(0, new Vector3(jc.x, y0 + 1.15f, jc.y), new Vector3(0.15f, 2.5f, 0.1f), Quaternion.LookRotation(new Vector3(d.x, 0, d.y))); }
+                        Panel(sm, 1, f + wn * 0.01f, d, wn, 6.4f, y0 + 2.35f, y0 + 2.95f);
+                        Label(root, "OUT      지하주차장 2.3m      IN", new Vector3(f.x + wn.x * 0.03f, y0 + 2.65f, f.y + wn.y * 0.03f), wn, Color.white, 0.035f, id);
+                        var hump = c + wn * 0.6f; sm.Box(4, new Vector3(hump.x, t.SurfaceHeight(hump.x, hump.y) + 0.03f, hump.y), new Vector3(0.35f, 0.08f, 6f), Quaternion.LookRotation(new Vector3(d.x, 0, d.y)));
                         Vector2 bp = c + wn * 1.2f + d * 1.5f; sm.Box(0, new Vector3(bp.x, y0 + 0.5f, bp.y), new Vector3(0.25f, 1.0f, 0.25f), Quaternion.LookRotation(new Vector3(d.x, 0, d.y)));
                         Vector2 arm = bp - d * 1.4f; sm.Box(0, new Vector3(arm.x, y0 + 0.95f, arm.y), new Vector3(0.06f, 0.06f, 2.8f), Quaternion.LookRotation(new Vector3(d.x, 0, d.y)));
-                        notes.Add($"{id}: 흥학관 벽 개구부(폭 6 m·높이 2.6 m, 추정) + 간판 + 차단기");
+                        notes.Add($"{id}: 흥학관 벽 차량 개구부(폭 6 m·높이 2.3 m, 추정, 같은 자리 출입구 use=차량이라 보행 문 없음) + 간판 + 차단기 + 노란 턱");
                         break;
                     }
                     case "gate_frame":
@@ -186,7 +196,7 @@ namespace MakeSchool.EditorTools.Generation
                     }
                     case "railing":
                     {
-                        // U자 볼라드형 금속 난간: 1.5 m마다 기둥 2개(0.6 m 간격) + 윗대, 높이 0.9 m(추정)
+                        // U자 볼라드형 난간(관측: 거리뷰 4, 무광 스테인리스 + 짙은 남색 "서일대학교" 판): 1.5 m마다 기둥 2개(0.6 m 간격) + 윗대, 높이 0.8 m(추정), 판은 하나 걸러
                         int n = 0;
                         for (int i = 0; i + 1 < pts.Count; i++)
                         {
@@ -194,11 +204,13 @@ namespace MakeSchool.EditorTools.Generation
                             for (int j = 0; j <= k; j++)
                             {
                                 Vector2 c = Vector2.Lerp(a, b, (float)j / k);
-                                foreach (float e in new[] { -0.3f, 0.3f }) sm.Box(0, G(c + d * e, 0.45f), new Vector3(0.06f, 0.9f, 0.06f), q);
-                                sm.Box(0, G(c, 0.9f), new Vector3(0.06f, 0.06f, 0.66f), q); n++;
+                                foreach (float e in new[] { -0.3f, 0.3f }) sm.Box(5, G(c + d * e, 0.39f), new Vector3(0.06f, 0.78f, 0.06f), q);
+                                sm.Box(5, G(c, 0.78f), new Vector3(0.06f, 0.06f, 0.66f), q);
+                                if (n % 2 == 0) sm.Box(6, G(c, 0.45f), new Vector3(0.012f, 0.22f, 0.5f), q);
+                                n++;
                             }
                         }
-                        notes.Add($"{id}: U자 금속 난간 {n}개(추정 간격 1.5 m)");
+                        notes.Add($"{id}: U자 스테인리스 난간 {n}개(높이 0.8 m·간격 1.5 m 추정, 남색 판은 하나 걸러, 글자 생략)");
                         break;
                     }
                     case "monument":
@@ -226,7 +238,7 @@ namespace MakeSchool.EditorTools.Generation
                 var mesh2 = sm.ToMesh("StreetSmallFeatures"); meshes.Add(mesh2);
                 var go2 = new GameObject("StreetSmallFeatures"); go2.transform.SetParent(root, false);
                 go2.AddComponent<MeshFilter>().sharedMesh = mesh2;
-                go2.AddComponent<MeshRenderer>().sharedMaterials = new[] { GreyboxMaterials.Get("Railing", FacadeConfig.DefaultFrame, 0.3f), GreyboxMaterials.Get("DarkOpening", new Color(0.08f, 0.08f, 0.09f), 0.05f), GreyboxMaterials.Get("Glass", new Color(0.25f, 0.32f, 0.36f), 0.85f), GreyboxMaterials.Get("MemorialStone", new Color(0.55f, 0.55f, 0.53f), 0.2f, kind: "stone") };
+                go2.AddComponent<MeshRenderer>().sharedMaterials = new[] { GreyboxMaterials.Get("Railing", FacadeConfig.DefaultFrame, 0.3f), GreyboxMaterials.Get("DarkOpening", new Color(0.08f, 0.08f, 0.09f), 0.05f), GreyboxMaterials.Get("Glass", new Color(0.25f, 0.32f, 0.36f), 0.85f), GreyboxMaterials.Get("MemorialStone", new Color(0.55f, 0.55f, 0.53f), 0.2f, kind: "stone"), GreyboxMaterials.Get("HumpYellow", new Color(0.85f, 0.70f, 0.10f), 0.2f), GreyboxMaterials.Get("BrushedSteel", new Color(0.72f, 0.73f, 0.74f), 0.55f, kind: "metal_panel"), GreyboxMaterials.Get("NavyPlate", new Color(0.09f, 0.13f, 0.30f), 0.3f) };
                 go2.AddComponent<MeshCollider>().sharedMesh = mesh2;
                 GameObjectUtility.SetStaticEditorFlags(go2, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
             }
@@ -235,7 +247,7 @@ namespace MakeSchool.EditorTools.Generation
             {
                 var mesh = mb.ToMesh("StreetParapets"); meshes.Add(mesh);
                 var go = new GameObject("StreetParapets"); go.transform.SetParent(root, false);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh; go.AddComponent<MeshRenderer>().sharedMaterials = new[] { WhiteStone, BeigeStone, WhiteStone };
+                go.AddComponent<MeshFilter>().sharedMesh = mesh; go.AddComponent<MeshRenderer>().sharedMaterials = new[] { WhiteStone, BeigeStone, WhiteStone, GreyboxMaterials.Get("BrushedSteel", new Color(0.72f, 0.73f, 0.74f), 0.55f, kind: "metal_panel") };
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
             }

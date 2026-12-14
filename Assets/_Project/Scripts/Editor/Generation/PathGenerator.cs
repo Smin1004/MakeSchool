@@ -82,6 +82,7 @@ namespace MakeSchool.EditorTools.Generation
             {
                 float rise = g.Max(s => Mathf.Max(s.ya, s.yb)) - g.Min(s => Mathf.Min(s.ya, s.yb));
                 if (rise <= 0.05f) continue;
+                if (g.Any(s => s.parapet)) continue; // 28단계: 난간벽 계단(대계단 등)은 석재 측벽 위 손잡이(StreetFeatures)만, 얇은 금속 난간 없음
                 railStairs++; int si = 0;
                 foreach (var s in g)
                 {
@@ -119,6 +120,7 @@ namespace MakeSchool.EditorTools.Generation
                     }
             log.Add($"경사로(28단계): {t.ramps.Count}곳({string.Join(", ", t.ramps.Select(r => r.id))}), 난간 {rampRails}개. 경사로는 관측 지형을 그대로 걷는 면으로 둠");
             StreetFeatures.Build(root.transform, model, t, meshes, log);
+            TerraceBridge.Build(root.transform, model, t, meshes, log);
 
             BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
             AssetDatabase.SaveAssets();

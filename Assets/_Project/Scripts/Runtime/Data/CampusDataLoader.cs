@@ -73,7 +73,7 @@ namespace MakeSchool.Data
                 {
                     pos = new Vector2(F(e, "x"), F(e, "z")),
                     groundY = Y(e, m, new[] { "ground_y", "y" }, new[] { "ground_elev_m", "elev_m" }),
-                    source = S(e, "source"), conf = S(e, "conf"), note = S(e, "note"), status = S(e, "status"), floor = S(e, "floor"), floorConf = S(e, "floor_conf"),
+                    source = S(e, "source"), conf = S(e, "conf"), note = S(e, "note"), status = S(e, "status"), use = S(e, "use") ?? "", floor = S(e, "floor"), floorConf = S(e, "floor_conf"),
                     doorBlock = S(e, "door_block_id"), doorFloor = S(e, "door_floor"), doorBasis = S(e, "door_basis"), doorConf = S(e, "door_conf"), doorNote = S(e, "door_note"),
                     doorEdge = e["door_edge"] != null ? (int)e["door_edge"] : -1,
                     doorPos = e["door_x"] != null ? new Vector2(F(e, "door_x"), F(e, "door_z")) : default,
@@ -185,7 +185,7 @@ namespace MakeSchool.Data
             foreach (JObject r in Arr(o, "recess_bands"))
             {
                 float inset = F(r, "inset_m");
-                var band = new RecessBand { y0 = F(r, "y0") + m.yCorrection, y1 = F(r, "y1") + m.yCorrection, inset = float.IsNaN(inset) ? -1 : inset, conf = S(r, "conf"), source = S(r, "source") };
+                var band = new RecessBand { y0 = F(r, "y0") + m.yCorrection, y1 = F(r, "y1") + m.yCorrection, inset = float.IsNaN(inset) ? -1 : inset, conf = S(r, "conf"), source = S(r, "source"), use = S(r, "use") ?? "", openEdges = S(r, "open_edges") ?? "" };
                 foreach (JObject e in Arr(r, "edges"))
                     band.edges.Add(new RecessBand.EdgeRef { label = S(e, "edge"), a = new Vector2(F(e, "x0"), F(e, "z0")), b = new Vector2(F(e, "x1"), F(e, "z1")) });
                 k.recessBands.Add(band);

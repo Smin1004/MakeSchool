@@ -10,6 +10,7 @@ namespace MakeSchool.EditorTools.Generation
         static JObject Read() => JObject.Parse(File.ReadAllText(Path.Combine(ProjectPaths.RepoRoot, ProjectPaths.ShapeDefaultsJson)));
         public static float RingThickness => Read()["ring_thickness_m"].Value<float>();
         public static float RecessInset => Read()["recess_inset_m"].Value<float>();
+        public static float TerraceInset => Read()["terrace_inset_m"].Value<float>();
 
         /// <summary>고리 안쪽 반지름. 미확보면 바깥 반지름 − 임시 두께.</summary>
         public static float InnerRadius(BlockSpec k) => k.innerRadius > 0 ? k.innerRadius : UnityEngine.Mathf.Max(k.radius - RingThickness, k.radius * 0.1f);

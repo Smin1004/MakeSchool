@@ -141,7 +141,7 @@ namespace MakeSchool.Data
     [Serializable]
     public class RecessBand
     {
-        public float y0, y1, inset = -1; public string conf, source;
+        public float y0, y1, inset = -1; public string conf, source, use = "", openEdges = "";
         public List<EdgeRef> edges = new();
         [Serializable] public class EdgeRef { public string label; public Vector2 a, b; }
     }
@@ -156,6 +156,9 @@ namespace MakeSchool.Data
         public string floor, floorConf;
         /// <summary>후보 출입구: 마커만 만들고 지형 제어점·보행 목적지로 쓰지 않는다.</summary>
         public bool IsCandidate => status == "candidate";
+        /// <summary>28단계: 차량 출입구(P0 use에 "차량", 예: 지하주차장). 보행 문·실내 진입에 쓰지 않는다.</summary>
+        public string use = "";
+        public bool IsVehicle => use != null && use.Contains("차량");
         /// <summary>벽에서 떨어진 출입구의 실제 문(P0 door_*): 문이 있는 블록, 벽 위 점, 문 층과 그 바닥 높이, 출입구 지면에서 오르는 높이. 없으면 doorBlock = null.</summary>
         public string doorBlock, doorFloor, doorBasis, doorConf, doorNote; public int doorEdge = -1; public Vector2 doorPos; public float doorFloorY = float.NaN, doorRise = float.NaN;
         public bool HasDoor => !string.IsNullOrEmpty(doorBlock);
