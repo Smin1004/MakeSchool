@@ -933,3 +933,11 @@ unity command script eval --project-path <프로젝트 경로> 'MakeSchool.Edito
   - CampusWalkTests.WalksFromGateToEveryTarget가 양방향: 40경로 모두 정방향(정문 → 목적지)과 역방향(목적지 → 정문, 정문 높이 ±0.5 m)이 통과해야 함. 표는 Docs/P1/walk_test.md.
   - CampusWalkTests.WalksTerraceBridgePlaygroundBothWays(새): 호천관 4층 복도 → 브리지 → 테라스 북쪽·서쪽 띠 → 끝 계단 → 운동장 → 정문(지상), 그리고 거꾸로. 테라스 위 높이 ±0.4 m.
 - 캡처(전후): Docs/P1/screenshots/fp_oneway_before_from_playground.png · fp_oneway_after_from_playground.png(운동장 단에서 테라스 끝), fp_oneway_before_from_terrace.png · fp_oneway_after_from_terrace.png. "전"은 HEAD d4c03a9의 길 프리팹으로 같은 시점에서 찍음.
+
+### 32단계 3부: 건물 이름 잘 보이게 (사용자 지시)
+- 외벽 간판(BuildingSigns): 자리는 그대로 signage.json(공식 사진 관찰). 크기·색 규칙만 바꿈(값은 signage_defaults.json, 모두 추정).
+  - 글자 높이 1.0 → 1.8 m(추정). 벽 폭(양 끝 여유 포함)에 안 들어가면 letter_h_min_m 1.0 m까지 줄임. 지금 누리관(#77 변 6.3 m)만 1.08 m로 줄어듦.
+  - 대비 기준 2:1 → 4.5:1(WCAG AA). 모자라면 밝은 #F4F4F1과 짙은 #1B1E23 중 그 벽과 대비가 큰 쪽(추정). 글자 두께 0.04 → 0.06 m.
+- 화면 위 건물 이름 HUD는 4부(ExplorationHUD 한 파일이라 같이 커밋).
+- 캡처: Docs/P1/screenshots/sign_*.png(8동). 세종관 글자는 커져서 위층 창 띠에 걸침(자리는 자료값 그대로).
+- 같은 커밋의 건물 외관 프리팹·메시에는 2부의 난간 BoxCollider도 들어 있음(같은 생성에서 나옴).
