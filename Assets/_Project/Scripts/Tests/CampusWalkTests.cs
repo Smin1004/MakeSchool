@@ -144,38 +144,66 @@ namespace MakeSchool.Tests
         [System.Serializable] class SvItem { public string id; public SvPt[] points; public float north_floor_y, south_floor_y; }
         [System.Serializable] class SvFile { public SvItem[] items; }
 
-        /// <summary>28단계: 호천관 4층 쪽 브리지 끝 → 브리지 → 흥학관 테라스(서쪽으로 10 m). 호천관 실내 문은 아직 없어 브리지 북쪽 끝 안에서 출발.</summary>
-        [UnityTest, Timeout(120000)]
+        [System.Serializable] class BridgeRoute { public string code, floor; public Vector3 corridor, door; }
+
+        /// <summary>28단계: 호천관 4층 복도 → 브리지 문(열기) → 브리지 → 흥학관 테라스(서쪽으로 10 m). 경로 점은 InteriorGenerator.BridgeDoor가 쓴 bridge_route.json.</summary>
+        [UnityTest, Timeout(180000)]
         public IEnumerator WalksAcrossBridgeToTerrace()
         {
             var f = JsonUtility.FromJson<SvFile>(File.ReadAllText("Assets/_Project/Data/streetview_features.json"));
             var br = System.Array.Find(f.items, i => i.id == "feature/glass_bridge");
             if (br == null) Assert.Ignore("feature/glass_bridge 없음");
+            const string RouteFile = "Assets/_Project/Data/bridge_route.json";
+            Assert.IsTrue(File.Exists(RouteFile), "bridge_route.json 없음: 브리지 문이 호천관 실내에 생기지 않음(전체 재생성 로그의 브리지 문 줄 확인)");
+            var r = JsonUtility.FromJson<BridgeRoute>(File.ReadAllText(RouteFile));
             yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(Scene,
                 new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
             yield return null;
             foreach (var st in Object.FindObjectsByType<MakeSchool.Interiors.InteriorStreamer>(FindObjectsSortMode.None)) st.enabled = false;
+            string isc = $"Assets/_Project/Scenes/Interiors/Interior_{r.code}.unity";
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(isc, new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Additive));
+            for (int k = 0; k < 120 && !UnityEngine.SceneManagement.SceneManager.GetSceneByPath(isc).isLoaded; k++) yield return null;
+            yield return null;
             var fp = Object.FindFirstObjectByType<FirstPersonController>(); fp.enabled = false;
+            var portal = Object.FindObjectsByType<MakeSchool.Interiors.InteriorPortal>(FindObjectsSortMode.None).First(x => x.exteriorName == r.code + "_Exterior"); portal.enabled = false;
             var cc = fp.GetComponent<CharacterController>();
+            cc.enabled = false; fp.transform.position = r.corridor + Vector3.up * 0.1f; cc.enabled = true;
+            Physics.SyncTransforms(); portal.Tick(fp.transform.position);
             Vector2 a = new(br.points[0].x, br.points[0].z), b = new(br.points[1].x, br.points[1].z);
             if (a.y < b.y) (a, b) = (b, a); // a = 북쪽(호천관)
-            Vector2 d = (b - a).normalized;
-            var start = a + d * 1.2f;
-            cc.enabled = false; fp.transform.position = new Vector3(start.x, br.north_floor_y + 0.2f, start.y); cc.enabled = true;
-            Physics.SyncTransforms();
-            // 브리지 남쪽 끝 너머 1.5 m(테라스 위), 그다음 테라스를 따라 서쪽 10 m
-            var p1 = b + d * 1.5f; var p2 = p1 + new Vector2(-10f, 0.9f);
-            foreach (var t in new[] { p1, p2 })
+            Vector2 d = (b - a).normalized, door = new(r.door.x, r.door.z);
+            IEnumerator Walk(Vector2 t, string what, float expectY, float tol)
             {
                 float time = 0;
                 while (new Vector2(t.x - fp.transform.position.x, t.y - fp.transform.position.z).magnitude > 0.2f && time < 30f)
                 {
                     fp.transform.rotation = Quaternion.LookRotation(new Vector3(t.x - fp.transform.position.x, 0, t.y - fp.transform.position.z));
-                    fp.Step(new Vector2(0, 1), false, false, 1f / 60f); time += 1f / 60f;
+                    fp.Step(new Vector2(0, 1), false, false, 1f / 60f); time += 1f / 60f; portal.Tick(fp.transform.position);
                 }
-                Assert.Less(time, 30f, $"브리지·테라스에서 막힘: {fp.transform.position} → ({t.x:0.0}, {t.y:0.0})");
-                Assert.AreEqual(br.south_floor_y, fp.transform.position.y, 0.4f, $"테라스 높이가 아님: {fp.transform.position}");
+                if (time >= 30f)
+                {
+                    var fwd = new Vector3(t.x - fp.transform.position.x, 0, t.y - fp.transform.position.z).normalized;
+                    var near = Physics.OverlapSphere(fp.transform.position + Vector3.up * 0.9f + fwd * 0.45f, 0.5f).Where(c => c.transform != fp.transform).Select(c => $"{c.transform.parent?.name}/{c.name}({c.GetType().Name})");
+                    Assert.Fail($"{what}에서 막힘: {fp.transform.position} → ({t.x:0.0}, {t.y:0.0}); 앞 충돌체: {string.Join(", ", near)}");
+                }
+                Assert.AreEqual(expectY, fp.transform.position.y, tol, $"{what} 높이: {fp.transform.position}");
+                yield return null;
             }
+            // 문 안쪽 1.2 m까지 → 문 열기(가까운 여닫이 두 짝) → 브리지
+            var inDoor = door - d * 1.2f; // 벽 법선 ≈ 브리지 축(북→남)
+            yield return Walk(inDoor, "호천관 4층 복도에서 브리지 문 앞", r.door.y, 0.3f);
+            var leaves = Object.FindObjectsByType<MakeSchool.Interiors.InteriorDoor>(FindObjectsSortMode.None).Where(x => x.name.StartsWith("BridgeDoor_") && new Vector2(x.transform.position.x - door.x, x.transform.position.z - door.y).magnitude < 2f && Mathf.Abs(x.transform.position.y - r.door.y) < 0.5f).ToList();
+            // 실내 씬이 첫 프레임에 스트리머로도 한 번 로드될 수 있어 같은 문이 두 벌일 수 있음 → 찾은 짝을 모두 연다
+            Assert.IsTrue(leaves.Count >= 2 && leaves.Count % 2 == 0, $"브리지 문 두 짝(찾은 수 {leaves.Count})");
+            foreach (var l in leaves) l.Toggle();
+            for (int k = 0; k < 1200 && leaves.Any(l => l.CurrentAngle < 85f); k++) yield return null; // 다 열릴 때까지(프레임 시간에 따라 다름)
+            Assert.IsTrue(leaves.All(l => l.CurrentAngle >= 85f), "브리지 문이 다 열리지 않음");
+            Physics.SyncTransforms();
+            yield return Walk(door + d * 1.6f, "브리지 문 밖(열린 문짝 사이로 곧장)", br.north_floor_y, 0.3f);
+            yield return Walk(a + d * 3f, "브리지 북쪽", br.north_floor_y, 0.3f);
+            var p1 = b + d * 1.5f; var p2 = p1 + new Vector2(-10f, 0.9f);
+            yield return Walk(p1, "브리지 남쪽 끝 너머 테라스", br.south_floor_y, 0.4f);
+            yield return Walk(p2, "테라스 서쪽", br.south_floor_y, 0.4f);
         }
     }
 }
