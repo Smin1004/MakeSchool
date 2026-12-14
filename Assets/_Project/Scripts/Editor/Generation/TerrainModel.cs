@@ -93,6 +93,7 @@ namespace MakeSchool.EditorTools.Generation
         /// <summary>단 덮개 아래로 지형 메시를 내리는 깊이 (z-fighting 방지).</summary>
         public const float UnderCap = 0.05f;
         /// <summary>계단 경사선 아래로 지형을 내리는 깊이. 경사가 바뀌는 이음매에서 1 m 격자가 곧게 이어지며 올라오는 양(대계단 약 0.13 m)보다 크게.</summary>
+        public const int DispSmoothPasses = 4; // 33단계 옮김 고르기 횟수(3×3 평균, 추정)
         public const float UnderStair = 0.2f, GateMaxShift = 1.0f; // GateMaxShift: 28단계 보도 무늬 자리 평면 최대 옮김(추정)
 
         public static TerrainModel Build(CampusModel m, string platformsJson, string pathsJson = null)
@@ -453,7 +454,7 @@ namespace MakeSchool.EditorTools.Generation
             // 28단계 12부(브레인): 캠퍼스 안 모든 포장·도로 피복에 완만한 면. 포장 피복(ground_cover "포장") 외곽선과 캠퍼스 경계
             var pavedCover = m.groundCover.Where(g => g.cover == "포장" && g.outline.Count >= 3).Select(g => g.outline).ToList();
             var campusPoly = campus?.footprint;
-            var cov = new float[n];
+            var cov = new float[n]; var computed = new bool[n];
             int[] grp = null;
             if (stepWalls.Count > 0) { grp = new int[n]; for (int i = 0; i < n; i++) grp[i] = StepGroup(new Vector2(_px0 + i % _pnx, _pz0 + i / _pnx)); }
             for (int iz = 0; iz < _pnz; iz++)
@@ -474,7 +475,7 @@ namespace MakeSchool.EditorTools.Generation
                     bool covHere = inCampus && pavedCover.Any(o => Polygon2D.Contains(o, p));
                     if (inCampus && (covHere || edge <= 0)) cov[i] = 1;
                     if (edge > reach + 2 * paths.smoothR && bd > 5f && !covHere) { raw[i] = 0; valid[i] = 0; w[i] = 0; continue; } // 띠에서 멀어 필터에 안 쓰임
-                    raw[i] = RawHeight(p.x, p.y);
+                    raw[i] = RawHeight(p.x, p.y); computed[i] = true;
                     if (bd > 0 && bd <= 5f && blv != null && blv.Count > 0)
                     {
                         float fl = blv.OrderBy(y => Mathf.Abs(y - raw[i])).First(), diff = Mathf.Abs(fl - raw[i]);
@@ -573,6 +574,50 @@ namespace MakeSchool.EditorTools.Generation
                 }
                 foreach (var (q, _) in res) { int k = Mathf.RoundToInt(q.y - _pz0) * _pnx + Mathf.RoundToInt(q.x - _px0); var c = controls.Take(observedCount).First(c2 => (new Vector2(c2.x, c2.z) - q).sqrMagnitude < 1e-6f); obsMax = Mathf.Max(obsMax, Mathf.Abs(_pave[k] - c.y)); }
                 if (gateN > 0) log.Add($"포장 완만한 면(28단계 12부, 추정): 보도 무늬 자리(반경 {GR} m)와 캠퍼스 안 포장 피복·도로·보도 띠 격자 {gateN}개를(출입구 3 m 안 제외, 포장 가장자리 2 m에서 줄임) 포장 격자 상자 필터(반경 3 m·3회) + 관측점 {res.Count}곳 잔차(가우스 σ 2 m) 면으로(최대 {GateMaxShift} m, 바깥 3 m에서 줄임, 단·계단 근처 제외), 최대 옮김 {gateMax:0.00} m, 관측점 자리 격자 높이차 최대 {obsMax:0.00} m");
+            }
+            // 33단계: 옮김 고르기. 위 단계들(띠 평활·건물 앞·포장 완만한 면)은 칸마다 켜지거나 꺼져(무게 0/1 섬) 곡면(옹벽 끝 둑 등)에서 1 m 간격 홈을 만든다.
+            // 지형에 더한 옮김 값(높이가 아니라 raw와의 차)만 이웃 3×3 평균으로 DispSmoothPasses번 편다. 관측점 1.5 m 안·단·계단 1.5 m·낮은 옹벽 선 1.5 m·확정 출입구 3 m 안은
+            // 지금 옮김 그대로 고정(관측점 우선, 문턱 높이 유지). 계산하지 않은 먼 칸은 옮김 0으로 고정.
+            {
+                var disp = new float[n]; var fixedC = new bool[n]; int freeN = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    disp[i] = w[i] > 0 ? Mathf.Clamp(_pave[i] - raw[i], -cap[i], cap[i]) * w[i] : 0;
+                    if (!computed[i]) { fixedC[i] = true; continue; }
+                    var p = new Vector2(_px0 + i % _pnx, _pz0 + i / _pnx);
+                    float dO = float.MaxValue; foreach (var o in obs) { float dx = o.x - p.x, dz = o.y - p.y; if (dx * dx + dz * dz < dO) dO = dx * dx + dz * dz; }
+                    fixedC[i] = dO < 1.5f * 1.5f || TryPlatform(p, out _) || stairs.Any(st => st.Local(p, 1.5f, out _, out _)) || (grp != null && grp[i] < 0)
+                        || (doors.Count > 0 && doors.Min(d => (d - p).sqrMagnitude) < 9f);
+                    if (!fixedC[i]) freeN++;
+                }
+                float before = 0, after = 0;
+                float Notch(float[] d) { float mx = 0; for (int iz = 1; iz < _pnz - 1; iz++) for (int ix = 1; ix < _pnx - 1; ix++) { int i = iz * _pnx + ix; if (fixedC[i]) continue; mx = Mathf.Max(mx, Mathf.Abs(d[i - 1] + d[i + 1] + d[i - _pnx] + d[i + _pnx] - 4 * d[i])); } return mx; }
+                before = Notch(disp);
+                var tmpD = new float[n];
+                for (int pass = 0; pass < DispSmoothPasses; pass++)
+                {
+                    for (int iz = 0; iz < _pnz; iz++)
+                        for (int ix = 0; ix < _pnx; ix++)
+                        {
+                            int i = iz * _pnx + ix; if (fixedC[i]) { tmpD[i] = disp[i]; continue; }
+                            float sum = 0; int cnt = 0;
+                            for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++)
+                            {
+                                int jx = ix + dx, jz = iz + dz; if (jx < 0 || jz < 0 || jx >= _pnx || jz >= _pnz) continue;
+                                int j = jz * _pnx + jx; if (!computed[j]) continue; sum += disp[j]; cnt++;
+                            }
+                            tmpD[i] = cnt > 0 ? sum / cnt : disp[i];
+                        }
+                    System.Array.Copy(tmpD, disp, n);
+                }
+                after = Notch(disp);
+                for (int i = 0; i < n; i++)
+                {
+                    if (!computed[i] || fixedC[i]) continue;
+                    if (Mathf.Abs(disp[i]) < 1e-4f && w[i] <= 0) continue;
+                    _pave[i] = raw[i] + disp[i]; w[i] = 1; cap[i] = Mathf.Abs(disp[i]) + 0.01f;
+                }
+                log.Add($"포장 옮김 고르기(33단계, 추정): 평활 단계들이 지형에 더한 옮김(raw와의 차)을 이웃 3×3 평균 {DispSmoothPasses}회로 폄(칸 {freeN}개). 관측점 1.5 m·단·계단·낮은 옹벽 선 1.5 m·확정 출입구 3 m 안은 옮김 그대로. 옮김 2차 차분 최대 {before:0.00} → {after:0.00} m");
             }
             _paveW = w; _paveCap = cap;
             int capped = 0, farNodes = 0;
