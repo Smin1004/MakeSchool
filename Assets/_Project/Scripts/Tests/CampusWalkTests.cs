@@ -200,7 +200,10 @@ namespace MakeSchool.Tests
             Assert.IsTrue(leaves.All(l => l.CurrentAngle >= 85f), "브리지 문이 다 열리지 않음");
             Physics.SyncTransforms();
             yield return Walk(door + d * 1.6f, "브리지 문 밖(열린 문짝 사이로 곧장)", br.north_floor_y, 0.3f);
-            yield return Walk(a + d * 3f, "브리지 북쪽", br.north_floor_y, 0.3f);
+            // 브리지 단면(TerraceBridge 가정과 같은 규칙): 기울기 ≤ 8.3%면 경사로, 넘으면 문 앞 단 2 m + 계단 + 남은 구간 평탄(남쪽 높이)
+            float bl = (b - a).magnitude, grade = Mathf.Abs(br.south_floor_y - br.north_floor_y) / bl;
+            var mid = a + (b - a) * 0.7f;
+            yield return Walk(mid, grade <= 0.083f ? "브리지 경사로 70%" : "브리지 계단 위 평탄 구간", grade <= 0.083f ? Mathf.Lerp(br.north_floor_y, br.south_floor_y, 0.7f) : br.south_floor_y, 0.3f);
             var p1 = b + d * 1.5f; var p2 = p1 + new Vector2(-10f, 0.9f);
             yield return Walk(p1, "브리지 남쪽 끝 너머 테라스", br.south_floor_y, 0.4f);
             yield return Walk(p2, "테라스 서쪽", br.south_floor_y, 0.4f);

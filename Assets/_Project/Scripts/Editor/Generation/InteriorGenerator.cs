@@ -613,12 +613,7 @@ namespace MakeSchool.EditorTools.Generation
         static BlockShapes.Band TerraceBand(Layout L, int fi)
         {
             if (L.main.recessBands.Count == 0) return null; float y = L.levels[fi];
-            return BlockShapes.Bands(L.main, Polygon2D.Clean(L.main.Outline()), L.main.BottomY, L.main.RoofSlabY, new List<string>()).FirstOrDefault(b => b.terrace && b.outline != null && b.outline.Count >= 3 && y >= b.y0 - 0.1f && y < b.y1 - 0.1f);
-        }
-        static BlockShapes.Band TerraceBandAbove(Layout L, float y0, float top)
-        {
-            if (L.main.recessBands.Count == 0) return null;
-            return BlockShapes.Bands(L.main, Polygon2D.Clean(L.main.Outline()), L.main.BottomY, L.main.RoofSlabY, new List<string>()).FirstOrDefault(b => b.terrace && b.y0 > y0 + 0.5f && b.y0 < top - 0.05f);
+            return BlockShapes.Bands(L.main, Polygon2D.Clean(L.main.Outline()), L.main.BottomY, L.main.RoofSlabY, new List<string>()).FirstOrDefault(b => (b.terrace || b.pilotis) && b.outline != null && b.outline.Count >= 3 && y >= b.y0 - 0.1f && y < b.y1 - 0.1f);
         }
         static bool BridgeRoom(Layout L, Cfg c, int fi, int side, float r0, float r1) => fi == L.bridgeFloor && (side == L.bridgeSide || L.bridgeSide == 0) && r1 > L.bridgeU - c.lobbyW / 2 && r0 < L.bridgeU + c.lobbyW / 2;
         public static float LobbyU(Layout L, Cfg c) => Mathf.Clamp(L.U(L.entrance), L.uStart + c.lobbyW / 2, L.uEnd - c.lobbyW / 2);
@@ -756,16 +751,16 @@ namespace MakeSchool.EditorTools.Generation
             int floors = L.levels.Count - 1; string pre = tag == "" ? "" : "Annex_" + tag + "_";
             _skirt = SK; _skirtH = c.skirtH; _skirtT = c.skirtT;
             float recess = FacadeModules.D.recess, wf = FacadeModules.D.winFrame, fd = FacadeModules.D.winFrameDepth;
+            var innerFull = L.inner;
             for (int fi = 0; fi < floors; fi++)
             {
                 float y0 = L.levels[fi], y1 = L.levels[fi + 1], top = y1; // 벽은 다음 층 바닥까지(슬래브 두께만큼 틈이 생기지 않게)
-                // 28단계: 옥외 테라스 물린 층이면 바깥벽 안쪽면은 물린 외곽선을 따라, 바깥 입면 창은 두지 않고, 실 없이 홀(가정). 테라스 쪽 유리는 TerraceBridge
+                // 28단계: 옥외 테라스가 있는 층(P0 78207a5: 테라스 바닥 = 2층 바닥 12.65)은 바깥벽 안쪽면·바닥·칸막이를 물린 외곽선 안에 둔다.
+                // 테라스 쪽 유리 커튼월은 TerraceBridge가 만들므로 이 층의 바깥 입면 창은 두지 않는다. 실 나누기는 다른 층과 같다(물린 외곽선으로 자름)
+                L.inner = innerFull;
                 var tband = TerraceBand(L, fi);
                 var innerF = tband != null ? Polygon2D.Offset(Polygon2D.Clean(tband.outline), -c.lining) : L.inner;
-                if (tband != null) L.notes.Add($"{L.floorNames[fi]}층(바닥 {y0:0.00})은 옥외 테라스 물린 층(Y {tband.y0:0.0}~{tband.y1:0.0}) 안 → 바닥·벽은 물린 외곽선 안쪽, 실 없이 홀(가정)");
-                // 아래층 벽이 테라스 바닥 위로 올라가면(층 높이와 테라스 Y가 맞지 않음) 그 층 벽은 테라스 바닥에서 멈춘다(테라스를 막지 않게, 가정)
-                var capB = TerraceBandAbove(L, y0, top);
-                if (capB != null) { L.notes.Add($"{L.floorNames[fi]}층 벽 위 끝을 다음 층 바닥 {top:0.00} 대신 테라스 바닥 {capB.y0:0.00}에서 멈춤(가정)"); top = capB.y0; }
+                if (tband != null) { L.inner = innerF; L.notes.Add($"{L.floorNames[fi]}층(바닥 {y0:0.00})은 옥외 테라스 층(Y {tband.y0:0.00}~{tband.y1:0.00}) → 바닥·벽·칸막이는 물린 외곽선 안쪽, 테라스 쪽 창은 커튼월(TerraceBridge)"); }
                 var mb = new MeshBuilder(mats.Length);
                 // 바닥 슬래브 (계단 구멍 제외, 맨 아래층은 구멍 없음) + 아래층 천장
                 var holes = fi == 0 ? new List<List<Vector2>>() : L.cores.Select(q => Rect(L, q.near + q.dir * c.landing, q.far, q.v0, q.v1)).ToList();
@@ -821,7 +816,7 @@ namespace MakeSchool.EditorTools.Generation
                 }
                 // 복도 벽과 실 칸막이
                 bool lobbyHere = fi == L.lobbyFloor && !L.annex;
-                bool hallHere = L.hall || L.hallFloors.Contains(fi) || tband != null;
+                bool hallHere = L.hall || L.hallFloors.Contains(fi);
                 var names = facil.TryGetValue(L.floorNames[fi], out var fl) ? new List<string>(fl) : new List<string>();
                 var rooms = new List<(int side, float u0, float u1)>(); var furn = new List<InteriorFurniture.Room>(); var plates = new List<CorridorProps.Plate>();
                 // 22단계: 2.5 m 넘는 실이 시설 수만큼 있으면 시설은 그 실들에만 배정(좁은 틈 실 제외), 모자라면 예전처럼 순서대로
@@ -961,6 +956,7 @@ namespace MakeSchool.EditorTools.Generation
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
             }
+            L.inner = innerFull;
 
         }
 
@@ -1442,8 +1438,11 @@ namespace MakeSchool.EditorTools.Generation
             var bad = new List<string>(); int n = 0, ok = 0;
             float off = FacadeConfig.D("glass_offset_m"), expect = c.lining + off + 0.01f;
             var berm = L.main.bermed;
+            // 28단계: 옥외 테라스·필로티 층(물린 띠)의 물린 벽 창은 실내 쪽 유리를 두지 않는다(테라스 쪽 유리 커튼월은 TerraceBridge, 실내 그 층은 물린 외곽선 벽) → 검사에서 뺌
+            var openBands = L.main.recessBands.Count == 0 ? new List<BlockShapes.Band>() : BlockShapes.Bands(L.main, Polygon2D.Clean(L.main.Outline()), L.main.BottomY, L.main.RoofSlabY, new List<string>()).Where(b => b.terrace || b.pilotis).ToList();
             foreach (var p in BuildingGenerator.ExteriorModules(L.main, plan).Where(p => !p.curve))
             {
+                if (p.inset > 0.05f && openBands.Any(b => p.y0 >= b.y0 - 0.1f && p.y1 <= b.y1 + 0.1f)) continue;
                 Vector2 ea = p.a, eb = p.b;
                 var be = berm.FirstOrDefault(x => Mathf.Abs(Vector2.Dot((eb - ea).normalized, (x.b - x.a).normalized)) > 0.99f && Polygon2D.DistanceToSegment((ea + eb) / 2, x.a, x.b) < 1.5f);
                 if (be != null && p.y1 <= L.main.groundFloorY + be.aboveFloorMax + 0.01f) continue; // 흙에 묻힌 창 (실내 창 없음)

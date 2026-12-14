@@ -122,6 +122,7 @@ namespace MakeSchool.EditorTools.Generation
             StreetFeatures.Build(root.transform, model, t, meshes, log);
             TerraceBridge.Build(root.transform, model, t, meshes, log);
             StreetPaving.Build(root.transform, model, t, meshes, log);
+            UtilityPoles.Build(root.transform, t, meshes, log);
 
             BuildingGenerator.ReplaceMeshes(bundle, meshes, root);
             AssetDatabase.SaveAssets();

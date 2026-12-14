@@ -137,7 +137,7 @@ namespace MakeSchool.EditorTools.Generation
             {
                 var k = m.Find(code)?.blocks.Where(x => x.kind == "main").OrderByDescending(x => Polygon2D.Area(x.Outline())).FirstOrDefault();
                 if (k == null) continue;
-                float inset = k.recessBands.Where(r => r.y0 <= k.BottomY + 0.5f).Select(r => r.inset > 0 ? r.inset : ShapeDefaults.RecessInset).DefaultIfEmpty(0).Max();
+                float inset = k.recessBands.Where(r => r.y0 <= k.BottomY + 0.5f || (r.use ?? "").Contains("필로티") && r.y0 <= k.groundFloorY + 0.5f).Select(r => r.inset > 0 ? r.inset : (r.use ?? "").Contains("테라스") ? ShapeDefaults.TerraceInset : (r.use ?? "").Contains("필로티") ? ShapeDefaults.PilotisInset : ShapeDefaults.RecessInset).DefaultIfEmpty(0).Max();
                 var o = Polygon2D.Clean(k.Outline());
                 t.cuts.Add(inset > 0 ? Polygon2D.Offset(o, -(inset + 0.05f)) : o);
                 // 다른 블록을 지나는 연결 통로(가정) 바닥 밑도 비운다
