@@ -1942,7 +1942,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5405113528102425704}
+  - {fileID: 5592870014108297199}
   - {fileID: 5866361858482608400}
   - {fileID: 4286051196985413661}
   m_Father: {fileID: 2622154564764702857}
@@ -3375,6 +3375,60 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &7324393940730601709
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5592870014108297199}
+  - component: {fileID: 1115520578221669124}
+  m_Layer: 0
+  m_Name: Curtain_F1_0
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &5592870014108297199
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7324393940730601709}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.5480811, z: -0, w: 0.8364252}
+  m_LocalPosition: {x: -7.609997, y: 0, z: 19.874998}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1391669306856786508}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1115520578221669124
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7324393940730601709}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: curtain
+  module: Curtain_w524_h410_c3
+  blockId: B06_Nuri#141
+  floor: 1
+  edge: 0
+  s: 0
+  width: 5.2352743
+  height: 4.1000004
+  basis: "\uAD00\uCE21 \uBA74 B06_Nuri/W/face: \uCEE4\uD2BC\uC6D4 \"\uACA9\uC790\uD615
+    \uCCAD\uB85D \uBC18\uC0AC \uC720\uB9AC \uCEE4\uD2BC\uC6D4\""
 --- !u!1 &7330140793239691227
 GameObject:
   m_ObjectHideFlags: 0
@@ -3615,60 +3669,6 @@ Transform:
   - {fileID: 4481517946386937550}
   m_Father: {fileID: 4354726428754824763}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &8151562560632348962
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5405113528102425704}
-  - component: {fileID: 3869711078213179996}
-  m_Layer: 0
-  m_Name: Curtain_F1_0
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 84
-  m_IsActive: 1
---- !u!4 &5405113528102425704
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8151562560632348962}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0.5480811, z: -0, w: 0.8364252}
-  m_LocalPosition: {x: -7.609997, y: 0, z: 19.874998}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1391669306856786508}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3869711078213179996
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8151562560632348962}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 612a59fa3f68bfd4eb6ddf35c1c9f0eb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  kind: curtain
-  module: Curtain_w524_h410_c3
-  blockId: B06_Nuri#141
-  floor: 1
-  edge: 0
-  s: 0
-  width: 5.2352743
-  height: 4.1000004
-  basis: "\uAD00\uCE21 \uBA74 B06_Nuri/W/face: \uCEE4\uD2BC\uC6D4 \"\uACA9\uC790\uD615
-    \uCCAD\uB85D \uBC18\uC0AC \uC720\uB9AC \uCEE4\uD2BC\uC6D4\""
 --- !u!1 &8460978007133039950
 GameObject:
   m_ObjectHideFlags: 0

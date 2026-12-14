@@ -21,9 +21,6 @@ namespace MakeSchool.EditorTools.Generation
         // 브리지 단면(가정): 경사로 최대 기울기 1/12(8.3%), 계단 단 높이 최대 0.18 m·디딤 0.30 m, 호천관 문 앞 단 2.0 m(여닫이 문짝이 열리는 자리)
         // PilotisApron: 필로티 바닥 포장을 바깥 변 밖으로 늘리는 최대 폭(추정)
         public const float PilotisApron = 4f;
-        // 통로 천장(아래를 보는 면)은 햇빛이 없고 환경광 아래 반구(lighting_defaults sky_ground_color #8C8578, 따뜻한 회색)와 화이트 밸런스 +10만 받아
-        // #C8C8C4로 두면 베이지로 보인다(28단계 10부 확인). 보이는 색이 밝은 회색이 되게 알베도를 그 색 치우침만큼 반대로 기울인 값(선형 R ÷1.17, B ÷0.75, 보정 추정)
-        static readonly Color PerforatedComp = new(0.73f, 0.784f, 0.88f);
         public const float MaxRampGrade = 0.083f, StepRiseMax = 0.18f, StepTread = 0.30f, LandN = 2.0f;
 
         static JArray Items => File.Exists(Path.Combine(ProjectPaths.RepoRoot, Json)) ? (JArray)JObject.Parse(File.ReadAllText(Path.Combine(ProjectPaths.RepoRoot, Json)))["items"] : new JArray();
@@ -558,7 +555,7 @@ namespace MakeSchool.EditorTools.Generation
                 go.AddComponent<MeshRenderer>().sharedMaterials = new[] { Paving, Concrete, DarkFrame, GlassMat, Wood, Planting, InteriorGenerator.ClearGlass("BridgeGlass"), IndoorFloor, IndoorCeiling, curtainCode != "" ? CurtainGlass(curtainCode) : GlassMat, StreetFeatures.Granite,
                     StreetFeatures.WhiteStone, GreyboxMaterials.Get("PilotisMetal", new Color(0.70f, 0.71f, 0.72f), 0.55f, kind: "metal_panel"), GreyboxMaterials.Get("PilotisBrick", new Color(0.55f, 0.29f, 0.23f), 0.15f, kind: "paving") /* 브레인: 기존 포장 텍스처를 붉은 벽돌색으로 틴트 */, GreyboxMaterials.Get("PilotisSoffit", new Color(0.17f, 0.17f, 0.18f), 0.2f), GreyboxMaterials.Get("PilotisLight", new Color(0.98f, 0.97f, 0.92f), 0.3f),
                     pilotisCode != "" ? CurtainGlass(pilotisCode, true) : GlassMat, GreyboxMaterials.Get("PilotisPanel", new Color(0.29f, 0.30f, 0.31f), 0.35f),
-                    GreyboxMaterials.Get("PilotisPerforated", PerforatedComp, 0.05f) /* P0 밝은 회색 타공판 #C8C8C4, 아래쪽 환경광 보정은 PerforatedComp */ };
+                    GreyboxMaterials.Get("PilotisPerforated", new Color(0.784f, 0.784f, 0.769f), 0.05f) /* P0 밝은 회색 타공판, 브레인 #C8C8C4. 무광 타공판이라 매끄러움 0.05(추정): 0.2면 반사 프로브의 붉은 바닥이 비쳐 따뜻해 보임 */ };
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
             }
