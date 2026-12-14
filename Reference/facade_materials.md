@@ -36,7 +36,7 @@
 | B07_Library | E | painted_concrete |  | 추정 (B07_Library/N) |  |
 | B07_Library | S | painted_concrete |  | 추정 (B07_Library/N) |  |
 | B07_Library | W | painted_concrete |  | 추정 (B07_Library/N) |  |
-| B08_Baeyang | N | stone | accent=stone (가운데 현관 포르티코의 석재 기둥 2개 층); band=stone (박공 탑과 층 사이 수평 띠) | 관측 | 서일관과 같은 아이보리 석재풍 판, 청색 유리 |
+| B08_Baeyang | N | stone | accent=stone (가운데 현관 포르티코의 석재 기둥 2개 층); band=stone (박공 탑과 층 사이 수평 띠); accent=stone (86길 끝 북서쪽 끝(#26 변 5, #63 변 2): 밝은 회색 거친 화강석 기둥 + 파란 창틀 유리(거리뷰 3, 배양관 판정은 추정)) | 관측 | 서일관과 같은 아이보리 석재풍 판, 청색 유리 |
 | B08_Baeyang | E | stone |  | 추정 (B08_Baeyang/N) |  |
 | B08_Baeyang | S | stone |  | 추정 (B08_Baeyang/N) |  |
 | B08_Baeyang | W | stone | accent=curtain_wall (북쪽 끝 파란 유리 세로 띠(거리뷰 4)) | 관측 | 밝은 베이지 석재. 세로로 긴 펀치창이 2개씩 짝지어 반복(띠창 아님). 파란 바탕 흰 글자 세로 현수막은 임시물. 로드뷰 F1과 같은 면 |
